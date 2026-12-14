@@ -36,7 +36,7 @@
 <main class="main" id="main"></main></div></div>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="modalbox" id="modalContent"></div></div><div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r149/three.min.js"></script>
 <script>
 const SUPABASE_URL = 'https://euzzenxtkzqxjuxrutuq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fvyv3wDItjbiOk89O2gpdw_mDXsXg_W';
@@ -210,13 +210,13 @@ function sync(){document.getElementById('topCredits').textContent=state.nec.toLo
 function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.add('hidden'),2600)}
 let worldSceneFrame=0,worldSceneResize=null;
 function initWorldScene(){
- const host=document.getElementById('worldScene');if(!host||!window.THREE)return;
+ const host=document.getElementById('worldScene');if(!host)return;if(!window.THREE){host.innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:#9af5ee;font:12px monospace;letter-spacing:.12em;background:radial-gradient(circle at 72% 48%,#17475a,transparent 48%)">3D ENGINE NOT LOADED · CHECK NETWORK</div>';return;}
  if(worldSceneFrame)cancelAnimationFrame(worldSceneFrame);if(worldSceneResize)window.removeEventListener('resize',worldSceneResize);
  try{
  const T=window.THREE,w=host.clientWidth||900,h=host.clientHeight||390,scene=new T.Scene();
  const camera=new T.PerspectiveCamera(42,w/h,.1,100);camera.position.set(0,0,12);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(w,h);renderer.outputColorSpace=T.SRGBColorSpace;host.innerHTML='';host.appendChild(renderer.domElement);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(w,h);if('outputColorSpace' in renderer)renderer.outputColorSpace=T.SRGBColorSpace;else renderer.outputEncoding=T.sRGBEncoding;host.innerHTML='';host.appendChild(renderer.domElement);
  scene.add(new T.AmbientLight(0x91dce8,1.15));const key=new T.PointLight(0x68e8e1,65,35);key.position.set(4,4,7);scene.add(key);const rim=new T.PointLight(0x397dff,38,30);rim.position.set(-5,-2,-1);scene.add(rim);
  const planet=new T.Group();planet.position.set(3.1,.05,-1.2);scene.add(planet);
  planet.add(new T.Mesh(new T.SphereGeometry(3.05,64,64),new T.MeshStandardMaterial({color:0x123c50,metalness:.32,roughness:.76})));
