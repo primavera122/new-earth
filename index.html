@@ -36,7 +36,7 @@
 <main class="main" id="main"></main></div></div>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="modalbox" id="modalContent"></div></div><div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r149/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
 const SUPABASE_URL = 'https://euzzenxtkzqxjuxrutuq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fvyv3wDItjbiOk89O2gpdw_mDXsXg_W';
@@ -230,7 +230,7 @@ function initWorldScene(){
  const starGeo=new T.BufferGeometry();starGeo.setAttribute('position',new T.BufferAttribute(positions,3));const stars=new T.Points(starGeo,new T.PointsMaterial({color:0xc7f7f5,size:.025,transparent:true,opacity:.8}));scene.add(stars);
  const resize=()=>{if(!host.isConnected)return;const nw=host.clientWidth||900,nh=host.clientHeight||390;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh)};worldSceneResize=resize;window.addEventListener('resize',resize);
  const clock=new T.Clock();const animate=()=>{if(!host.isConnected){cancelAnimationFrame(worldSceneFrame);return}const t=clock.getElapsedTime();planet.rotation.y=t*.055;ring.rotation.z=-.25+Math.sin(t*.16)*.035;stars.rotation.y=t*.003;renderer.render(scene,camera);worldSceneFrame=requestAnimationFrame(animate)};animate();
- }catch(err){host.innerHTML='<div style="position:absolute;inset:0;background:radial-gradient(circle at 78% 45%,rgba(52,169,184,.35),transparent 38%)"></div>'}
+ }catch(err){host.innerHTML='';host.style.display='grid';host.style.placeItems='center';host.style.padding='16px';host.style.color='#ffcf9a';host.style.font='12px monospace';host.style.textAlign='center';host.textContent='3D INITIALIZATION FAILED · '+String(err&&err.message?err.message:err).slice(0,160)}
 }
 function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='world')requestAnimationFrame(initWorldScene)}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
