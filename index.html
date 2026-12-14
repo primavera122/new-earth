@@ -243,6 +243,58 @@ function initWorldScene(){
  const city=new T.Group();city.position.set(1.2,-2.65,2.1);scene.add(city);
  for(let i=0;i<48;i++){const x=(i-24)*.19,ht=.22+((i*37)%17)*.075,width=.09+(i%4)*.025;const mat=new T.MeshStandardMaterial({color:i%7===0?0x397d83:0x102d42,metalness:.72,roughness:.3,emissive:i%7===0?0x145b63:0x061421,emissiveIntensity:1.1});const tower=new T.Mesh(new T.BoxGeometry(width,ht,.18),mat);tower.position.set(x,-.55+ht/2,-.6+Math.abs(i-24)*.018);city.add(tower);if(i%5===0){const spire=new T.Mesh(new T.ConeGeometry(.035,.28,5),new T.MeshBasicMaterial({color:0x8af5e7}));spire.position.set(x,-.55+ht+.14,-.6+Math.abs(i-24)*.018);city.add(spire)}}
  const roadMat=new T.MeshBasicMaterial({color:0x4edbd7,transparent:true,opacity:.58});for(let i=0;i<5;i++){const line=new T.Mesh(new T.BoxGeometry(2.5,.012,.012),roadMat);line.position.set(1.2+i*.12,-2.35-i*.055,2.35);line.rotation.z=-.08;city.add(line)}
+
+ // WORLD HERITAGE LANDMARK: procedural Taj Mahal study model, not an authentic scan.
+ const taj=new T.Group();taj.position.set(-3.45,-2.62,.15);taj.scale.setScalar(.62);scene.add(taj);
+ const marble=new T.MeshStandardMaterial({color:0xe9e4d7,roughness:.48,metalness:.12});
+ const marbleLight=new T.MeshStandardMaterial({color:0xf7f2e8,roughness:.4,metalness:.08});
+ const shadowStone=new T.MeshStandardMaterial({color:0x9ab7bd,roughness:.72});
+ const darkInset=new T.MeshBasicMaterial({color:0x173747});
+ const plinth=new T.Mesh(new T.BoxGeometry(3.55,.22,2.35),shadowStone);plinth.position.y=-.08;taj.add(plinth);
+ const terrace=new T.Mesh(new T.BoxGeometry(3.3,.18,2.15),marbleLight);terrace.position.y=.12;taj.add(terrace);
+ const hall=new T.Mesh(new T.BoxGeometry(2.05,1.12,1.42),marble);hall.position.y=.76;taj.add(hall);
+ const frontArch=new T.Mesh(new T.BoxGeometry(.48,.78,.035),darkInset);frontArch.position.set(0,.64,.735);taj.add(frontArch);
+ const archFrame=new T.Mesh(new T.TorusGeometry(.27,.035,8,32),marbleLight);archFrame.scale.y=1.42;archFrame.position.set(0,1.02,.76);taj.add(archFrame);
+ for(let side of [-1,1]){
+   const win=new T.Mesh(new T.BoxGeometry(.22,.42,.04),darkInset);win.position.set(side*.63,.72,.74);taj.add(win);
+   const frame=new T.Mesh(new T.TorusGeometry(.13,.022,6,24),marbleLight);frame.scale.y=1.45;frame.position.set(side*.63,.91,.77);taj.add(frame);
+ }
+ const dome=new T.Mesh(new T.SphereGeometry(.69,32,24,0,Math.PI*2,0,Math.PI/2),marbleLight);dome.scale.set(1,1.05,1);dome.position.y=1.32;taj.add(dome);
+ const domeDrum=new T.Mesh(new T.CylinderGeometry(.47,.53,.2,32),marble);domeDrum.position.y=1.31;taj.add(domeDrum);
+ const finial=new T.Mesh(new T.ConeGeometry(.075,.26,10),marbleLight);finial.position.y=2.12;taj.add(finial);
+ const finialStem=new T.Mesh(new T.CylinderGeometry(.025,.025,.15,8),marbleLight);finialStem.position.y=2.0;taj.add(finialStem);
+ for(let x of [-.82,.82]){
+   const sideDome=new T.Mesh(new T.SphereGeometry(.27,20,16,0,Math.PI*2,0,Math.PI/2),marbleLight);sideDome.position.set(x,1.25,.05);taj.add(sideDome);
+   const sideDrum=new T.Mesh(new T.CylinderGeometry(.19,.22,.14,20),marble);sideDrum.position.set(x,1.24,.05);taj.add(sideDrum);
+ }
+ for(const x of [-1.43,1.43])for(const z of [-.82,.82]){
+   const tower=new T.Group();tower.position.set(x,.08,z);taj.add(tower);
+   const shaft=new T.Mesh(new T.CylinderGeometry(.105,.15,1.58,16),marbleLight);shaft.position.y=.82;tower.add(shaft);
+   for(const y of [.48,1.02,1.48]){
+     const balcony=new T.Mesh(new T.CylinderGeometry(.19,.17,.075,16),marble);balcony.position.y=y;tower.add(balcony);
+   }
+   const cap=new T.Mesh(new T.SphereGeometry(.16,16,12,0,Math.PI*2,0,Math.PI/2),marbleLight);cap.position.y=1.62;tower.add(cap);
+   const spire=new T.Mesh(new T.ConeGeometry(.045,.2,8),marbleLight);spire.position.y=1.8;tower.add(spire);
+ }
+ // Layered mountain silhouettes add depth behind the landmark and city.
+ const ridgeMat=new T.MeshStandardMaterial({color:0x183b4b,roughness:1,metalness:0});
+ for(let i=0;i<13;i++){
+   const peak=new T.Mesh(new T.ConeGeometry(.7+(i%3)*.25,1.5+(i%4)*.42,5),ridgeMat);
+   peak.position.set(-6.4+i*1.02,-2.82-(i%2)*.12,-4.8-(i%3)*.35);
+   peak.rotation.y=(i%2)*.3;scene.add(peak);
+ }
+ // Explorer silhouette is permanently back-facing; no facial features are modeled.
+ const explorer=new T.Group();explorer.position.set(-1.55,-2.75,2.5);explorer.scale.setScalar(.72);scene.add(explorer);
+ const coatMat=new T.MeshStandardMaterial({color:0x102b3a,roughness:.86,metalness:.18});
+ const trimMat=new T.MeshStandardMaterial({color:0x73d9d4,emissive:0x1c777c,emissiveIntensity:.55,roughness:.5});
+ const cloak=new T.Mesh(new T.ConeGeometry(.48,1.42,7),coatMat);cloak.position.y=.72;cloak.rotation.x=Math.PI;explorer.add(cloak);
+ const torso=new T.Mesh(new T.BoxGeometry(.47,.78,.32),coatMat);torso.position.y=.83;explorer.add(torso);
+ const hood=new T.Mesh(new T.SphereGeometry(.22,18,16),coatMat);hood.position.y=1.48;hood.scale.set(.9,1.08,.9);explorer.add(hood);
+ const pack=new T.Mesh(new T.BoxGeometry(.29,.42,.16),shadowStone);pack.position.set(0,.92,-.22);explorer.add(pack);
+ const leftLeg=new T.Mesh(new T.BoxGeometry(.15,.46,.18),coatMat);leftLeg.position.set(-.14,.18,0);explorer.add(leftLeg);
+ const rightLeg=leftLeg.clone();rightLeg.position.x=.14;explorer.add(rightLeg);
+ const shoulderLine=new T.Mesh(new T.BoxGeometry(.52,.025,.035),trimMat);shoulderLine.position.set(0,1.12,.17);explorer.add(shoulderLine);
+
  const positions=new Float32Array(4200);for(let i=0;i<1400;i++){positions[i*3]=(Math.random()-.5)*38;positions[i*3+1]=(Math.random()-.5)*22;positions[i*3+2]=(Math.random()-.5)*24-4}
  const starGeo=new T.BufferGeometry();starGeo.setAttribute('position',new T.BufferAttribute(positions,3));const stars=new T.Points(starGeo,new T.PointsMaterial({color:0xd9faff,size:.035,transparent:true,opacity:.9}));scene.add(stars);
  const resize=()=>{if(!host.isConnected)return;const nw=host.clientWidth||1000,nh=host.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh)};worldSceneResize=resize;window.addEventListener('resize',resize);
