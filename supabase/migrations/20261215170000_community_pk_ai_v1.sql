@@ -716,16 +716,16 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype; v_q private.pk_match_questions%rowtype;
+declare v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype; v_q private.pk_match_questions%rowtype; v_answered integer;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if p_question_no not between 1 and 20 or p_selected_option not between 0 and 3 then raise exception 'Invalid answer'; end if;
-  select * into v_match from public.pk_matches where id=p_match_id and challenger_user_id=v_user for update;
-  if not found or v_match.status<>'in_progress' then raise exception 'Match unavailable'; end if;
+  select * into v_match from public.pk_matches where id=p_match_id
+    and (challenger_user_id=v_user or opponent_user_id=v_user) for update;
+  if not found or v_match.status<>'in_progress' or v_match.challenge_type='ai' then raise exception 'Match unavailable'; end if;
   if now()>v_match.started_at+make_interval(secs=>v_match.time_limit_seconds) then raise exception '答题时间已结束。'; end if;
-  if exists(select 1 from private.pk_match_answers where match_id=p_match_id and user_id=v_user and question_no=p_question_no) then
-    raise exception '该题已经提交，不能重复作答。';
-  end if;
+  select count(*) into v_answered from private.pk_match_answers where match_id=p_match_id and user_id=v_user;
+  if p_question_no<>v_answered+1 then raise exception '请按顺序完成题目。'; end if;
   select * into v_q from private.pk_match_questions where match_id=p_match_id and question_no=p_question_no;
   if not found then raise exception 'Question unavailable'; end if;
   insert into private.pk_match_answers(match_id,user_id,question_no,selected_option,is_correct,elapsed_ms)
@@ -736,6 +736,59 @@ end;
 $$;
 revoke all on function public.submit_pk_answer(uuid,integer,integer) from public;
 grant execute on function public.submit_pk_answer(uuid,integer,integer) to authenticated;
+
+create or replace function public.finish_community_pk_match(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype;
+  v_c_count integer; v_o_count integer; v_c_correct integer; v_o_correct integer;
+  v_c_elapsed integer; v_o_elapsed integer; v_c_score integer; v_o_score integer;
+  v_winner uuid; v_reward integer:=100; v_balance bigint; v_result jsonb;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_match from public.pk_matches where id=p_match_id
+    and (challenger_user_id=v_user or opponent_user_id=v_user) for update;
+  if not found or v_match.challenge_type='ai' then raise exception 'Match not found'; end if;
+  if v_match.status='completed' then return v_match.result_card; end if;
+  if v_match.status<>'in_progress' or v_match.opponent_user_id is null then raise exception 'Match is not active'; end if;
+  select count(*),count(*) filter(where is_correct),coalesce(max(elapsed_ms),150000)
+    into v_c_count,v_c_correct,v_c_elapsed from private.pk_match_answers
+    where match_id=p_match_id and user_id=v_match.challenger_user_id;
+  select count(*),count(*) filter(where is_correct),coalesce(max(elapsed_ms),150000)
+    into v_o_count,v_o_correct,v_o_elapsed from private.pk_match_answers
+    where match_id=p_match_id and user_id=v_match.opponent_user_id;
+  if (v_c_count<20 or v_o_count<20) and now()<v_match.started_at+make_interval(secs=>v_match.time_limit_seconds) then
+    raise exception '双方尚未完成答题，且比赛时间尚未结束。';
+  end if;
+  v_c_score:=v_c_correct*100+greatest(0,150-floor(v_c_elapsed/1000.0))*2;
+  v_o_score:=v_o_correct*100+greatest(0,150-floor(v_o_elapsed/1000.0))*2;
+  if v_c_correct>v_o_correct or (v_c_correct=v_o_correct and v_c_elapsed<v_o_elapsed) then
+    v_winner:=v_match.challenger_user_id;
+  elsif v_o_correct>v_c_correct or (v_c_correct=v_o_correct and v_o_elapsed<v_c_elapsed) then
+    v_winner:=v_match.opponent_user_id;
+  end if;
+  if v_winner is not null then
+    update public.player_progress set nec_balance=nec_balance+v_reward,updated_at=now()
+      where auth_user_id=v_winner returning nec_balance into v_balance;
+    insert into private.nec_transactions(auth_user_id,amount,transaction_type,reference_id,description,metadata)
+      values(v_winner,v_reward,'pk_victory',p_match_id,'词汇PK胜利奖励',
+        jsonb_build_object('challenger_correct',v_c_correct,'opponent_correct',v_o_correct));
+  end if;
+  v_result:=jsonb_build_object('match_id',p_match_id,'challenger_correct',v_c_correct,'opponent_correct',v_o_correct,
+    'challenger_score',v_c_score,'opponent_score',v_o_score,'challenger_elapsed_ms',v_c_elapsed,
+    'opponent_elapsed_ms',v_o_elapsed,'max_vocab_level',v_match.max_vocab_level,
+    'winner_user_id',v_winner,'nec_reward',case when v_winner is null then 0 else v_reward end);
+  update public.pk_matches set status='completed',completed_at=now(),winner_user_id=v_winner,
+    challenger_score=v_c_score,opponent_score=v_o_score,result_card=v_result where id=p_match_id;
+  return v_result;
+end;
+$$;
+revoke all on function public.finish_community_pk_match(uuid) from public;
+grant execute on function public.finish_community_pk_match(uuid) to authenticated;
 
 create or replace function public.finish_ai_pk_match(p_match_id uuid)
 returns jsonb
