@@ -457,19 +457,33 @@ async function loadPlayerProgress() {
   return data;
 }
 let heritageSitesLoadPromise=null;
-function loadWorldHeritageSites(){
+let heritageSitesLoadError=null;
+function loadWorldHeritageSites(force=false){
  if(!neSupabase)return Promise.resolve(false);
+ if(force)heritageSitesLoadPromise=null;
  if(heritageSitesLoadPromise)return heritageSitesLoadPromise;
  heritageSitesLoadPromise=(async()=>{
-  const {data,error}=await neSupabase.from('world_heritage_sites').select('id,unesco_id,name_zh,name_en,country,continent,site_type,asset_type,inscription_year,short_description_zh,image_url,image_credit,image_license,latitude,longitude,unesco_region,official_source_url,source_dataset,source_license,source_notes,criteria_text').eq('status','published').order('continent').order('name_zh');
+  const {data,error}=await neSupabase.from('world_heritage_sites').select('*').eq('status','published').order('continent').order('name_zh').range(0,999);
   if(error)throw error;
+  if(!Array.isArray(data)||data.length===0)throw new Error('数据库没有返回已发布的世界遗产记录。');
   const {data:registrations,error:registrationError}=await neSupabase.from('heritage_site_registrations').select('site_id,explorer_id,status');
   if(registrationError)console.warn('Heritage registration load failed',registrationError);
   const registrationBySite=new Map((registrations||[]).map(r=>[r.site_id,r]));
-  if(data&&data.length){buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:x.image_url||'',imageCredit:x.image_credit||'',imageLicense:x.image_license||'',latitude:x.latitude,longitude:x.longitude,unescoRegion:x.unesco_region||'',score:0,country:x.country,inscriptionYear:x.inscription_year,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',registration:registrationBySite.get(x.id)||null}))}
-  return !!(data&&data.length);
- })().catch(error=>{console.warn('Heritage load failed',error);heritageSitesLoadPromise=null;return false});
+  buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:x.image_url||'',imageCredit:x.image_credit||'',imageLicense:x.image_license||'',latitude:x.latitude,longitude:x.longitude,unescoRegion:x.unesco_region||'',score:0,country:x.country,inscriptionYear:x.inscription_year,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',registration:registrationBySite.get(x.id)||null}));
+  heritageSitesLoadError=null;
+  console.info('NEW EARTH heritage archive loaded:',buildings.length,'published sites');
+  return true;
+ })().catch(error=>{
+  heritageSitesLoadError=error?.message||String(error);
+  console.error('Heritage load failed:',error);
+  buildings=[];
+  heritageSitesLoadPromise=null;
+  return false;
+ });
  return heritageSitesLoadPromise;
+}
+function retryWorldHeritageSites(){
+ loadWorldHeritageSites(true).then(()=>{if(state.page==='encyclopedia')render('encyclopedia')});
 }
 
 
@@ -1245,7 +1259,7 @@ function initWorldScene(){
 }
 function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='encyclopedia'){const initial=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(initial){activeHeritageId=Number(initial.unescoId);updateArchiveDetail(initial);renderArchiveList()}}if(page==='workshop'){updatePreview();loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')loadThreeSDK().then(ok=>{if(ok&&state.page==='world')requestAnimationFrame(initWorldScene)});if(page==='encyclopedia'){
  loadThreeSDK().then(ok=>{if(state.page!=='encyclopedia')return;if(ok)requestAnimationFrame(()=>initHeritageGlobe());else{const status=document.getElementById('heritageGlobeTextureStatus');if(status)status.textContent='3D 引擎未能启动 · 正在使用备用地球'}});
- Promise.resolve(authInitPromise).catch(()=>null).then(()=>loadWorldHeritageSites()).then(loaded=>{if(state.page!=='encyclopedia'||!loaded)return;const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList()}if(window.THREE?.WebGLRenderer)requestAnimationFrame(()=>{initHeritageGlobe();if(activeHeritageId)selectHeritageArchive(activeHeritageId)})})
+ Promise.resolve(authInitPromise).catch(()=>null).then(()=>loadWorldHeritageSites()).then(loaded=>{if(state.page!=='encyclopedia')return;const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList()}if(!loaded&&heritageSitesLoadError){const list=document.getElementById('heritageArchiveList');if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>'}if(window.THREE?.WebGLRenderer)requestAnimationFrame(()=>{initHeritageGlobe();if(activeHeritageId)selectHeritageArchive(activeHeritageId)})})
 }}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 setIntro();
