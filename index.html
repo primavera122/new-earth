@@ -385,11 +385,8 @@ async function initializeAuth() {
     await Promise.all([loadPlayerBuildings(),loadGlobalRankings()]);
     setNetworkStatus(currentAuthUser.is_anonymous ? 'CONNECTED · ANONYMOUS' : 'CONNECTED · ACCOUNT');
     sync();
-    if (currentProfile.nickname && currentProfile.faction_code) {
-      document.getElementById('intro').classList.add('hidden');
-      document.getElementById('app').classList.remove('hidden');
-      render('world');
-    }
+    // Keep the cinematic prologue visible for returning explorers too.
+    // The player enters the app only after the final prologue action or Skip.
   } catch (error) {
     console.error('NEW EARTH authentication error:', error);
     setNetworkStatus('CONNECTION NEEDS ATTENTION');
