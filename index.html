@@ -269,6 +269,22 @@ body{
 .world-globe-fallback .wf-orbit{position:absolute;inset:-8% -14%;border:1px solid rgba(133,241,235,.7);border-radius:50%;transform:rotate(-19deg);box-shadow:0 0 12px rgba(71,222,231,.28)}
 .world-globe-fallback .wf-orbit:after{content:'';position:absolute;width:10px;height:10px;left:15%;top:12%;border-radius:50%;background:#ffe0a2;box-shadow:0 0 14px #ffe0a2}
 .world-globe-fallback .wf-orbit-two{position:absolute;inset:-15% -5%;border:1px solid rgba(224,190,126,.45);border-radius:50%;transform:rotate(63deg)}
+
+/* NEW EARTH homepage globe v2: luminous cyan-blue treatment for the CSS fallback too. */
+.world-globe-fallback:not(.heritage-earth-fallback){filter:drop-shadow(0 0 30px rgba(22,202,255,.62)) drop-shadow(0 0 72px rgba(30,103,255,.28))}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-sphere{
+ background:radial-gradient(circle at 29% 23%,#75f5ff 0%,#20bce9 12%,#0877c0 31%,#073b83 58%,#03152f 82%);
+ box-shadow:inset -38px -18px 62px #010b20,inset 18px 12px 42px rgba(192,255,255,.55),0 0 32px rgba(26,202,255,.52),0 0 76px rgba(22,102,255,.24)
+}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-map{opacity:1;filter:drop-shadow(0 0 5px rgba(83,255,248,.55))}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-map path{fill:#55f4ec;stroke:#d5ffff;stroke-width:3.4;opacity:.94}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-grid{
+ background:repeating-linear-gradient(0deg,transparent 0 39px,rgba(135,245,255,.2) 40px 41px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(135,245,255,.17) 40px 41px);
+}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-atmosphere{border:2px solid rgba(132,250,255,.92);box-shadow:0 0 28px rgba(31,219,255,.72),inset 0 0 32px rgba(82,206,255,.36)}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-orbit{border-color:rgba(108,238,255,.9);box-shadow:0 0 18px rgba(42,203,255,.55)}
+.world-globe-fallback:not(.heritage-earth-fallback) .wf-orbit-two{border-color:rgba(119,161,255,.72);box-shadow:0 0 16px rgba(81,122,255,.35)}
+
 @keyframes wfRotate{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:700px){.world-globe-fallback{width:clamp(250px,72vw,390px);height:clamp(250px,72vw,390px);right:-12%;top:48%;opacity:.92}.hero-content{max-width:78%;padding:42px 24px}.hero:before{background:linear-gradient(90deg,rgba(3,13,23,.9),rgba(3,13,23,.48) 55%,rgba(3,13,23,.12)),linear-gradient(0deg,rgba(3,13,23,.35),transparent 60%)}}
 .heritage-globe-shell .heritage-earth-fallback{left:50%;right:auto;top:50%;width:min(68vw,420px);height:min(68vw,420px);transform:translate(-50%,-50%);z-index:0}
