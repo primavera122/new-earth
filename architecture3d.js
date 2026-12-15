@@ -9,13 +9,13 @@
   '生态绿':'#79aa87','星云紫':'#9584bb','赤陶色':'#b9785f'
  };
  function noiseTexture(scene,name){
-  const tex=new B().DynamicTexture(name,{width:128,height:128},scene,false);
+  const tex=new (B().DynamicTexture)(name,{width:128,height:128},scene,false);
   const ctx=tex.getContext(),img=ctx.createImageData(128,128);
   let seed=9173;for(let i=0;i<img.data.length;i+=4){seed=(seed*16807)%2147483647;const n=105+(seed%90);img.data[i]=n;img.data[i+1]=n;img.data[i+2]=n;img.data[i+3]=255}
   ctx.putImageData(img,0,0);tex.update(false);tex.uScale=3;tex.vScale=3;return tex;
  }
  function material(scene,name,hex,metallic,roughness,opts={}){
-  const m=new B().PBRMaterial(name,scene);m.albedoColor=C(hex);m.metallic=metallic;m.roughness=roughness;
+  const m=new (B().PBRMaterial)(name,scene);m.albedoColor=C(hex);m.metallic=metallic;m.roughness=roughness;
   if(opts.alpha!==undefined){m.alpha=opts.alpha;m.transparencyMode=B().PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false}
   if(opts.emissive){m.emissiveColor=C(opts.emissive)}
   if(opts.bump){m.bumpTexture=noiseTexture(scene,name+'_grain');m.bumpTexture.level=.22}
