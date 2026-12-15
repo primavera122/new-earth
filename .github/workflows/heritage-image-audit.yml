@@ -1,0 +1,147 @@
+name: Heritage image audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/heritage-image-audit.yml'
+  schedule:
+    - cron: '23 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check all published heritage image URLs
+        env:
+          SUPABASE_URL: https://euzzenxtkzqxjuxrutuq.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_fvyv3wDItjbiOk89O2gpdw_mDXsXg_W
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+
+          const base = process.env.SUPABASE_URL;
+          const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+          const endpoint = new URL('/rest/v1/world_heritage_sites', base);
+          endpoint.search = new URLSearchParams({
+            select: 'unesco_id,name_zh,name_en,country,image_url,image_credit,image_license',
+            status: 'eq.published',
+            order: 'unesco_id.asc'
+          }).toString();
+
+          const response = await fetch(endpoint, {
+            headers: { apikey: key, Authorization: `Bearer ${key}` },
+            signal: AbortSignal.timeout(30000)
+          });
+          if (!response.ok) throw new Error(`Supabase query failed: HTTP ${response.status}`);
+          const sites = await response.json();
+          if (!Array.isArray(sites) || sites.length === 0) throw new Error('No published heritage records returned.');
+
+          async function probe(site) {
+            const result = {
+              unesco_id: site.unesco_id,
+              name_zh: site.name_zh,
+              name_en: site.name_en,
+              url: site.image_url,
+              status: null,
+              content_type: null,
+              method: null,
+              ok: false,
+              error: null
+            };
+            if (!site.image_url || !/^https:\/\//i.test(site.image_url)) {
+              result.error = 'Missing or non-HTTPS URL';
+              return result;
+            }
+            try {
+              let r = await fetch(site.image_url, {
+                method: 'HEAD',
+                redirect: 'follow',
+                signal: AbortSignal.timeout(18000)
+              });
+              result.method = 'HEAD';
+              result.status = r.status;
+              result.content_type = r.headers.get('content-type');
+              if (r.ok && result.content_type?.toLowerCase().startsWith('image/')) {
+                result.ok = true;
+                return result;
+              }
+
+              r = await fetch(site.image_url, {
+                method: 'GET',
+                headers: { Range: 'bytes=0-0' },
+                redirect: 'follow',
+                signal: AbortSignal.timeout(18000)
+              });
+              result.method = 'GET Range';
+              result.status = r.status;
+              result.content_type = r.headers.get('content-type');
+              const reader = r.body?.getReader();
+              if (reader) {
+                await reader.read();
+                await reader.cancel().catch(() => {});
+              }
+              result.ok = r.ok && result.content_type?.toLowerCase().startsWith('image/');
+              if (!result.ok) result.error = `Expected image response; got HTTP ${r.status}, ${result.content_type || 'unknown content type'}`;
+            } catch (e) {
+              result.error = String(e?.message || e).slice(0, 300);
+            }
+            return result;
+          }
+
+          const results = [];
+          let next = 0;
+          async function worker() {
+            while (true) {
+              const i = next++;
+              if (i >= sites.length) return;
+              results[i] = await probe(sites[i]);
+            }
+          }
+          await Promise.all(Array.from({ length: 8 }, worker));
+
+          const ok = results.filter(x => x.ok).length;
+          const failed = results.filter(x => !x.ok);
+          const report = {
+            checked_at: new Date().toISOString(),
+            total: results.length,
+            passed: ok,
+            failed: failed.length,
+            results
+          };
+          await fs.writeFile('heritage-image-audit.json', JSON.stringify(report, null, 2));
+          const lines = [
+            '# NEW EARTH — Heritage image URL audit',
+            '',
+            `- Checked at: ${report.checked_at}`,
+            `- Published records: ${report.total}`,
+            `- URLs returning image content: ${report.passed}`,
+            `- Failed / blocked / non-image responses: ${report.failed}`,
+            '',
+            '## Items requiring review',
+            ''
+          ];
+          if (failed.length) {
+            lines.push('| UNESCO ID | Site | HTTP | Content type | Issue |', '|---:|---|---:|---|---|');
+            for (const x of failed) {
+              lines.push(`| ${x.unesco_id ?? ''} | ${String(x.name_en || x.name_zh || '').replaceAll('|', '/')} | ${x.status ?? ''} | ${x.content_type ?? ''} | ${String(x.error || 'Image response not confirmed').replaceAll('|', '/')} |`);
+            }
+          } else {
+            lines.push('No failing URLs detected in this run.');
+          }
+          await fs.writeFile(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
+          if (failed.length) console.log(`${failed.length} of ${results.length} image URLs need review.`);
+          else console.log(`All ${results.length} image URLs returned image content.`);
+          NODE
+      - name: Upload detailed audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heritage-image-audit
+          path: heritage-image-audit.json
+          if-no-files-found: ignore
+          retention-days: 30
