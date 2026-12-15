@@ -468,7 +468,7 @@ function loadWorldHeritageSites(force=false){
   let offset=0;
   let expectedCount=null;
   while(offset<2000){
-   const {data:batch,error,count}=await neSupabase.from('world_heritage_sites').select('*',{count:'exact'}).eq('status','published').order('continent').order('name_zh').range(offset,offset+4);
+   const {data:batch,error,count}=await neSupabase.from('world_heritage_sites').select('*',{count:'exact'}).eq('status','published').order('continent').order('name_zh').order('unesco_id').range(offset,offset+4);
    if(error)throw error;
    if(!Array.isArray(batch))throw new Error('遗产数据库返回了无法识别的数据。');
    if(expectedCount===null&&Number.isFinite(count))expectedCount=count;
@@ -552,7 +552,14 @@ async function initializeAuth() {
     sync();
     Promise.allSettled([loadWorldHeritageSites(),loadPlayerBuildings(),loadGlobalRankings()])
       .then(()=>{
-        if(authReady) sync();
+        if(!authReady) return;
+        sync();
+        // The home page also displays archive-derived regional counts and spotlights.
+        // Re-render it after the async archive load so the six demo placeholders do not remain visible.
+        if(state.page==='world'){
+          render('world');
+          return;
+        }
         if(state.page==='encyclopedia'){
           const main=document.getElementById('main');
           if(main) main.innerHTML=pages.encyclopedia();
