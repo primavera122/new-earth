@@ -1160,7 +1160,9 @@ function initWorldScene(){
 function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='workshop'){updatePreview();loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')requestAnimationFrame(initWorldScene);if(page==='encyclopedia')requestAnimationFrame(initHeritageGlobe)}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 setIntro();
-loadThreeSDK();
+// Load the 3D engine asynchronously. If the player reaches the world page
+// before the CDN finishes, initialize the globe again as soon as Three.js is ready.
+loadThreeSDK().then(loaded=>{if(loaded&&state.page==='world')requestAnimationFrame(initWorldScene)});
 startAuthInitialization();
 </script>
 </body></html>
