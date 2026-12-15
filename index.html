@@ -350,6 +350,7 @@ function loadSupabaseSDK(){
   return supabaseSDKPromise;
 }
 let threeSDKPromise=null;
+let threeSDKLoadError='';
 function loadThreeSDK(){
   if(window.THREE?.WebGLRenderer)return Promise.resolve(true);
   if(threeSDKPromise)return threeSDKPromise;
@@ -364,6 +365,7 @@ function loadThreeSDK(){
     console.info('NEW EARTH original 3D scenes: local Three.js engine ready',window.THREE.REVISION);
     return true;
   }).catch(error=>{
+    threeSDKLoadError=error?.message||String(error);
     console.error('Three.js failed locally and on all fallback CDNs.',error);
     threeSDKPromise=null;
     return false;
@@ -489,7 +491,7 @@ function loadWorldHeritageSites(force=false){
   const {data:registrations,error:registrationError}=await neSupabase.from('heritage_site_registrations').select('site_id,explorer_id,status');
   if(registrationError)console.warn('Heritage registration load failed',registrationError);
   const registrationBySite=new Map((registrations||[]).map(r=>[r.site_id,r]));
-  buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:normalizeHeritageImageUrl(x.image_url),score:Number(x.game_influence)||0,country:x.country_name||'',inscriptionYear:x.inscription_year||null,latitude:x.latitude,longitude:x.longitude,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',registration:registrationBySite.get(x.id)||null}));
+  buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:normalizeHeritageImageUrl(x.image_url),score:Number(x.game_influence)||0,country:x.country||'',inscriptionYear:x.inscription_year||null,latitude:x.latitude,longitude:x.longitude,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',registration:registrationBySite.get(x.id)||null}));
   heritageSitesLoadError=null;heritageSitesLoadStatus='loaded';
   console.info('NEW EARTH heritage archive loaded:',buildings.length,'published sites');return true;
  })().catch(error=>{
@@ -504,7 +506,12 @@ function retryWorldHeritageSites(){
   const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
   const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];
   if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList();}
-  if(window.THREE?.WebGLRenderer)requestAnimationFrame(()=>{if(state.page==='encyclopedia')initHeritageGlobe();});
+  loadThreeSDK().then(ok=>requestAnimationFrame(()=>{
+   if(state.page!=='encyclopedia')return;
+   initHeritageGlobe();
+   if(activeHeritageId)selectHeritageArchive(activeHeritageId);
+   if(!ok){const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='3D 引擎加载失败：'+(threeSDKLoadError||'请检查网络或浏览器 WebGL 支持')+' · 备用地球已显示'}
+  }));
  });
 }
 async function loadPlayerBuildings(){
@@ -959,7 +966,15 @@ function initHeritageGlobe(){
   animate();
   heritageGlobeResize=()=>{if(!host.isConnected)return;const nw=host.clientWidth||900,nh=host.clientHeight||480;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh)};
   window.addEventListener('resize',heritageGlobeResize);
- }catch(error){host.classList.remove('webgl-ready');const fallbackEarth=host.querySelector('.heritage-earth-fallback');if(fallbackEarth)fallbackEarth.style.display='block';console.error('Heritage globe WebGL unavailable; keeping original Earth fallback',error);const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='3D 引擎启动失败：'+(error?.message||'设备暂不支持 WebGL')+' · 已显示备用地球'}
+ }catch(error){
+  host.classList.remove('webgl-ready');
+  if(heritageGlobeFrame)cancelAnimationFrame(heritageGlobeFrame);heritageGlobeFrame=0;
+  if(heritageGlobeRenderer){try{heritageGlobeRenderer.dispose();heritageGlobeRenderer.forceContextLoss?.()}catch(cleanupError){console.warn('3D renderer cleanup warning',cleanupError)}heritageGlobeRenderer=null}
+  host.querySelectorAll('canvas').forEach(canvas=>canvas.remove());
+  const fallbackEarth=host.querySelector('.heritage-earth-fallback');if(fallbackEarth)fallbackEarth.style.display='block';
+  console.error('Heritage globe WebGL unavailable; keeping original Earth fallback',error);
+  const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='3D 引擎启动失败：'+(error?.message||'设备暂不支持 WebGL')+' · 已显示备用地球';
+ }
 }
 function openBuildingById(id){const b=buildings.find(x=>Number(x.unescoId)===Number(id));if(b)openBuilding(b.name)}
 let activeHeritageFilter='ALL',activeHeritageSearch='',activeHeritageId=null;
@@ -1397,43 +1412,39 @@ function initWorldScene(){
  }catch(err){console.error('Homepage Earth WebGL unavailable; keeping original animated globe fallback',err);renderWorldGlobeFallback(host)}
 }
 function render(page){stopHeritageGlobe();stopWorldScene();state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='encyclopedia'){const initial=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(initial){activeHeritageId=Number(initial.unescoId);updateArchiveDetail(initial);renderArchiveList()}}if(page==='workshop'){updatePreview();loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')loadThreeSDK().then(ok=>{if(ok&&state.page==='world')requestAnimationFrame(initWorldScene)});if(page==='encyclopedia'){
- const initializeGlobe=()=>{
-  if(state.page!=='encyclopedia')return;
-  loadThreeSDK().then(ok=>{
+  // Load the 3D engine and archive data in parallel, then initialize the globe exactly once.
+  const archiveReady=Promise.resolve(authInitPromise).then(authenticated=>{
+   if(state.page!=='encyclopedia')return false;
+   if(!authenticated||!authReady||!neSupabase){
+    heritageSitesLoadError='数据库连接尚未就绪。请检查网络连接后重试。';
+    heritageSitesLoadStatus='error';buildings=[];return false;
+   }
+   return loadWorldHeritageSites();
+  }).catch(error=>{
+   heritageSitesLoadError=error?.message||String(error);
+   heritageSitesLoadStatus='error';buildings=[];heritageSitesLoadPromise=null;
+   console.error('Heritage startup failed:',error);return false;
+  });
+  Promise.all([loadThreeSDK(),archiveReady]).then(([engineReady,loaded])=>{
    if(state.page!=='encyclopedia')return;
+   const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
+   const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];
+   if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList()}
+   if(!loaded&&heritageSitesLoadError){
+    const list=document.getElementById('heritageArchiveList');
+    if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>';
+   }
    requestAnimationFrame(()=>{
     if(state.page!=='encyclopedia')return;
     initHeritageGlobe();
     if(activeHeritageId)selectHeritageArchive(activeHeritageId);
-    if(!ok){const status=document.getElementById('heritageGlobeTextureStatus');if(status)status.textContent='3D 引擎未能启动 · 已尝试备用地球展示'}
+    if(!engineReady){
+     const status=document.getElementById('heritageGlobeTextureStatus');
+     if(status)status.textContent='3D 引擎加载失败：'+(threeSDKLoadError||'请检查网络或浏览器 WebGL 支持')+' · 备用地球已显示';
+    }
    });
   });
- };
- // Draw the CSS Earth immediately; do not make the globe wait for database authentication.
- requestAnimationFrame(()=>{if(state.page==='encyclopedia')initHeritageGlobe()});
- initializeGlobe();
- Promise.resolve(authInitPromise).then(authenticated=>{
-  if(state.page!=='encyclopedia')return false;
-  if(!authenticated||!authReady||!neSupabase){
-   heritageSitesLoadError='数据库连接尚未就绪。请检查网络连接后重试。';
-   heritageSitesLoadStatus='error';buildings=[];return false;
-  }
-  return loadWorldHeritageSites();
- }).catch(error=>{
-  heritageSitesLoadError=error?.message||String(error);
-  heritageSitesLoadStatus='error';buildings=[];heritageSitesLoadPromise=null;
-  console.error('Heritage startup failed:',error);return false;
- }).then(loaded=>{
-  if(state.page!=='encyclopedia')return;
-  const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
-  const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];
-  if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList()}
-  if(!loaded&&heritageSitesLoadError){
-   const list=document.getElementById('heritageArchiveList');
-   if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>';
-  }
-  initializeGlobe();
- });
+ }
 }}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 setIntro();
