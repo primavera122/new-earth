@@ -74,9 +74,10 @@ async function communityLoadFeed(){
     jobs.push(postIds.length?neSupabase.from('community_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}));
     jobs.push(buildingIds.length?neSupabase.from('player_buildings').select('id,name,explorer_id,template_type,creator_note,review_status').in('id',buildingIds):Promise.resolve({data:[],error:null}));
     jobs.push(neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('owner_id',currentAuthUser.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false}));
+    jobs.push(neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,started_at,ends_at,created_at').order('created_at',{ascending:false}).limit(12));
     const all=await Promise.all(jobs);
     all.forEach(x=>{if(x.error)throw x.error;});
-    const members=all[0].data||[], ai=all[1].data||[], likes=all[2].data||[], comments=all[3].data||[], buildings=all[4].data||[];
+    const members=all[0].data||[], ai=all[1].data||[], likes=all[2].data||[], comments=all[3].data||[], buildings=all[4].data||[], worldEvents=all[6].data||[];
     const memberMap=Object.fromEntries(members.map(x=>[x.explorer_id,x]));
     const aiMap=Object.fromEntries(ai.map(x=>[x.id,x]));
     const buildingMap=Object.fromEntries(buildings.map(x=>[x.id,x]));
@@ -88,7 +89,9 @@ async function communityLoadFeed(){
     communitySetBody(communityRenderComposer(all[5].data||[])+
       '<div class="ne-community-layout"><div class="ne-community-stack" id="neCommunityFeed">'+
       (posts.length?posts.map(p=>communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount)).join(''):'<div class="ne-community-empty">这里还没有动态。发布第一条消息，开启 NEW EARTH 的社区生活。</div>')+
-      '</div><aside class="ne-community-stack"><div class="ne-community-panel"><h3>社区公约</h3><div class="ne-community-muted">尊重交流 · 不泄露个人隐私 · 不骚扰他人 · 不发布违法或有害内容。每位探索者都可以举报或屏蔽不适当的账号。</div></div><div class="ne-community-panel"><h3>官方 AI 竞技玩家</h3><div class="ne-community-person"><div class="ne-community-avatar">AI</div><div class="ne-community-person-main"><b>NEW EARTH AI</b><small>官方身份 · 10,000 词级别</small></div><button onclick="communitySetTab(\'arena\')">挑战</button></div><div class="ne-community-muted">AI 身份公开标注，不伪装真人。</div></div></aside></div>');
+      '</div><aside class="ne-community-stack"><div class="ne-community-panel"><h3>世界播报 · 文明档案</h3>'+
+      (worldEvents.length?worldEvents.map(e=>'<div class="ne-community-comment-item"><b>'+escapeHtml(e.title)+'</b><div>'+escapeHtml(e.body)+'</div><small class="ne-community-meta">'+(new Date(e.ends_at)>new Date()?'播报进行中':'历史记录')+' · '+escapeHtml(communityTime(e.created_at))+'</small></div>').join(''):'<div class="ne-community-muted">世界播报历史将在文明里程碑达成后自动记录。</div>')+
+      '</div><div class="ne-community-panel"><h3>社区公约</h3><div class="ne-community-muted">尊重交流 · 不泄露个人隐私 · 不骚扰他人 · 不发布违法或有害内容。每位探索者都可以举报或屏蔽不适当的账号。</div></div><div class="ne-community-panel"><h3>官方 AI 竞技玩家</h3><div class="ne-community-person"><div class="ne-community-avatar">AI</div><div class="ne-community-person-main"><b>NEW EARTH AI</b><small>官方身份 · 10,000 词级别</small></div><button onclick="communitySetTab(\'arena\')">挑战</button></div><div class="ne-community-muted">AI 身份公开标注，不伪装真人。</div></div></aside></div>');
     communitySubscribeFeed();
   }catch(e){
     console.error('Community feed failed',e);
