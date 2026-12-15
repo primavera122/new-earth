@@ -26,8 +26,8 @@ body{background:radial-gradient(ellipse at 50% 46%,#102b40 0,#071523 45%,#020711
 <div class="hud"><button id="rotate" title="暂停 / 旋转">Ⅱ</button><button id="plus" title="放大">＋</button><button id="minus" title="缩小">－</button><button id="reset" title="重置视角">⌖</button></div>
 <div class="label-layer" id="labels"></div>
 <div class="stats" id="info"><div class="stats-head"><span>ARCHIVE SIGNAL / SELECTED</span><span id="index">NODE 01</span></div><h2 id="name">长城</h2><div class="meta" id="meta">中国 · 文化遗产 · 虚拟坐标</div><p class="desc" id="desc">文明留下的宏伟防线。选择地球上的任意红色坐标，查看对应遗产档案。</p><div class="stats-foot"><small id="status">ARCHIVE REGISTERED</small><button id="open">查看完整档案 ↗</button></div></div>
-<div class="corner">COORDINATES ARE FICTIONALIZED<br>DRAG TO ROTATE · SCROLL TO ZOOM</div>
-<div class="hint">拖动旋转 · 滚轮 / 双指缩放<br>放大后显示坐标名称 · 点击红点选中</div>
+<div class="corner">COORDINATES ARE FICTIONALIZED<br>DRAG / TRACKPAD TWO-FINGER SCROLL TO ROTATE · WHEEL TO ZOOM</div>
+<div class="hint">拖动旋转 · 触控板双指滑动旋转<br>鼠标滚轮 / 触控板捏合缩放 · 点击红点选中</div>
 <script src="../vendor/three.min.js"></script>
 <script>
 (()=>{
@@ -100,7 +100,20 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const dx=e.clientX-px,dy=e.clientY-py;lastInteractionAt=performance.now();if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>5)moved=true;group.rotation.y+=dx*.006;group.rotation.x=Math.max(-1.35,Math.min(1.35,group.rotation.x+dy*.006));px=e.clientX;py=e.clientY});
 function endGlobeDrag(e){if(!drag)return;drag=false;lastInteractionAt=performance.now();if(moved)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(pins,false);if(hits.length)choose(hits[0].object.userData.index)}
 renderer.domElement.addEventListener('pointerup',endGlobeDrag);renderer.domElement.addEventListener('pointercancel',()=>{drag=false;lastInteractionAt=performance.now()});
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?.45:-.45)},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{
+ e.preventDefault();
+ lastInteractionAt=performance.now();
+ // Smooth pixel-based trackpad scrolling rotates the globe; Ctrl/Cmd+pinch zooms.
+ // Traditional mouse-wheel ticks retain their zoom behavior.
+ if(e.ctrlKey||e.metaKey){zoom(e.deltaY>0?.38:-.38);return}
+ const trackpadGesture=e.deltaMode===0&&(Math.abs(e.deltaX)>0||Math.abs(e.deltaY)<80);
+ if(trackpadGesture){
+  group.rotation.y+=e.deltaX*.0032;
+  group.rotation.x=Math.max(-1.35,Math.min(1.35,group.rotation.x+e.deltaY*.0032));
+ }else{
+  zoom(e.deltaY>0?.45:-.45);
+ }
+},{passive:false});
 let touchGap=0;renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchGap)zoom((touchGap-d)*.012);touchGap=d}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchGap=0);
 function animate(){requestAnimationFrame(animate);if(auto&&!drag&&performance.now()-lastInteractionAt>2600){group.rotation.y+=.00042;clouds.rotation.y+=.00052;}const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion);let count=0;const labelsOn=camera.position.z<6.7;const rect=renderer.domElement.getBoundingClientRect();pins.forEach(pin=>{const w=pin.getWorldPosition(new T.Vector3()).normalize(),visible=w.dot(front)>.02;pin.visible=visible;pin.userData.halo.visible=visible;const tag=pin.userData.tag;const show=visible&&(pin.userData.index===selected||(labelsOn&&count<8));if(show){const p=pin.getWorldPosition(new T.Vector3()).project(camera);tag.style.left=((p.x*.5+.5)*rect.width)+'px';tag.style.top=((-p.y*.5+.5)*rect.height)+'px';tag.style.opacity='1';if(pin.userData.index!==selected)count++}else tag.style.opacity='0'});renderer.render(scene,camera)}
 animate();
