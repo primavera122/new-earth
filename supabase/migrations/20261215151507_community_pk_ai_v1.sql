@@ -1119,6 +1119,7 @@ begin
     delete from public.pk_matches where id=v_match.id;
     raise exception '当前固定题库不足20题（需要12道词义题与8道阅读题）。';
   end if;
+  v_ai_elapsed:=0;
   for q in select * from private.pk_match_questions where match_id=v_match.id order by question_no loop
     if random()<0.90 then
       v_ai_choice:=q.correct_option;
@@ -1126,7 +1127,7 @@ begin
       v_ai_choice:=floor(random()*3)::integer;
       if v_ai_choice>=q.correct_option then v_ai_choice:=v_ai_choice+1; end if;
     end if;
-    v_ai_elapsed:=900+floor(random()*1500)::integer;
+    v_ai_elapsed:=v_ai_elapsed+900+floor(random()*1500)::integer;
     insert into private.pk_match_answers(match_id,ai_player_id,question_no,selected_option,is_correct,elapsed_ms)
     values(v_match.id,v_ai,q.question_no,v_ai_choice,v_ai_choice=q.correct_option,v_ai_elapsed);
   end loop;
