@@ -254,6 +254,56 @@ create trigger community_like_influence_trigger
 after insert or delete on public.community_post_likes
 for each row execute function private.apply_community_like_influence();
 
+
+create or replace function private.revoke_post_influence_before_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_likes integer;
+begin
+  if old.author_type='player' and old.author_user_id is not null then
+    select count(*) into v_likes from public.community_post_likes
+      where post_id=old.id and user_id<>old.author_user_id;
+    if v_likes>0 then
+      update public.player_progress
+      set community_influence_points=greatest(0,community_influence_points-(v_likes*5)),updated_at=now()
+      where auth_user_id=old.author_user_id;
+    end if;
+  end if;
+  return old;
+end;
+$$;
+drop trigger if exists community_post_revoke_influence_trigger on public.community_posts;
+create trigger community_post_revoke_influence_trigger
+before delete on public.community_posts
+for each row execute function private.revoke_post_influence_before_delete();
+
+create or replace function private.revoke_building_influence_before_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_likes integer;
+begin
+  select count(*) into v_likes from public.community_building_likes
+    where building_id=old.id and user_id<>old.owner_id;
+  if v_likes>0 then
+    update public.player_progress
+    set community_influence_points=greatest(0,community_influence_points-(v_likes*5)),updated_at=now()
+    where auth_user_id=old.owner_id;
+  end if;
+  return old;
+end;
+$$;
+drop trigger if exists community_building_revoke_influence_trigger on public.player_buildings;
+create trigger community_building_revoke_influence_trigger
+before delete on public.player_buildings
+for each row execute function private.revoke_building_influence_before_delete();
+
+
 create table if not exists public.community_comments (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.community_posts(id) on delete cascade,
