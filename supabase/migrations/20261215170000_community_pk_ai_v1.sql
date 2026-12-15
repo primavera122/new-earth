@@ -146,7 +146,14 @@ create policy "Players can create their own community posts" on public.community
 drop policy if exists "Players can edit their own community posts" on public.community_posts;
 create policy "Players can edit their own community posts" on public.community_posts
   for update to authenticated using (author_user_id=(select auth.uid()))
-  with check (author_user_id=(select auth.uid()) and author_type='player');
+  with check (
+    author_user_id=(select auth.uid()) and author_type='player'
+    and post_type in ('post','building','pk_invite')
+    and exists(select 1 from public.explorer_profiles p
+      where p.auth_user_id=(select auth.uid()) and p.explorer_id=author_explorer_id)
+    and (building_id is null or exists(select 1 from public.player_buildings b
+      where b.id=building_id and b.owner_id=(select auth.uid()) and b.review_status='approved'))
+  );
 drop policy if exists "Players can remove their own community posts" on public.community_posts;
 create policy "Players can remove their own community posts" on public.community_posts
   for delete to authenticated using (author_user_id=(select auth.uid()));
@@ -171,6 +178,9 @@ create policy "Players can like as themselves" on public.community_post_likes
       select 1 from public.explorer_profiles p
       where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
     )
+    and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published')
+    and (parent_comment_id is null or exists(select 1 from public.community_comments pc
+      where pc.id=parent_comment_id and pc.post_id=post_id and pc.status='published'))
   );
 drop policy if exists "Players can unlike as themselves" on public.community_post_likes;
 create policy "Players can unlike as themselves" on public.community_post_likes
@@ -240,6 +250,7 @@ create policy "Players can comment as themselves" on public.community_comments
       select 1 from public.explorer_profiles p
       where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
     )
+    and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published')
   );
 drop policy if exists "Players can remove their own comments" on public.community_comments;
 create policy "Players can remove their own comments" on public.community_comments
@@ -255,8 +266,12 @@ create table if not exists public.community_favorites (
 alter table public.community_favorites enable row level security;
 drop policy if exists "Players manage their own favorites" on public.community_favorites;
 create policy "Players manage their own favorites" on public.community_favorites
-  for all to authenticated using (user_id=(select auth.uid()))
-  with check (user_id=(select auth.uid()));
+  for all to authenticated using (
+    user_id=(select auth.uid()) and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published')
+  )
+  with check (
+    user_id=(select auth.uid()) and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published')
+  );
 grant select,insert,delete on public.community_favorites to authenticated;
 
 
@@ -327,7 +342,11 @@ create index if not exists community_building_comments_idx on public.community_b
 alter table public.community_building_comments enable row level security;
 drop policy if exists "Approved building comments are readable" on public.community_building_comments;
 create policy "Approved building comments are readable" on public.community_building_comments
-  for select to authenticated using (status='published');
+  for select to authenticated using (
+    status='published' and not exists(select 1 from public.community_user_blocks b
+      where (b.user_id=(select auth.uid()) and b.blocked_user_id=user_id)
+         or (b.blocked_user_id=(select auth.uid()) and b.user_id=user_id))
+  );
 drop policy if exists "Players can comment on approved buildings" on public.community_building_comments;
 create policy "Players can comment on approved buildings" on public.community_building_comments
   for insert to authenticated with check (
@@ -381,7 +400,12 @@ create policy "Participants can read friend requests" on public.community_friend
   );
 drop policy if exists "Players can send friend requests" on public.community_friend_requests;
 create policy "Players can send friend requests" on public.community_friend_requests
-  for insert to authenticated with check (sender_user_id=(select auth.uid()) and status='pending');
+  for insert to authenticated with check (
+    sender_user_id=(select auth.uid()) and status='pending'
+    and not exists(select 1 from public.community_user_blocks b
+      where (b.user_id=(select auth.uid()) and b.blocked_user_id=receiver_user_id)
+         or (b.blocked_user_id=(select auth.uid()) and b.user_id=receiver_user_id))
+  );
 drop policy if exists "Receivers can respond to friend requests" on public.community_friend_requests;
 grant select,insert on public.community_friend_requests to authenticated;
 
@@ -488,6 +512,11 @@ create policy "Friends can create DM threads" on public.community_dm_threads
     (user_low=(select auth.uid()) or user_high=(select auth.uid()))
     and exists(select 1 from public.community_friendships f
       where f.user_low=community_dm_threads.user_low and f.user_high=community_dm_threads.user_high)
+    and not exists(select 1 from public.community_user_blocks b
+      where (b.user_id=(select auth.uid()) and b.blocked_user_id=
+        case when user_low=(select auth.uid()) then user_high else user_low end)
+         or (b.blocked_user_id=(select auth.uid()) and b.user_id=
+        case when user_low=(select auth.uid()) then user_high else user_low end))
   );
 grant select,insert on public.community_dm_threads to authenticated;
 
@@ -1040,6 +1069,8 @@ create table if not exists public.community_pk_notifications (
   created_at timestamptz not null default now(),
   unique(match_id)
 );
+alter table public.community_pk_notifications enable row level security;
+revoke all on public.community_pk_notifications from anon,authenticated;
 
 insert into public.community_posts(author_type,ai_player_id,post_type,content,status)
 select 'ai',id,'system',
