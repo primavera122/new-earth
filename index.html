@@ -501,9 +501,17 @@ function loadWorldHeritageSites(force=false){
   if(data.length===0)throw new Error('数据库没有返回已发布的世界遗产记录。');
   if(Number.isFinite(count)&&data.length!==count)throw new Error('遗产档案读取不完整：已读取 '+data.length+' / '+count+' 条，请重试。');
   if(data.length>=200)throw new Error('遗产档案数量超出安全读取上限。');
-  const {data:registrations,error:registrationError}=await neSupabase.from('heritage_site_registrations').select('site_id,explorer_id,status');
-  if(registrationError)console.warn('Heritage registration load failed',registrationError);
-  const registrationBySite=new Map((registrations||[]).map(r=>[r.site_id,r]));
+  // Registration data is optional enrichment. A transient failure here must never
+  // erase the already-fetched 100-site public archive.
+  let registrations=[];
+  try{
+   const {data:registrationData,error:registrationError}=await neSupabase.from('heritage_site_registrations').select('site_id,explorer_id,status');
+   if(registrationError)console.warn('Heritage registration load failed; archive will remain available:',registrationError);
+   else registrations=registrationData||[];
+  }catch(registrationError){
+   console.warn('Heritage registration request threw; archive will remain available:',registrationError);
+  }
+  const registrationBySite=new Map(registrations.map(r=>[r.site_id,r]));
   buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:normalizeHeritageImageUrl(x.image_url),score:Number(x.game_influence)||0,country:x.country||'',inscriptionYear:x.inscription_year||null,latitude:x.latitude,longitude:x.longitude,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',registration:registrationBySite.get(x.id)||null}));
   heritageSitesLoadError=null;heritageSitesLoadStatus='loaded';
   updateHeritageDiagnostic({transformed:String(buildings.length)+' 条',error:''});
