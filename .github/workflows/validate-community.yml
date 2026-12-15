@@ -1,0 +1,43 @@
+name: Validate NEW EARTH community module
+
+on:
+  push:
+    branches:
+      - feature/community-pk-ai-2026-12-15
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate community JavaScript
+        run: node --check community.js
+      - name: Validate inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
+          Path("/tmp/new-earth-inline.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/new-earth-inline.js
+      - name: Validate community asset wiring
+        run: |
+          test -f community.css
+          test -f community.js
+          grep -q 'community.css' index.html
+          grep -q 'community.js' index.html
+          grep -q 'data-page="community"' index.html

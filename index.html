@@ -956,6 +956,7 @@ body{
  .base-preview.upgrade-scan .base-defense-svg,.base-preview.upgrade-scan .base-holo-stage:after,.base-preview.upgrade-scan:before{animation:none}
 }
 </style></style>
+<link rel="stylesheet" href="./community.css">
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
@@ -972,6 +973,7 @@ body{
 <button class="navbtn" data-page="learning"><span class="ico">▤</span><span>学习中心</span></button>
 <button class="navbtn" data-page="encyclopedia"><span class="ico">⌘</span><span>世界建筑大典</span></button>
 <button class="navbtn" data-page="rankings"><span class="ico">↗</span><span>全球排行榜</span></button>
+<button class="navbtn" data-page="community"><span class="ico">◉</span><span>世界社区</span></button>
 <button class="navbtn" data-page="base"><span class="ico">⌂</span><span>我的基地</span></button>
 <button class="navbtn" data-page="workshop"><span class="ico">✳</span><span>建筑工坊</span></button>
 <button class="navbtn" data-page="vocabulary"><span class="ico">Aa</span><span>词汇测试</span></button>
@@ -1817,7 +1819,7 @@ function rankingsPage(){
  const rows=(arr,fn,empty)=>arr.length?arr.map(fn).join(''):'<div class="muted small">'+empty+'</div>';
  const self=x=>x.explorer_id===state.id?' ranking-self':'';
  const avatar=x=>avatarMarkup(x.avatar_path,34,(x.nickname||'NE').slice(0,2).toUpperCase(),'ranking-avatar');
- const creationRows=rows(works,(x,i)=>'<div class="leader'+self(x)+'" role="button" tabindex="0" onclick="openRankedCreation(\''+x.id+'\')"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.name)+'</strong><small>创造者：'+escapeHtml(x.nickname||'匿名探索者')+' · '+escapeHtml(x.explorer_id)+'</small><small>'+escapeHtml(x.style)+' · '+escapeHtml(x.scale)+' · '+Number(x.level||1)+'级 · 查看建筑档案 ↗</small></div><span class="score">'+Number(x.influence_points||0).toLocaleString()+'</span></div>','还没有个人造物上榜。先建立基地，再建造你的第一件作品。');
+ const creationRows=rows(works,(x,i)=>'<div class="leader'+self(x)+'" data-building-id="'+x.id+'" role="button" tabindex="0" onclick="openRankedCreation(\''+x.id+'\')"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.name)+'</strong><small>创造者：'+escapeHtml(x.nickname||'匿名探索者')+' · '+escapeHtml(x.explorer_id)+'</small><small>'+escapeHtml(x.style)+' · '+escapeHtml(x.scale)+' · '+Number(x.level||1)+'级 · 查看建筑档案 ↗</small></div><span class="score">'+Number(x.influence_points||0).toLocaleString()+'</span></div>','还没有个人造物上榜。先建立基地，再建造你的第一件作品。');
  const vocabularyRows=rows(vocab,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>'+escapeHtml(x.explorer_id)+' · 答对 '+Number(x.latest_vocab_correct_answers||0)+'/40</small></div><span class="score">'+Number(x.vocabulary_estimate||0).toLocaleString()+' 词</span></div>','还没有完成词汇评估的玩家。建议从序章进入词汇测试。');
  const heritageRows=rows(heritage,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.name_zh||x.name_en||'World Heritage')+'</strong><small>重建者：'+escapeHtml(x.nickname||'匿名探索者')+' · '+escapeHtml(x.explorer_id)+'</small></div><span class="score">'+Number(x.game_influence||0).toLocaleString()+'</span></div>','尚无通过审核并完成分级的世界遗产登记。');
  const totalRows=rows(totals,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>'+escapeHtml(x.explorer_id)+' · 个人造物 + 世界遗产影响力</small></div><span class="score">'+Number(x.total_influence||0).toLocaleString()+'</span></div>','暂无个人总影响力记录。');
@@ -2151,6 +2153,7 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
 setIntro();
 startAuthInitialization();
 </script>
+<script src="./community.js"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>
 .arch3d-shell{position:relative;height:390px!important;min-height:390px;overflow:hidden;border:1px solid rgba(88,207,230,.32);background:radial-gradient(ellipse at 50% 38%,rgba(25,100,128,.26),rgba(3,13,25,.96) 70%);box-shadow:inset 0 0 48px rgba(36,177,208,.08)}
