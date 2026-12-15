@@ -81,6 +81,7 @@
 .heritage-map-panel{margin:0 0 22px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(41,110,133,.18),transparent 68%),rgba(5,20,31,.86)}
 .heritage-globe-shell{position:relative;width:100%;height:clamp(320px,48vw,560px);overflow:hidden;border:1px solid rgba(115,227,223,.18);border-radius:6px;background:radial-gradient(ellipse at 50% 45%,rgba(15,67,91,.58),rgba(3,12,27,.98) 70%);touch-action:none;cursor:grab}
 .heritage-globe-shell:active{cursor:grabbing}.heritage-globe-shell canvas{display:block;width:100%;height:100%}
+.heritage-globe-hud{display:flex;flex-direction:column;gap:5px}.heritage-globe-hud small{font:8px var(--mono);letter-spacing:.12em;color:#7bbacb}.heritage-globe-controls{position:absolute;right:14px;top:14px;z-index:4;display:flex;flex-direction:column;gap:6px}.heritage-globe-controls button{width:34px;height:34px;border:1px solid rgba(110,226,235,.38);border-radius:4px;background:rgba(4,18,34,.78);color:#c9fbff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px)}.heritage-globe-controls button:active{background:rgba(36,120,145,.75)}.heritage-globe-selected{position:absolute;left:16px;bottom:13px;z-index:2;color:#ffd5dc;font:9px var(--mono);letter-spacing:.1em;pointer-events:none}@media(max-width:700px){.heritage-globe-shell{height:390px}.heritage-globe-controls{right:9px;top:52px}.heritage-globe-controls button{width:32px;height:32px}.heritage-globe-selected{max-width:65%;font-size:8px}}
 .heritage-globe-hud{position:absolute;left:16px;top:14px;z-index:2;pointer-events:none;color:#9cebe7;font:10px var(--mono);letter-spacing:.13em;text-shadow:0 0 12px #2dd5df}
 .heritage-globe-help{position:absolute;right:14px;bottom:12px;z-index:2;color:#9db8c7;font-size:10px;background:rgba(4,15,29,.65);padding:7px 10px;border:1px solid rgba(115,227,223,.15);border-radius:3px;pointer-events:none}
 .heritage-globe-empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
@@ -103,6 +104,7 @@
 .heritage-map-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 2px 0;color:#a9bec8;font-size:10px}
 .heritage-map-foot small{width:100%;color:#78939f;line-height:1.6}
 .map-legend-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#a8fff0;box-shadow:0 0 8px rgba(115,247,231,.8)}
+.heritage-commons-gallery{margin-top:12px}.heritage-commons-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.heritage-commons-card{display:block;min-width:0;border:1px solid rgba(115,227,223,.17);background:rgba(4,18,32,.72);color:inherit;text-decoration:none;overflow:hidden}.heritage-commons-card img{display:block;width:100%;height:116px;object-fit:cover;background:#061522}.heritage-commons-meta{display:flex;flex-direction:column;gap:4px;padding:8px}.heritage-commons-meta strong{font-size:10px;line-height:1.4;overflow-wrap:anywhere;color:#d8f5f4}.heritage-commons-meta small{font-size:9px;line-height:1.4;color:#8eaebc;overflow-wrap:anywhere}@media(max-width:480px){.heritage-commons-grid{grid-template-columns:1fr 1fr}.heritage-commons-card img{height:92px}}
 @media(max-width:700px){.heritage-map{min-height:190px}.heritage-map-empty strong{font-size:15px}.heritage-map-foot{gap:9px}}
 
 /* NEW EARTH / unified cinematic HUD system — V36 */
@@ -301,12 +303,12 @@ async function loadPlayerProgress() {
 }
 async function loadWorldHeritageSites(){
  if(!neSupabase)return;
- const {data,error}=await neSupabase.from('world_heritage_sites').select('id,unesco_id,name_zh,name_en,country,continent,site_type,asset_type,inscription_year,short_description_zh,image_url,image_credit,image_license,latitude,longitude,unesco_region,official_source_url,source_dataset,source_license,source_notes').eq('status','published').order('continent').order('name_zh');
+ const {data,error}=await neSupabase.from('world_heritage_sites').select('id,unesco_id,name_zh,name_en,country,continent,site_type,asset_type,inscription_year,short_description_zh,image_url,image_credit,image_license,latitude,longitude,unesco_region,official_source_url,source_dataset,source_license,source_notes,criteria_text,danger_status,area_hectares').eq('status','published').order('continent').order('name_zh');
  if(error){console.warn('Heritage load failed',error);return}
  const {data:registrations,error:registrationError}=await neSupabase.from('heritage_site_registrations').select('site_id,explorer_id,status');
  if(registrationError)console.warn('Heritage registration load failed',registrationError);
  const registrationBySite=new Map((registrations||[]).map(r=>[r.site_id,r]));
- if(data&&data.length){buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:x.image_url||'',imageCredit:x.image_credit||'',imageLicense:x.image_license||'',latitude:x.latitude,longitude:x.longitude,unescoRegion:x.unesco_region||'',score:0,country:x.country,inscriptionYear:x.inscription_year,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',registration:registrationBySite.get(x.id)||null}))}
+ if(data&&data.length){buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:x.image_url||'',imageCredit:x.image_credit||'',imageLicense:x.image_license||'',latitude:x.latitude,longitude:x.longitude,unescoRegion:x.unesco_region||'',score:0,country:x.country,inscriptionYear:x.inscription_year,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',dangerStatus:x.danger_status,areaHectares:x.area_hectares,registration:registrationBySite.get(x.id)||null}))}
 }
 
 
@@ -427,65 +429,69 @@ function heritageMapSvg(){
  const markers=located.map(b=>{const x=((Number(b.longitude)+180)/360)*960;const y=((90-Number(b.latitude))/180)*480;return '<g class="heritage-map-point" role="button" tabindex="0" onclick="openBuildingById('+Number(b.unescoId)+')" onkeydown="if(event.key===\'Enter\')openBuildingById('+Number(b.unescoId)+')"><circle class="map-pulse" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="8"/><circle class="map-dot" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="3.5"/><title>'+escapeHtml(b.cn)+' · '+escapeHtml(b.country||'')+'</title></g>'}).join('');
  return '<div class="heritage-map-shell"><svg class="heritage-map" viewBox="0 0 960 480" role="img" aria-label="全球世界遗产坐标分布图"><defs><linearGradient id="mapGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7debe0" stop-opacity=".14"/><stop offset="1" stop-color="#6585ff" stop-opacity=".04"/></linearGradient></defs><rect width="960" height="480" fill="url(#mapGlow)"/>'+grid.join('')+land+markers+'</svg>'+(located.length?'':'<div class="heritage-map-empty"><span>COORDINATES PENDING</span><strong>遗产坐标正在接入</strong><small>坐标同步完成后，100 个档案将自动点亮地图。</small></div>')+'</div>';
 }
-let heritageGlobeFrame=0,heritageGlobeResize=null,heritageGlobeRenderer=null;
+let heritageGlobeFrame=0,heritageGlobeResize=null,heritageGlobeRenderer=null,heritageGlobeCamera=null,heritageGlobePlanet=null;
+function heritageGlobeZoom(delta){if(!heritageGlobeCamera)return;heritageGlobeCamera.position.z=Math.max(3.45,Math.min(11,heritageGlobeCamera.position.z+delta));}
+function heritageGlobeReset(){if(!heritageGlobeCamera||!heritageGlobePlanet)return;heritageGlobeCamera.position.z=8.2;heritageGlobePlanet.rotation.set(0,0,0);}
 function initHeritageGlobe(){
  const host=document.getElementById('heritageGlobe');if(!host||!window.THREE)return;
  if(heritageGlobeFrame)cancelAnimationFrame(heritageGlobeFrame);
  if(heritageGlobeResize)window.removeEventListener('resize',heritageGlobeResize);
  try{
   const T=window.THREE,w=host.clientWidth||900,h=host.clientHeight||480,scene=new T.Scene();
-  const camera=new T.PerspectiveCamera(36,w/h,.1,100);camera.position.set(0,0,8.2);
+  const camera=new T.PerspectiveCamera(35,w/h,.1,100);camera.position.set(0,0,8.2);heritageGlobeCamera=camera;
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(w,h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(w,h);
   if('outputColorSpace' in renderer)renderer.outputColorSpace=T.SRGBColorSpace;else renderer.outputEncoding=T.sRGBEncoding;
   host.querySelectorAll('canvas').forEach(c=>c.remove());host.appendChild(renderer.domElement);heritageGlobeRenderer=renderer;
-  scene.add(new T.AmbientLight(0x7899b8,.9));
-  const sun=new T.DirectionalLight(0xffe6c0,2.2);sun.position.set(-4,5,7);scene.add(sun);
-  const fill=new T.PointLight(0x36dbe5,35,20);fill.position.set(4,1,5);scene.add(fill);
-  const planet=new T.Group();scene.add(planet);
-  const map=document.createElement('canvas');map.width=1536;map.height=768;const ctx=map.getContext('2d');
-  const grad=ctx.createLinearGradient(0,0,0,768);grad.addColorStop(0,'#123b55');grad.addColorStop(.48,'#071c32');grad.addColorStop(1,'#123d4b');ctx.fillStyle=grad;ctx.fillRect(0,0,1536,768);
-  ctx.strokeStyle='rgba(104,221,220,.18)';ctx.lineWidth=2;
-  for(let x=0;x<=1536;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,768);ctx.stroke()}
-  for(let y=0;y<=768;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1536,y);ctx.stroke()}
-  const land=[
-   [[90,180],[140,130],[230,120],[300,160],[340,220],[310,270],[260,300],[230,390],[190,410],[160,340],[120,290]],
-   [[300,400],[350,430],[390,510],[370,610],[330,700],[300,640],[285,540]],
-   [[650,170],[710,140],[760,165],[775,215],[740,245],[690,225]],
-   [[680,260],[740,240],[800,285],[820,360],[790,440],[760,520],[720,470],[690,370]],
-   [[790,180],[860,130],[970,130],[1080,160],[1170,210],[1260,250],[1300,300],[1240,330],[1160,300],[1090,330],[1010,280],[930,270],[860,235]],
-   [[1080,430],[1150,410],[1230,440],[1260,500],[1210,550],[1140,545],[1090,490]],
-   [[1320,570],[1380,550],[1450,580],[1470,625],[1410,655],[1350,630]],
-   [[420,100],[465,80],[500,100],[485,135],[445,140]]
-  ];
-  land.forEach(poly=>{ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle='rgba(72,153,130,.88)';ctx.fill();ctx.strokeStyle='rgba(164,244,206,.5)';ctx.lineWidth=2;ctx.stroke()});
-  const texture=new T.CanvasTexture(map);texture.needsUpdate=true;
-  const globe=new T.Mesh(new T.SphereGeometry(2.65,96,96),new T.MeshStandardMaterial({map:texture,metalness:.13,roughness:.82,emissive:0x092b39,emissiveIntensity:.22}));planet.add(globe);
-  const atmosphere=new T.Mesh(new T.SphereGeometry(2.76,72,72),new T.MeshBasicMaterial({color:0x42e8ed,side:T.BackSide,transparent:true,opacity:.18,blending:T.AdditiveBlending}));planet.add(atmosphere);
-  const halo=new T.Mesh(new T.SphereGeometry(2.9,64,64),new T.MeshBasicMaterial({color:0x587dff,side:T.BackSide,transparent:true,opacity:.07,blending:T.AdditiveBlending}));planet.add(halo);
-  const ring=new T.Mesh(new T.TorusGeometry(3.25,.009,6,200),new T.MeshBasicMaterial({color:0x7cece4,transparent:true,opacity:.42}));ring.rotation.set(1.18,.22,-.25);planet.add(ring);
-  const markerMeshes=[],raycaster=new T.Raycaster(),pointer=new T.Vector2();
-  const valid=buildings.filter(b=>Number.isFinite(Number(b.latitude))&&Number.isFinite(Number(b.longitude))&&b.latitude!==null&&b.latitude!==undefined&&b.longitude!==null&&b.longitude!==undefined&&Math.abs(Number(b.latitude))<=90&&Math.abs(Number(b.longitude))<=180);
+  scene.add(new T.AmbientLight(0x8199b5,.82));
+  const sun=new T.DirectionalLight(0xffe6c0,2.05);sun.position.set(-4,5,7);scene.add(sun);
+  const fill=new T.PointLight(0x36dbe5,24,22);fill.position.set(4,1,5);scene.add(fill);
+  const starsGeo=new T.BufferGeometry(),starPositions=[];
+  for(let i=0;i<420;i++){const rr=18+Math.random()*22,a=Math.random()*Math.PI*2,z=Math.random()*2-1,q=Math.sqrt(1-z*z);starPositions.push(rr*q*Math.cos(a),rr*z,rr*q*Math.sin(a))}
+  starsGeo.setAttribute('position',new T.Float32BufferAttribute(starPositions,3));
+  scene.add(new T.Points(starsGeo,new T.PointsMaterial({color:0x9ac9e9,size:.05,transparent:true,opacity:.7,sizeAttenuation:true})));
+  const planet=new T.Group();scene.add(planet);heritageGlobePlanet=planet;
+  const fallback=document.createElement('canvas');fallback.width=1536;fallback.height=768;const ctx=fallback.getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,0,768);grad.addColorStop(0,'#17425a');grad.addColorStop(.5,'#071b2e');grad.addColorStop(1,'#173b49');ctx.fillStyle=grad;ctx.fillRect(0,0,1536,768);
+  ctx.strokeStyle='rgba(104,221,220,.12)';ctx.lineWidth=1;for(let x=0;x<=1536;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,768);ctx.stroke()}for(let y=0;y<=768;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1536,y);ctx.stroke()}
+  const globeMaterial=new T.MeshStandardMaterial({map:new T.CanvasTexture(fallback),metalness:.02,roughness:.92,emissive:0x061522,emissiveIntensity:.12});
+  const globe=new T.Mesh(new T.SphereGeometry(2.65,128,128),globeMaterial);planet.add(globe);
+  const nasaTextureUrl='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography/january/world.topo.200401.3x5400x2700.jpg';
+  const loader=new T.TextureLoader();loader.setCrossOrigin('anonymous');
+  loader.load(nasaTextureUrl,texture=>{
+   texture.colorSpace=T.SRGBColorSpace;texture.wrapS=T.RepeatWrapping;texture.offset.x=.5;
+   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   globeMaterial.map=texture;globeMaterial.needsUpdate=true;
+   const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='NASA BLUE MARBLE · TOPOGRAPHY';
+  },undefined,err=>{console.warn('NASA Earth texture unavailable; fallback retained',err);const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='NASA TEXTURE OFFLINE · FALLBACK MODE'});
+  planet.add(new T.Mesh(new T.SphereGeometry(2.76,96,96),new T.MeshBasicMaterial({color:0x42dff4,side:T.BackSide,transparent:true,opacity:.22,blending:T.AdditiveBlending})));
+  planet.add(new T.Mesh(new T.SphereGeometry(2.91,80,80),new T.MeshBasicMaterial({color:0x587dff,side:T.BackSide,transparent:true,opacity:.075,blending:T.AdditiveBlending})));
+  const pins=[],raycaster=new T.Raycaster(),pointer=new T.Vector2();
+  const valid=buildings.filter(b=>b.latitude!==null&&b.latitude!==undefined&&b.longitude!==null&&b.longitude!==undefined&&Number.isFinite(Number(b.latitude))&&Number.isFinite(Number(b.longitude))&&Math.abs(Number(b.latitude))<=90&&Math.abs(Number(b.longitude))<=180);
   valid.forEach(b=>{
-   const lat=Number(b.latitude)*Math.PI/180,lon=Number(b.longitude)*Math.PI/180,r=2.675;
+   const lat=Number(b.latitude)*Math.PI/180,lon=Number(b.longitude)*Math.PI/180,r=2.685;
    const pos=new T.Vector3(r*Math.cos(lat)*Math.sin(lon),r*Math.sin(lat),r*Math.cos(lat)*Math.cos(lon));
-   const pin=new T.Mesh(new T.SphereGeometry(.035,12,12),new T.MeshBasicMaterial({color:0xff354f}));
-   pin.position.copy(pos);pin.userData.site=b;planet.add(pin);markerMeshes.push(pin);
-   const glow=new T.Mesh(new T.SphereGeometry(.075,12,12),new T.MeshBasicMaterial({color:0xff405b,transparent:true,opacity:.18,blending:T.AdditiveBlending,depthWrite:false}));
-   glow.position.copy(pos);planet.add(glow);
+   const pin=new T.Mesh(new T.SphereGeometry(.043,16,16),new T.MeshBasicMaterial({color:0xff304d,depthTest:true}));
+   pin.position.copy(pos);pin.userData.site=b;planet.add(pin);pins.push(pin);
+   const glow=new T.Mesh(new T.SphereGeometry(.092,16,16),new T.MeshBasicMaterial({color:0xff2948,transparent:true,opacity:.23,blending:T.AdditiveBlending,depthWrite:false}));
+   glow.position.copy(pos.clone().multiplyScalar(1.006));planet.add(glow);pin.userData.glow=glow;
   });
   const empty=host.querySelector('.heritage-globe-empty');if(empty)empty.style.display=valid.length?'none':'grid';
-  const count=document.getElementById('heritageGlobeCount');if(count)count.textContent=valid.length+' / '+buildings.length+' 已定位';
-  let dragging=false,moved=false,lastX=0,lastY=0,velocityX=0,velocityY=0;
+  const count=document.getElementById('heritageGlobeCount');if(count)count.textContent=valid.length+' / 100 个遗产已定位';
+  let dragging=false,moved=false,lastX=0,lastY=0,velocityX=0,velocityY=0,touchDistance=0;
   const canvas=renderer.domElement;
-  canvas.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
-  canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;velocityY=dx*.006;velocityX=dy*.006;planet.rotation.y+=velocityY;planet.rotation.x=Math.max(-1.35,Math.min(1.35,planet.rotation.x+velocityX));lastX=e.clientX;lastY=e.clientY});
-  canvas.addEventListener('pointerup',e=>{dragging=false;if(moved)return;const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(markerMeshes,false);if(hits.length){const b=hits[0].object.userData.site;camera.position.z=5.1;const lat=Number(b.latitude)*Math.PI/180,lon=Number(b.longitude)*Math.PI/180;planet.rotation.y=-lon;planet.rotation.x=lat;setTimeout(()=>openBuilding(b.name),180)}});
-  canvas.addEventListener('wheel',e=>{e.preventDefault();camera.position.z=Math.max(4.2,Math.min(11,camera.position.z+e.deltaY*.008))},{passive:false});
-  let touchDistance=0;
-  canvas.addEventListener('touchstart',e=>{if(e.touches.length===2)touchDistance=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
-  canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchDistance){camera.position.z=Math.max(4.2,Math.min(11,camera.position.z+(touchDistance-d)*.012))}touchDistance=d}},{passive:true});
-  const animate=()=>{heritageGlobeFrame=requestAnimationFrame(animate);if(!dragging){planet.rotation.y+=.0007+velocityY*.18;velocityY*=.94;velocityX*=.94;planet.rotation.x=Math.max(-1.35,Math.min(1.35,planet.rotation.x+velocityX*.12))}renderer.render(scene,camera)};
+  canvas.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
+  canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;velocityY=dx*.0055;velocityX=dy*.0055;planet.rotation.y+=velocityY;planet.rotation.x=Math.max(-1.38,Math.min(1.38,planet.rotation.x+velocityX));lastX=e.clientX;lastY=e.clientY});
+  canvas.addEventListener('pointerup',e=>{dragging=false;if(moved||touchDistance>0)return;const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(pins,false);if(hits.length){const b=hits[0].object.userData.site;camera.position.z=4.35;const lat=Number(b.latitude)*Math.PI/180,lon=Number(b.longitude)*Math.PI/180;planet.rotation.y=-lon;planet.rotation.x=lat;const selected=document.getElementById('heritageGlobeSelected');if(selected)selected.textContent=b.cn+' / '+b.country;setTimeout(()=>openBuilding(b.name),220)}});
+  canvas.addEventListener('pointercancel',()=>{dragging=false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();heritageGlobeZoom(e.deltaY*.008)},{passive:false});
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===2){touchDistance=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);dragging=false}},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchDistance)heritageGlobeZoom((touchDistance-d)*.014);touchDistance=d}},{passive:false});
+  canvas.addEventListener('touchend',e=>{if(e.touches.length<2)touchDistance=0},{passive:true});
+  const animate=()=>{heritageGlobeFrame=requestAnimationFrame(animate);if(!dragging){planet.rotation.y+=.00042+velocityY*.16;velocityY*=.94;velocityX*=.94;planet.rotation.x=Math.max(-1.38,Math.min(1.38,planet.rotation.x+velocityX*.1))}
+   const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion).normalize();
+   pins.forEach(pin=>{const world=pin.getWorldPosition(new T.Vector3()).normalize(),visible=world.dot(front)>.02;pin.visible=visible;if(pin.userData.glow)pin.userData.glow.visible=visible;const scale=Math.max(.8,Math.min(2,8.2/camera.position.z));pin.scale.setScalar(scale);if(pin.userData.glow)pin.userData.glow.scale.setScalar(scale)});
+   renderer.render(scene,camera)};
   animate();
   heritageGlobeResize=()=>{if(!host.isConnected)return;const nw=host.clientWidth||900,nh=host.clientHeight||480;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh)};
   window.addEventListener('resize',heritageGlobeResize);
@@ -495,7 +501,7 @@ function openBuildingById(id){const b=buildings.find(x=>Number(x.unescoId)===Num
 function encyclopediaPage(){
  const located=buildings.filter(b=>b.latitude!==null&&b.latitude!==undefined&&b.longitude!==null&&b.longitude!==undefined&&Number.isFinite(Number(b.latitude))&&Number.isFinite(Number(b.longitude))).length;
  const licensed=buildings.filter(b=>b.img).length;
- return `${head('WORLD ARCHITECTURE ENCYCLOPEDIA / 003','人类文明的建筑档案。','收录真实世界的建筑与遗产。世界遗产优先采用真实、可交互的 3D 模型。','<span class="tag gold">首发目标 · 100 座</span>')}${sectionArt('encyclopedia')}<div class="grid four" style="margin-bottom:18px"><div class="panel"><div class="metric">${String(buildings.length).padStart(2, "0")}</div><div class="metric-label">已载入遗产档案</div></div><div class="panel"><div class="metric">100</div><div class="metric-label">首发收录目标</div></div><div class="panel"><div class="metric">${String(located).padStart(2,"0")}</div><div class="metric-label">已定位遗产坐标</div></div><div class="panel"><div class="metric">${String(licensed).padStart(2,"0")}</div><div class="metric-label">已接入可展示图片</div></div></div><div class="panel heritage-map-panel"><div class="tablehead"><h3>全球遗产坐标图 · GLOBAL HERITAGE MAP</h3><span class="tag cyan">LIVE ARCHIVE</span></div><div id="heritageGlobe" class="heritage-globe-shell"><div class="heritage-globe-hud">EARTH ARCHIVE / 3D NAVIGATION</div><div class="heritage-globe-empty"><div><strong>正在初始化三维地球</strong><small>坐标数据载入后，红色标记将自动出现</small></div></div><div class="heritage-globe-help">拖动旋转 · 滚轮 / 双指缩放 · 点击红点查看档案</div></div><div class="heritage-map-foot"><span><i class="heritage-globe-dot"></i> UNESCO 世界遗产坐标</span><span id="heritageGlobeCount">${located} / ${buildings.length} 已定位</span><small>每处遗产显示数据集提供的代表性定位点，不代表遗产边界或全部组成部分。坐标来源：<a href="https://www.unesco.cc/assets/dati/patrimonio-mondiale.json" target="_blank" rel="noopener noreferrer">UNESCO.cc 世界遗产数据集</a>（基于 UNESCO World Heritage Centre 数据），CC BY-SA 4.0。</small></div></div><div class="tablehead"><h3>世界遗产建筑收藏 · WORLD HERITAGE COLLECTION</h3><div class="choice"><button class="selected" onclick="filterBuildings('ALL',this)">全部</button><button onclick="filterBuildings('ASIA',this)">亚洲</button><button onclick="filterBuildings('EUROPE',this)">欧洲</button><button onclick="filterBuildings('AFRICA',this)">非洲</button><button onclick="filterBuildings('AMERICAS',this)">美洲</button><button onclick="filterBuildings('OCEANIA',this)">大洋洲</button></div></div><div class="grid three" id="buildingGrid">${buildings.map(buildingCard).join('')}</div><div class="notice">坐标来源：UNESCO.cc World Heritage dataset（基于 UNESCO World Heritage Centre 数据），CC BY-SA 4.0；数据集更新于 2026-11-28。每个红点为代表性定位点，不表示遗产边界或全部组成部分。照片另有独立版权；未经逐项核验的照片不会直接作为游戏素材。当前页面不把占位图冒充真实 3D 模型。</div>`;
+ return `${head('WORLD ARCHITECTURE ENCYCLOPEDIA / 003','人类文明的建筑档案。','收录真实世界的建筑与遗产。世界遗产优先采用真实、可交互的 3D 模型。','<span class="tag gold">首发目标 · 100 座</span>')}${sectionArt('encyclopedia')}<div class="grid four" style="margin-bottom:18px"><div class="panel"><div class="metric">${String(buildings.length).padStart(2, "0")}</div><div class="metric-label">已载入遗产档案</div></div><div class="panel"><div class="metric">100</div><div class="metric-label">首发收录目标</div></div><div class="panel"><div class="metric">${String(located).padStart(2,"0")}</div><div class="metric-label">已定位遗产坐标</div></div><div class="panel"><div class="metric">${String(licensed).padStart(2,"0")}</div><div class="metric-label">已接入可展示图片</div></div></div><div class="panel heritage-map-panel"><div class="tablehead"><h3>全球遗产坐标图 · GLOBAL HERITAGE MAP</h3><span class="tag cyan">LIVE ARCHIVE</span></div><div id="heritageGlobe" class="heritage-globe-shell"><div class="heritage-globe-hud"><span>EARTH ARCHIVE / 3D NAVIGATION</span><small id="heritageGlobeTextureStatus">NASA BLUE MARBLE · LOADING</small></div><div class="heritage-globe-empty"><div><strong>正在载入 NASA 地球影像</strong><small>100 个遗产定位点同步载入中</small></div></div><div class="heritage-globe-selected" id="heritageGlobeSelected">SELECT A RED MARKER</div><div class="heritage-globe-controls"><button type="button" onclick="heritageGlobeZoom(-.8)" aria-label="放大地球">＋</button><button type="button" onclick="heritageGlobeZoom(.8)" aria-label="缩小地球">−</button><button type="button" onclick="heritageGlobeReset()" aria-label="重置地球视角">⌖</button></div><div class="heritage-globe-help">拖动旋转 · 双指 / 滚轮缩放 · 点击红点查看档案</div></div><div class="heritage-map-foot"><span><i class="heritage-globe-dot"></i> UNESCO 世界遗产坐标</span><span id="heritageGlobeCount">${located} / ${buildings.length} 已定位</span><small>地表影像：<a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/" target="_blank" rel="noopener noreferrer">NASA Blue Marble: Next Generation</a>（卫星观测合成地表与地形阴影，非实时影像）。红点为 100 处遗产代表性定位点，不表示边界或全部组成部分；坐标来源：<a href="https://www.unesco.cc/assets/dati/patrimonio-mondiale.json" target="_blank" rel="noopener noreferrer">UNESCO.cc 数据集</a>，CC BY-SA 4.0。</small></div></div><div class="tablehead"><h3>世界遗产建筑收藏 · WORLD HERITAGE COLLECTION</h3><div class="choice"><button class="selected" onclick="filterBuildings('ALL',this)">全部</button><button onclick="filterBuildings('ASIA',this)">亚洲</button><button onclick="filterBuildings('EUROPE',this)">欧洲</button><button onclick="filterBuildings('AFRICA',this)">非洲</button><button onclick="filterBuildings('AMERICAS',this)">美洲</button><button onclick="filterBuildings('OCEANIA',this)">大洋洲</button></div></div><div class="grid three" id="buildingGrid">${buildings.map(buildingCard).join('')}</div><div class="notice">坐标来源：UNESCO.cc World Heritage dataset（基于 UNESCO World Heritage Centre 数据），CC BY-SA 4.0；数据集更新于 2026-11-28。每个红点为代表性定位点，不表示遗产边界或全部组成部分。照片另有独立版权；未经逐项核验的照片不会直接作为游戏素材。当前页面不把占位图冒充真实 3D 模型。</div>`;
 }
 function filterBuildings(region,btn){document.querySelectorAll('.choice button').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');document.getElementById('buildingGrid').innerHTML=buildings.filter(b=>region==='ALL'||b.region===region).map(buildingCard).join('')}
 let activeHeritageImage=null;
@@ -514,8 +520,23 @@ function openBuilding(name){
  if(registration&&registration.status==='approved')registrationPanel='<div class="leader"><div><strong>档案登记者</strong><small>REGISTERED CONTRIBUTOR</small></div><span class="score">'+escapeHtml(registration.explorer_id)+'</span></div><span class="tag cyan">已登记</span>';
  else if(registration&&registration.status==='pending_review')registrationPanel='<div class="leader"><div><strong>申请登记者</strong><small>APPLICATION UNDER REVIEW</small></div><span class="score">'+escapeHtml(registration.explorer_id)+'</span></div><span class="tag gold">审核中</span>';
  else registrationPanel='<div class="leader"><div><strong>档案登记者</strong><small>REGISTRATION STATUS</small></div><span class="score">待注册</span></div>'+(authReady&&state.id?'<button class="btn" style="margin-top:10px" onclick="submitHeritageRegistration(\''+escapeHtml(b.siteUuid||'')+'\')">申请登记此档案 →</button>':'<p class="muted small">完成探索者身份创建后，即可申请登记。</p>');
- document.getElementById('modalContent').innerHTML='<button class="modalclose" onclick="closeModal()">×</button><div class="eyebrow">WORLD HERITAGE · ARCHIVE DETAIL</div><h2 style="font-size:28px;margin:8px 0">'+escapeHtml(b.name)+'</h2><div class="muted small">'+escapeHtml(b.cn)+' · '+escapeHtml(b.country||'')+' · '+escapeHtml(b.region)+'</div><div class="viewer" style="margin:18px 0">'+image+'<div class="rotatehint">IMAGE PREVIEW · TAP TO ENLARGE · 3D MODEL NOT CONNECTED</div></div><div class="grid two"><div><h3>遗产档案</h3><p class="muted small" style="line-height:1.9">'+escapeHtml(b.desc)+'</p><div class="leader"><div><strong>遗产类别</strong><small>UNESCO designation</small></div><span class="score">'+escapeHtml(b.siteType||'—')+'</span></div><div class="leader"><div><strong>收录年份</strong><small>Year of inscription</small></div><span class="score">'+(b.inscriptionYear||'—')+'</span></div><div class="leader"><div><strong>遗产类型</strong><small>Site classification</small></div><span class="score">'+escapeHtml(b.assetType||'—')+'</span></div><div class="leader"><div><strong>地图坐标</strong><small>UNESCO record point</small></div><span class="score">'+coords+'</span></div><p class="muted small">坐标来源：'+coordSource+'</p><div class="leader"><div><strong>UNESCO 官方编号</strong><small>UNESCO SITE ID</small></div><span class="score">'+(b.unescoId||'待同步')+'</span></div><div class="leader"><div><strong>UNESCO 区域</strong><small>Source region</small></div><span class="score">'+escapeHtml(b.unescoRegion||'待同步')+'</span></div></div><div><h3>档案贡献者</h3>'+registrationPanel+'<div class="divider"></div><h3>官方来源与图片授权</h3><p class="muted small" style="line-height:1.8">档案来源：UNESCO World Heritage Centre。现实世界遗产不归游戏玩家所有；Explorer ID 仅代表 NEW EARTH 内的档案登记贡献身份。</p>'+credit+source+'</div></div>';
+ document.getElementById('modalContent').innerHTML='<button class="modalclose" onclick="closeModal()">×</button><div class="eyebrow">WORLD HERITAGE · ARCHIVE DETAIL</div><h2 style="font-size:28px;margin:8px 0">'+escapeHtml(b.name)+'</h2><div class="muted small">'+escapeHtml(b.cn)+' · '+escapeHtml(b.country||'')+' · '+escapeHtml(b.region)+'</div><div class="viewer" style="margin:18px 0">'+image+'<div class="rotatehint">IMAGE PREVIEW · TAP TO ENLARGE · 3D MODEL NOT CONNECTED</div></div><div class="grid two"><div><h3>遗产档案</h3><p class="muted small" style="line-height:1.9">'+escapeHtml(b.desc)+'</p><div class="leader"><div><strong>遗产类别</strong><small>UNESCO designation</small></div><span class="score">'+escapeHtml(b.siteType||'—')+'</span></div><div class="leader"><div><strong>收录年份</strong><small>Year of inscription</small></div><span class="score">'+(b.inscriptionYear||'—')+'</span></div><div class="leader"><div><strong>遗产类型</strong><small>Site classification</small></div><span class="score">'+escapeHtml(b.assetType||'—')+'</span></div><div class="leader"><div><strong>地图坐标</strong><small>UNESCO record point</small></div><span class="score">'+coords+'</span></div><p class="muted small">坐标来源：'+coordSource+'</p><div class="leader"><div><strong>UNESCO 官方编号</strong><small>UNESCO SITE ID</small></div><span class="score">'+(b.unescoId||'待同步')+'</span></div><div class="leader"><div><strong>UNESCO 区域</strong><small>Source region</small></div><span class="score">'+escapeHtml(b.unescoRegion||'待同步')+'</span></div><div class="leader"><div><strong>世界遗产列入状态</strong><small>INSCRIPTION STATUS</small></div><span class="score">'+(b.inscriptionYear?'已列入 · '+b.inscriptionYear:'待核实')+'</span></div><div class="leader"><div><strong>登记标准</strong><small>UNESCO CRITERIA</small></div><span class="score">'+escapeHtml(b.criteria||'待补录')+'</span></div><div class="leader"><div><strong>濒危名录状态</strong><small>WORLD HERITAGE IN DANGER</small></div><span class="score">'+(b.dangerStatus===true?'已列入':b.dangerStatus===false?'未列入':'待核实')+'</span></div><div class="leader"><div><strong>遗产面积</strong><small>AREA / HECTARES</small></div><span class="score">'+(b.areaHectares?Number(b.areaHectares).toLocaleString()+' ha':'待补录')+'</span></div></div><div><h3>档案贡献者</h3>'+registrationPanel+'<div class="divider"></div><h3>官方来源与图片授权</h3><p class="muted small" style="line-height:1.8">档案来源：UNESCO World Heritage Centre。现实世界遗产不归游戏玩家所有；Explorer ID 仅代表 NEW EARTH 内的档案登记贡献身份。</p>'+credit+source+'<div class="divider"></div><h3>开放图库图片候选</h3><p class="muted small">图片来自 Wikimedia Commons 检索结果；正式采用前仍需核对是否确为该遗产。</p><div id="heritageCommonsGallery" class="heritage-commons-gallery"><div class="muted small">正在检索开放授权图片…</div></div></div></div>';
  document.getElementById('modal').classList.remove('hidden');
+ loadHeritageCommonsImages(b);
+}
+function stripCommonsHtml(value){const node=document.createElement('div');node.innerHTML=String(value||'');return(node.textContent||node.innerText||'').trim()}
+async function loadHeritageCommonsImages(site){
+ const box=document.getElementById('heritageCommonsGallery');if(!box)return;
+ box.innerHTML='<div class="muted small">正在检索开放授权图片…</div>';
+ try{
+  const query='filetype:bitmap "'+site.name+'" '+(site.country||'');
+  const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=6&gsrsearch='+encodeURIComponent(query)+'&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900&format=json&origin=*';
+  const response=await fetch(api);if(!response.ok)throw new Error('Commons API '+response.status);
+  const payload=await response.json(),pages=Object.values(payload.query?.pages||{});
+  const results=pages.map(page=>{const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{};return{title:page.title||'',thumb:info.thumburl||info.url||'',page:info.descriptionurl||'',artist:stripCommonsHtml(meta.Artist?.value||'作者信息未提供'),license:stripCommonsHtml(meta.LicenseShortName?.value||'许可信息待核验')}}).filter(x=>x.thumb&&x.page);
+  if(!results.length){box.innerHTML='<div class="muted small">暂未检索到可展示的开放图库图片。该遗产的实景图片仍待补充。</div>';return}
+  box.innerHTML='<div class="heritage-commons-grid">'+results.map((x,i)=>'<a class="heritage-commons-card" href="'+escapeHtml(x.page)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="'+escapeHtml(x.thumb)+'" alt="'+escapeHtml(site.cn)+' 图片候选 '+(i+1)+'"><span class="heritage-commons-meta"><strong>'+escapeHtml(x.title.replace(/^File:/,''))+'</strong><small>作者：'+escapeHtml(x.artist)+'</small><small>许可：'+escapeHtml(x.license)+'</small></span></a>').join('')+'</div><p class="muted small">图片检索来源：Wikimedia Commons。候选图不自动代表遗产本体；点击可查看原始档案、作者及完整许可。</p>';
+ }catch(error){console.warn('Commons image lookup failed',error);box.innerHTML='<div class="muted small">开放图库暂时无法连接。图片资料未被伪造或用占位图替代。</div>'}
 }
 async function submitHeritageRegistration(siteUuid){
  if(!authReady||!currentAuthUser||!state.id){toast('请先完成探索者身份创建。');return}
