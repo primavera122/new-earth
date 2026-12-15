@@ -32,6 +32,37 @@ on conflict (code) do update set
   vocabulary_level=excluded.vocabulary_level,is_official=true,is_active=true;
 
 
+
+create table if not exists public.world_events (
+  id uuid primary key default gen_random_uuid(),
+  event_key text not null unique,
+  event_type text not null check(event_type in ('vocabulary_milestone','influence_milestone','heritage_approved','building_approved','pk_result')),
+  title text not null,
+  body text not null,
+  related_user_id uuid references auth.users(id) on delete set null,
+  related_explorer_id text,
+  threshold_value integer,
+  started_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists world_events_active_idx on public.world_events(ends_at desc,created_at desc);
+alter table public.world_events enable row level security;
+drop policy if exists "World events are readable by authenticated explorers" on public.world_events;
+create policy "World events are readable by authenticated explorers" on public.world_events
+  for select to authenticated using (true);
+grant select on public.world_events to authenticated;
+
+create table if not exists private.player_event_milestones (
+  auth_user_id uuid primary key references auth.users(id) on delete cascade,
+  vocabulary_milestone integer not null default 0,
+  influence_milestone integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table private.player_event_milestones enable row level security;
+revoke all on private.player_event_milestones from anon,authenticated;
+
 create table if not exists public.community_member_directory (
   auth_user_id uuid primary key references auth.users(id) on delete cascade,
   explorer_id text not null unique,
@@ -100,6 +131,7 @@ create table if not exists public.community_posts (
   image_urls text[] not null default '{}',
   building_id uuid references public.player_buildings(id) on delete set null,
   pk_match_id uuid,
+  world_event_id uuid references public.world_events(id) on delete set null,
   status text not null default 'published' check (status in ('published','hidden','removed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -714,6 +746,175 @@ create unique index if not exists pk_match_answers_ai_unique on private.pk_match
 alter table private.pk_match_answers enable row level security;
 revoke all on private.pk_match_answers from anon,authenticated;
 
+
+create or replace function private.publish_world_event(
+  p_event_key text,p_event_type text,p_title text,p_body text,
+  p_user_id uuid,p_explorer_id text,p_threshold integer,p_duration_hours integer,p_metadata jsonb default '{}'::jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_event_id uuid; v_ai uuid;
+begin
+  insert into public.world_events(event_key,event_type,title,body,related_user_id,related_explorer_id,threshold_value,started_at,ends_at,metadata)
+  values(p_event_key,p_event_type,p_title,p_body,p_user_id,p_explorer_id,p_threshold,now(),
+    now()+make_interval(hours=>p_duration_hours),coalesce(p_metadata,'{}'::jsonb))
+  on conflict(event_key) do nothing returning id into v_event_id;
+  if v_event_id is null then
+    select id into v_event_id from public.world_events where event_key=p_event_key;
+    return v_event_id;
+  end if;
+  select id into v_ai from public.ai_players where code='NEW_EARTH_AI';
+  insert into public.community_posts(author_type,ai_player_id,post_type,content,world_event_id,status)
+  values('ai',v_ai,'system',p_title||E'\\n'||p_body,v_event_id,'published');
+  return v_event_id;
+end;
+$$;
+
+create or replace function private.check_player_world_milestones(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_profile public.explorer_profiles%rowtype;
+  v_progress public.player_progress%rowtype;
+  v_milestone private.player_event_milestones%rowtype;
+  v_vocab integer;
+  v_influence bigint;
+  v_next integer;
+begin
+  if p_user_id is null then return; end if;
+  select * into v_profile from public.explorer_profiles where auth_user_id=p_user_id;
+  select * into v_progress from public.player_progress where auth_user_id=p_user_id;
+  if not found then return; end if;
+  select coalesce(sum(b.influence_points),0) into v_influence
+    from public.player_buildings b where b.owner_id=p_user_id and b.is_active=true;
+  v_influence:=v_influence+coalesce(v_progress.community_influence_points,0);
+  if v_profile.explorer_id is not null then
+    select v_influence+coalesce(sum(s.game_influence),0) into v_influence
+    from public.heritage_site_registrations r
+    join public.world_heritage_sites s on s.id=r.site_id
+    where r.explorer_id=v_profile.explorer_id and r.status='approved';
+  end if;
+  insert into private.player_event_milestones(auth_user_id,vocabulary_milestone,influence_milestone)
+  values(p_user_id,0,0) on conflict(auth_user_id) do nothing;
+  select * into v_milestone from private.player_event_milestones where auth_user_id=p_user_id for update;
+  v_vocab:=coalesce(v_progress.vocabulary_estimate,0);
+  v_next:=case when v_milestone.vocabulary_milestone<10000 then 10000 else v_milestone.vocabulary_milestone+1000 end;
+  while v_next<=v_vocab loop
+    perform private.publish_world_event(
+      'vocabulary:'||p_user_id::text||':'||v_next::text,'vocabulary_milestone',
+      '词汇突破 '||to_char(v_next,'FM999,999')||'！',
+      coalesce(v_profile.nickname,'一位探索者')||' 已通过系统测评达到 '||to_char(v_next,'FM999,999')||' 词级。新的知识边界正在开启。',
+      p_user_id,v_profile.explorer_id,v_next,2,jsonb_build_object('vocabulary_estimate',v_next)
+    );
+    update private.player_event_milestones set vocabulary_milestone=v_next,updated_at=now() where auth_user_id=p_user_id;
+    v_next:=v_next+1000;
+  end loop;
+  v_next:=case when v_milestone.influence_milestone<10000 then 10000 else v_milestone.influence_milestone+1000 end;
+  while v_next<=v_influence loop
+    perform private.publish_world_event(
+      'influence:'||p_user_id::text||':'||v_next::text,'influence_milestone',
+      '文明影响力突破 '||to_char(v_next,'FM999,999')||'！',
+      coalesce(v_profile.nickname,'一位探索者')||' 的个人文明影响力已达到 '||to_char(v_next,'FM999,999')||'。这份贡献已载入 NEW EARTH 的历史。',
+      p_user_id,v_profile.explorer_id,v_next,24,jsonb_build_object('influence_total',v_next)
+    );
+    update private.player_event_milestones set influence_milestone=v_next,updated_at=now() where auth_user_id=p_user_id;
+    v_next:=v_next+1000;
+  end loop;
+end;
+$$;
+
+create or replace function private.player_progress_milestone_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.check_player_world_milestones(new.auth_user_id);
+  return new;
+end;
+$$;
+drop trigger if exists player_progress_milestone_event_trigger on public.player_progress;
+create trigger player_progress_milestone_event_trigger
+after update of vocabulary_estimate,community_influence_points on public.player_progress
+for each row execute function private.player_progress_milestone_trigger();
+
+create or replace function private.player_building_milestone_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.check_player_world_milestones(new.owner_id);
+  return new;
+end;
+$$;
+drop trigger if exists player_building_milestone_event_trigger on public.player_buildings;
+create trigger player_building_milestone_event_trigger
+after insert or update of influence_points,is_active on public.player_buildings
+for each row execute function private.player_building_milestone_trigger();
+
+create or replace function private.player_building_approval_event_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_profile public.explorer_profiles%rowtype;
+begin
+  if new.review_status='approved' and (tg_op='INSERT' or old.review_status is distinct from 'approved') then
+    select * into v_profile from public.explorer_profiles where auth_user_id=new.owner_id;
+    perform private.publish_world_event(
+      'building-approved:'||new.id::text,'building_approved',
+      '玩家建筑正式收录：'||new.name,
+      coalesce(v_profile.nickname,'一位探索者')||' 的原创建筑《'||new.name||'》已通过审核，正式收录为 NEW EARTH 玩家文明地标。',
+      new.owner_id,new.explorer_id,null,24,jsonb_build_object('building_id',new.id,'building_name',new.name)
+    );
+  end if;
+  perform private.check_player_world_milestones(new.owner_id);
+  return new;
+end;
+$$;
+drop trigger if exists player_building_approval_world_event_trigger on public.player_buildings;
+create trigger player_building_approval_world_event_trigger
+after insert or update of review_status,influence_points,is_active on public.player_buildings
+for each row execute function private.player_building_approval_event_trigger();
+
+create or replace function private.heritage_registration_world_event_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid; v_site public.world_heritage_sites%rowtype;
+begin
+  if new.status='approved' and (tg_op='INSERT' or old.status is distinct from 'approved') then
+    select auth_user_id into v_user from public.community_member_directory where explorer_id=new.explorer_id;
+    select * into v_site from public.world_heritage_sites where id=new.site_id;
+    perform private.publish_world_event(
+      'heritage-approved:'||new.id::text,'heritage_approved',
+      '文明遗址档案审核通过：'||coalesce(v_site.name_zh,v_site.name_en,'世界遗产'),
+      coalesce(new.explorer_id,'一位探索者')||' 提交的《'||coalesce(v_site.name_zh,v_site.name_en,'世界遗产')||'》档案已通过审核，现已正式收录。',
+      v_user,new.explorer_id,null,24,jsonb_build_object('registration_id',new.id,'site_id',new.site_id)
+    );
+    if v_user is not null then perform private.check_player_world_milestones(v_user); end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists heritage_registration_world_event_trigger on public.heritage_site_registrations;
+create trigger heritage_registration_world_event_trigger
+after insert or update of status on public.heritage_site_registrations
+for each row execute function private.heritage_registration_world_event_trigger();
+
+
 create or replace function private.pk_fill_questions(p_match_id uuid,p_level integer)
 returns integer
 language plpgsql
@@ -1089,6 +1290,43 @@ create table if not exists public.community_pk_notifications (
 );
 alter table public.community_pk_notifications enable row level security;
 revoke all on public.community_pk_notifications from anon,authenticated;
+
+
+create unique index if not exists community_posts_pk_result_unique
+  on public.community_posts(pk_match_id) where pk_match_id is not null and post_type='system';
+
+create or replace function private.publish_pk_result_to_community()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_ai uuid; v_winner text; v_body text;
+begin
+  if new.status='completed' and (tg_op='INSERT' or old.status is distinct from 'completed') then
+    select id into v_ai from public.ai_players where code='NEW_EARTH_AI';
+    v_winner:=coalesce(new.result_card->>'winner','');
+    if new.challenge_type='ai' then
+      v_body:='NEW EARTH AI 竞技赛已完成。'||E'\\n'||'玩家正确题数：'||coalesce(new.result_card->>'human_correct','0')||
+        '；AI正确题数：'||coalesce(new.result_card->>'ai_correct','0')||
+        '。'||case when v_winner='player' then '探索者战胜了官方 AI！' else '本局由 NEW EARTH AI 获胜。' end;
+    else
+      v_body:='一场双人词汇 PK 已完成。'||E'\\n'||'挑战者正确题数：'||coalesce(new.result_card->>'challenger_correct','0')||
+        '；对手正确题数：'||coalesce(new.result_card->>'opponent_correct','0')||
+        '。'||case when new.winner_user_id is null then '本局平局。' else '胜者已记录在竞技档案。' end;
+    end if;
+    insert into public.community_posts(author_type,ai_player_id,post_type,content,pk_match_id,status)
+    values('ai',v_ai,'system','竞技场播报 · '||v_body,new.id,'published')
+    on conflict do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists pk_result_community_post_trigger on public.pk_matches;
+create trigger pk_result_community_post_trigger
+after insert or update of status on public.pk_matches
+for each row execute function private.publish_pk_result_to_community();
+
 
 insert into public.community_posts(author_type,ai_player_id,post_type,content,status)
 select 'ai',id,'system',
