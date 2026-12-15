@@ -946,7 +946,7 @@ function stopHeritageGlobe(){
 function heritageGlobeZoom(d){if(heritageGlobeCamera)heritageGlobeCamera.radius=Math.max(3.55,Math.min(11,heritageGlobeCamera.radius+d))}
 function heritageGlobeReset(){
  if(!heritageGlobeCamera||!heritageGlobePlanet)return;
- heritageGlobeCamera.alpha=Math.PI/2;heritageGlobeCamera.beta=Math.PI/2.18;heritageGlobeCamera.radius=9.2;heritageGlobePlanet.rotation.set(0,0,0);heritageGlobeSelectedPin=null;heritageGlobeAuto=true;
+ heritageGlobeCamera.alpha=Math.PI/2;heritageGlobeCamera.beta=Math.PI/2.18;heritageGlobeCamera.radius=9.2;heritageGlobePlanet.rotation.set(0,0,0);heritageGlobeSelectedPin=null;heritageGlobePins.forEach(p=>{p.material=p.metadata.baseMaterial;if(p.metadata.halo)p.metadata.halo.scaling.setAll(1)});heritageGlobeAuto=true;
  const b=document.querySelector('.archive-globe-top .archive-live');if(b)b.innerHTML='<i></i> INTERACTIVE 3D';
 }
 function heritageGlobeAutoRotate(){heritageGlobeAuto=!heritageGlobeAuto;const b=document.querySelector('.archive-globe-top .archive-live');if(b)b.innerHTML='<i></i> '+(heritageGlobeAuto?'AUTO ROTATION':'ROTATION PAUSED')}
@@ -996,12 +996,13 @@ function initHeritageGlobe(){
   for(let i=0;i<200;i++){const a=Math.random()*Math.PI*2,z=Math.random()*2-1,q=Math.sqrt(1-z*z),r=13+Math.random()*18,p=new B.Vector3(r*q*Math.cos(a),r*z,r*q*Math.sin(a));const star=B.MeshBuilder.CreateSphere('star-'+i,{diameter:.025+Math.random()*.025,segments:4},scene);star.position=p;star.material=starMat}
   const red=new B.StandardMaterial('pin-red',scene);red.emissiveColor=new B.Color3(1,.025,.09);red.diffuseColor=new B.Color3(1,.12,.22);red.disableLighting=true;
   const haloMat=new B.StandardMaterial('pin-halo',scene);haloMat.emissiveColor=new B.Color3(1,.025,.12);haloMat.alpha=.23;haloMat.disableLighting=true;haloMat.backFaceCulling=false;
+  const selectedPinMat=new B.StandardMaterial('pin-selected',scene);selectedPinMat.emissiveColor=new B.Color3(1,.62,.7);selectedPinMat.diffuseColor=new B.Color3(1,.82,.86);selectedPinMat.disableLighting=true;
   const pins=[];heritageGlobePins=pins;heritageGlobeSelectedPin=null;const labelLayer=document.getElementById('heritageGlobeLabelLayer');if(labelLayer)labelLayer.innerHTML='';
   const valid=buildings.filter(b=>archiveSiteValid(b)&&Math.abs(Number(b.latitude))<=90&&Math.abs(Number(b.longitude))<=180);
   valid.forEach(b=>{
    const lat=Number(b.latitude)*Math.PI/180,lon=Number(b.longitude)*Math.PI/180,r=2.685,pos=new B.Vector3(r*Math.cos(lat)*Math.sin(lon),r*Math.sin(lat),r*Math.cos(lat)*Math.cos(lon));
-   const pin=B.MeshBuilder.CreateSphere('heritage-pin-'+b.unescoId,{diameter:.09,segments:12},scene);pin.position.copyFrom(pos);pin.parent=root;pin.material=red;pin.metadata={site:b,halo:null,label:null};
-   const halo=B.MeshBuilder.CreateSphere('heritage-halo-'+b.unescoId,{diameter:.18,segments:12},scene);halo.position.copyFrom(pos.scale(1.009));halo.parent=root;halo.material=haloMat;pin.metadata.halo=halo;pins.push(pin);
+   const pin=B.MeshBuilder.CreateSphere('heritage-pin-'+b.unescoId,{diameter:.09,segments:12},scene);pin.position.copyFrom(pos);pin.parent=root;pin.material=red;pin.metadata={site:b,halo:null,label:null,baseMaterial:red,selectedMaterial:selectedPinMat};
+   const halo=B.MeshBuilder.CreateSphere('heritage-halo-'+b.unescoId,{diameter:.18,segments:12},scene);halo.position.copyFrom(pos.scale(1.009));halo.parent=root;halo.material=haloMat;halo.metadata={site:b,pin:pin};pin.metadata.halo=halo;pins.push(pin);
    if(labelLayer){const tag=document.createElement('button');tag.type='button';tag.className='heritage-globe-pin-label';tag.textContent=b.cn||b.name||('遗产 '+b.unescoId);tag.title=(b.cn||b.name)+' · '+(b.country||'');tag.addEventListener('pointerdown',e=>e.stopPropagation());tag.addEventListener('click',e=>{e.stopPropagation();selectHeritageArchive(b.unescoId)});labelLayer.appendChild(tag);pin.metadata.label=tag}
   });
   const count=document.getElementById('heritageGlobeCount');if(count)count.textContent=valid.length+' / 100 个遗产已定位';
@@ -1077,6 +1078,7 @@ function selectHeritageArchive(id){
  if(pin&&heritageGlobeCamera&&heritageGlobePlanet){
   const site=pin.metadata.site,lat=Number(site.latitude)*Math.PI/180,lon=Number(site.longitude)*Math.PI/180;
   heritageGlobeCamera.radius=4.65;heritageGlobePlanet.rotation.y=-lon;heritageGlobePlanet.rotation.x=lat;heritageGlobeSelectedPin=pin;
+  heritageGlobePins.forEach(p=>{p.material=p===pin?p.metadata.selectedMaterial:p.metadata.baseMaterial;if(p.metadata.halo)p.metadata.halo.scaling.setAll(p===pin?1.35:1)});
   const live=document.querySelector('.archive-globe-top .archive-live');if(live)live.innerHTML='<i></i> ROTATION PAUSED';
  }
 }
