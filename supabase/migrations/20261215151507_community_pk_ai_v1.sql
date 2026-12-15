@@ -1336,6 +1336,31 @@ and not exists(select 1 from public.community_posts p where p.ai_player_id=publi
 
 
 
+
+-- Cover newly introduced foreign keys used in joins, cascades and moderation lookups.
+create index if not exists community_building_comments_user_idx on public.community_building_comments(user_id);
+create index if not exists community_building_likes_user_idx on public.community_building_likes(user_id);
+create index if not exists community_comments_parent_idx on public.community_comments(parent_comment_id);
+create index if not exists community_comments_user_idx on public.community_comments(user_id);
+create index if not exists community_dm_messages_sender_idx on public.community_dm_messages(sender_user_id);
+create index if not exists community_dm_threads_user_high_idx on public.community_dm_threads(user_high);
+create index if not exists community_favorites_user_idx on public.community_favorites(user_id);
+create index if not exists community_friendships_user_high_idx on public.community_friendships(user_high);
+create index if not exists community_posts_ai_player_idx on public.community_posts(ai_player_id);
+create index if not exists community_posts_building_idx on public.community_posts(building_id);
+create index if not exists community_posts_world_event_idx on public.community_posts(world_event_id);
+create index if not exists community_user_blocks_blocked_idx on public.community_user_blocks(blocked_user_id);
+create index if not exists community_user_reports_reporter_idx on public.community_user_reports(reporter_user_id);
+create index if not exists community_user_reports_target_idx on public.community_user_reports(target_user_id);
+create index if not exists community_user_reports_post_idx on public.community_user_reports(post_id);
+create index if not exists community_user_reports_comment_idx on public.community_user_reports(comment_id);
+create index if not exists community_user_reports_message_idx on public.community_user_reports(message_id);
+create index if not exists pk_matches_opponent_ai_idx on public.pk_matches(opponent_ai_id);
+create index if not exists pk_matches_winner_idx on public.pk_matches(winner_user_id);
+create index if not exists pk_match_answers_user_idx on private.pk_match_answers(user_id);
+create index if not exists pk_match_answers_ai_idx on private.pk_match_answers(ai_player_id);
+create index if not exists world_events_related_user_idx on public.world_events(related_user_id);
+
 do $$
 begin
   if exists(select 1 from pg_publication where pubname='supabase_realtime') then
