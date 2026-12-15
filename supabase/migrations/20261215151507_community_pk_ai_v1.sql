@@ -1054,7 +1054,7 @@ begin
   if v_match.challenge_type='public' and v_match.opponent_user_id is not null then
     raise exception '挑战已经有人加入。';
   end if;
-  if exists(select 1 from public.pk_matches where status in ('open','ready','in_progress')
+  if exists(select 1 from public.pk_matches where id<>p_match_id and status in ('open','ready','in_progress')
       and (challenger_user_id=v_user or opponent_user_id=v_user)) then
     raise exception '请先完成或取消当前进行中的比赛。';
   end if;
