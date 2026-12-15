@@ -336,12 +336,18 @@ function loadExternalScript(urls, timeoutMs=12000) {
     attempt();
   });
 }
+let supabaseSDKPromise=null;
 function loadSupabaseSDK(){
   if(window.supabase?.createClient)return Promise.resolve(true);
-  return loadExternalScript([
+  if(supabaseSDKPromise)return supabaseSDKPromise;
+  supabaseSDKPromise=loadExternalScript([
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
     'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'
-  ]);
+  ]).then(()=>{
+    if(!window.supabase?.createClient)throw new Error('Supabase SDK loaded without createClient');
+    return true;
+  }).catch(error=>{supabaseSDKPromise=null;throw error});
+  return supabaseSDKPromise;
 }
 let threeSDKPromise=null;
 function loadThreeSDK(){
@@ -372,6 +378,7 @@ let neSupabase = null;
 let currentAuthUser = null;
 let authReady = false;
 let authInitPromise = null;
+let authInitInFlight = false;
 let introEntering = false;
 let currentProfile = null;
 let currentProgress = null;
@@ -524,14 +531,23 @@ async function loadPlayerBuildings(){
   state.createdLoaded=true;
 }
 async function loadGlobalRankings(){
-  if(!neSupabase)return;
-  const {data,error}=await neSupabase.rpc('get_global_rankings');
-  if(error){console.warn('Global rankings load failed',error);return}
-  state.rankings=data||{buildings:[],vocabulary:[],streaks:[]};
+  if(!neSupabase){state.rankingsError='数据库连接尚未准备好。';return false}
+  try{
+    const {data,error}=await neSupabase.rpc('get_global_rankings');
+    if(error)throw error;
+    state.rankings=data||{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]};
+    state.rankingsError=null;
+    return true;
+  }catch(error){
+    state.rankingsError=error?.message||'网络请求失败';
+    console.warn('Global rankings load failed',error);
+    return false;
+  }
 }
 async function refreshRankings(){
-  await loadGlobalRankings();
-  render('rankings');
+  const ok=await loadGlobalRankings();
+  if(state.page==='rankings')render('rankings');
+  if(!ok)toast('排行榜暂时无法读取，请稍后重试。');
 }
 
 async function initializeAuth() {
@@ -565,25 +581,19 @@ async function initializeAuth() {
       .then(()=>{
         if(!authReady) return;
         sync();
-        // The home page also displays archive-derived regional counts and spotlights.
-        // Re-render it after the async archive load so the six demo placeholders do not remain visible.
-        if(state.page==='world'){
-          render('world');
-          return;
-        }
-        if(state.page==='encyclopedia'){
-          const main=document.getElementById('main');
-          if(main) main.innerHTML=pages.encyclopedia();
-          const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];
-          if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList();}
-          requestAnimationFrame(()=>{if(state.page==='encyclopedia')initHeritageGlobe();});
-        }
+        const app=document.getElementById('app'),modal=document.getElementById('modal');
+        const appVisible=app&&!app.classList.contains('hidden');
+        const modalClosed=!modal||modal.classList.contains('hidden');
+        if(state.page==='world'&&appVisible&&modalClosed){render('world');return;}
+        if(state.page==='rankings'){render('rankings');return;}
       });
     // Keep the cinematic prologue visible for returning explorers too.
+    return true;
   } catch (error) {
     console.error('NEW EARTH authentication error:', error);
     setNetworkStatus('CONNECTION NEEDS ATTENTION');
     // Keep transient startup failures out of the toast layer; the prologue retry owns user-facing recovery.
+    return false;
   }
 }
 
@@ -624,12 +634,15 @@ function startFirstVocabularyAssessment(){closeModal();render('vocabulary')}
 function skipVocabularyPrompt(){closeModal();render('world')}
 function showAvatarSetup(){document.getElementById('modalContent').innerHTML='<div class="eyebrow">EXPLORER IDENTITY</div><h2 style="font-size:26px;margin:10px 0">选择你的探索者头像。</h2><p class="muted small">可以选择预设图标，也可以上传自己的图片。头像会显示在个人档案和全球排行榜中。</p>'+avatarPickerHtml(state.avatar||'✦','welcomeAvatarPicker')+customAvatarControls('welcomeAvatarPicker',state.avatar)+'<button class="btn" style="width:100%;margin-top:18px" onclick="saveWelcomeAvatar()">保存头像并继续 →</button>';document.getElementById('modal').classList.remove('hidden')}
 async function saveWelcomeAvatar(){if(!currentAuthUser||!neSupabase)return;const button=document.querySelector('#modalContent .btn');if(button){button.disabled=true;button.textContent='正在保存头像…'}let avatar;try{avatar=await persistAvatarSelection(document.getElementById('welcomeAvatarPicker')?.dataset.value||'✦');const {data,error}=await neSupabase.from('explorer_profiles').update({avatar_path:avatar}).eq('auth_user_id',currentAuthUser.id).select('explorer_id,nickname,faction_code,avatar_path').single();if(error){if(avatar!==state.avatar&&avatar.includes('/'))await neSupabase.storage.from('avatars').remove([avatar]);throw error}currentProfile={...currentProfile,...data};state.avatar=data.avatar_path||avatar;clearPendingAvatar();closeModal();sync();showVocabularyPrompt()}catch(error){if(button){button.disabled=false;button.textContent='保存头像并继续 →'}toast('头像保存失败：'+(error.message||'请稍后重试。'))}}
-async function startAuthInitialization(forceRetry=false){
-  if(authInitPromise && !forceRetry)return authInitPromise;
+async function startAuthInitialization(){
+  if(authReady)return Promise.resolve(true);
+  if(authInitInFlight&&authInitPromise)return authInitPromise;
+  authInitInFlight=true;
   authInitPromise=loadSupabaseSDK().then(()=>initializeAuth()).catch(error=>{
     console.error('NEW EARTH startup error:',error);
     setNetworkStatus('CONNECTION NEEDS ATTENTION');
-  });
+    return false;
+  }).finally(()=>{authInitInFlight=false});
   return authInitPromise;
 }
 async function enterAfterPrologue(targetPage='world'){
@@ -679,7 +692,7 @@ async function finishOnboarding(){
   currentProfile={...currentProfile,...data};state.player=data.nickname;state.id=data.explorer_id;state.faction=data.faction_code;state.avatar=data.avatar_path||avatar;clearPendingAvatar();
   closeModal();sync();showVocabularyPrompt();toast('探索者身份已保存到 NEW EARTH。');
 }
-let state={page:'world',nec:0,player:'未命名探索者',id:'NE-001',faction:'ASIA',avatar:'✦',base:0,baseExists:false,baseLevel:0,baseIntegrity:0,vocabularyEstimate:0,latestAssessmentAt:null,initialRewardClaimed:false,baseSubsidyClaimed:false,preferredStartPage:'world',words:0,streak:0,created:[],createdLoaded:false,creationLoadError:null,quiz:0,quizCorrect:0,quizRunId:null,quizOrder:null,quizOptionOrders:null,quizAnswered:false,quizSubmitting:false,quizStarting:false,quizCompletedToday:false,quizDone:false,buildingSaving:false,dailyWords:[],dailyWordsLoaded:false,dailyLoading:false,dailySubmitting:false,dailyRewardedWords:0,dailyRemaining:100,dailyFeedback:null,rankings:{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]}};
+let state={page:'world',nec:0,player:'未命名探索者',id:'NE-001',faction:'ASIA',avatar:'✦',base:0,baseExists:false,baseLevel:0,baseIntegrity:0,vocabularyEstimate:0,latestAssessmentAt:null,initialRewardClaimed:false,baseSubsidyClaimed:false,preferredStartPage:'world',words:0,streak:0,created:[],createdLoaded:false,creationLoadError:null,quiz:0,quizCorrect:0,quizRunId:null,quizOrder:null,quizOptionOrders:null,quizAnswered:false,quizSubmitting:false,quizStarting:false,quizCompletedToday:false,quizDone:false,buildingSaving:false,dailyWords:[],dailyWordsLoaded:false,dailyLoading:false,dailySubmitting:false,dailyRewardedWords:0,dailyRemaining:100,dailyFeedback:null,rankings:{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]},rankingsError:null};
 let buildings=[];
 
 function rulesPage(){
@@ -910,7 +923,7 @@ function encyclopediaPage(){
  const located=buildings.filter(archiveSiteValid).length;
  const selected=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];
  if(selected)activeHeritageId=Number(selected.unescoId);
- return `${head('WORLD HERITAGE / GLOBAL ARCHIVE','世界文明遗产 · 全球探索系统','旋转地球，定位遗产，打开每一处文明留下的真实档案。','<span class="tag gold">GLOBAL ARCHIVE · '+buildings.length+' SITES</span>')}${sectionArt('encyclopedia')}${archiveStatus}<div class="archive-stats"><div><strong>${buildings.length}</strong><span>世界遗产档案</span></div><div><strong>${located}</strong><span>已定位坐标</span></div><div><strong>${new Set(buildings.map(b=>b.country).filter(Boolean)).size}</strong><span>涉及国家 / 地区</span></div><div><strong>5</strong><span>全球区域</span></div></div><div class="archive-layout"><aside class="archive-left"><div class="archive-panel-heading"><span>WORLD HERITAGE INDEX</span><b id="heritageArchiveResultCount">${buildings.length} / ${buildings.length} 处遗产</b></div><label class="archive-search"><span>⌕</span><input type="search" placeholder="搜索遗产名称、国家…" oninput="searchHeritageArchive(this.value)"></label><div class="archive-filters"><button class="archive-filter active" data-region="ALL" onclick="filterHeritageArchive('ALL',this)">全部</button><button class="archive-filter" data-region="ASIA" onclick="filterHeritageArchive('ASIA',this)">亚洲</button><button class="archive-filter" data-region="EUROPE" onclick="filterHeritageArchive('EUROPE',this)">欧洲</button><button class="archive-filter" data-region="AFRICA" onclick="filterHeritageArchive('AFRICA',this)">非洲</button><button class="archive-filter" data-region="AMERICAS" onclick="filterHeritageArchive('AMERICAS',this)">美洲</button><button class="archive-filter" data-region="OCEANIA" onclick="filterHeritageArchive('OCEANIA',this)">大洋洲</button></div><div class="archive-site-list" id="heritageArchiveList">${buildings.map((b,i)=>'<button class="archive-site-row '+(Number(b.unescoId)===Number(activeHeritageId)?'active':'')+'" onclick="selectHeritageArchive('+Number(b.unescoId)+')"><span class="archive-site-index">'+String(i+1).padStart(2,'0')+'</span><span class="archive-site-copy"><strong>'+escapeHtml(b.cn||b.name)+'</strong><small>'+escapeHtml(b.country||'')+' · '+escapeHtml(b.region||'')+'</small><small>'+(b.inscriptionYear?'列入年份 '+b.inscriptionYear:'世界遗产档案')+'</small></span><i class="archive-site-pin">●</i></button>').join('')}</div><div class="archive-list-footer">全部遗产档案 · 不限于首页精选</div></aside><section class="archive-center"><div class="archive-globe-top"><div><span class="archive-kicker">PLANETARY HERITAGE NETWORK</span><h2>文明坐标 · 地球档案</h2></div><span class="archive-live"><i></i> INTERACTIVE 3D</span></div><div id="heritageGlobe" class="heritage-globe-shell archive-globe"><div class="heritage-globe-hud"><span>NEW EARTH / WORLD HERITAGE</span><small id="heritageGlobeTextureStatus">正在载入地球表面影像…</small></div><div class="heritage-globe-empty"><div><strong>正在绘制全球遗产坐标</strong><small>地球初始化中</small></div></div><svg class="archive-laser-svg" id="heritageLaserSvg" aria-hidden="true"><line id="heritageLaserLine" x1="0" y1="0" x2="0" y2="0"/></svg><div class="heritage-globe-selected" id="heritageGlobeSelected">点击红色坐标，探索文明遗产</div><div class="heritage-globe-controls"><button type="button" onclick="heritageGlobeAutoRotate()" aria-label="自动旋转">⟳</button><button type="button" onclick="heritageGlobeZoom(-.8)" aria-label="放大地球">＋</button><button type="button" onclick="heritageGlobeZoom(.8)" aria-label="缩小地球">−</button><button type="button" onclick="heritageGlobeReset()" aria-label="重置地球视角">⌖</button></div><div class="heritage-globe-help">拖动旋转 · 双指缩放 · 点击红色坐标查看档案</div></div><div class="archive-globe-bottom"><span><i></i> UNESCO 世界遗产代表性坐标</span><span id="heritageGlobeCount">${located} / ${buildings.length} 已定位</span></div></section><aside class="archive-right"><div id="heritageArchiveDetail"></div><div class="archive-mini-map"><span>GLOBAL DISTRIBUTION</span><div class="archive-mini-map-dots">✦ · ✦ · · ✦ · ✦ · · ✦ · ✦</div><small>全球遗产分布概览</small></div></aside></div><div class="archive-source-note">坐标来自 UNESCO.cc World Heritage dataset（基于 UNESCO World Heritage Centre 数据），CC BY-SA 4.0。红点为代表性定位点，不表示遗产边界或全部组成部分。NASA Blue Marble 为 2004 年 Terra/MODIS 无云真彩色全球合成影像，并非实时卫星画面。</div>`;
+ return `${head('WORLD HERITAGE / GLOBAL ARCHIVE','世界文明遗产 · 全球探索系统','旋转地球，定位遗产，打开每一处文明留下的真实档案。','<span class="tag gold">GLOBAL ARCHIVE · '+buildings.length+' SITES</span>')}${sectionArt('encyclopedia')}${archiveStatus}<div class="archive-stats"><div><strong>${buildings.length}</strong><span>世界遗产档案</span></div><div><strong>${located}</strong><span>已定位坐标</span></div><div><strong>${new Set(buildings.map(b=>b.country).filter(Boolean)).size}</strong><span>涉及国家 / 地区</span></div><div><strong>5</strong><span>全球区域</span></div></div><div class="archive-layout"><aside class="archive-left"><div class="archive-panel-heading"><span>WORLD HERITAGE INDEX</span><b id="heritageArchiveResultCount">${buildings.length} / ${buildings.length} 处遗产</b></div><label class="archive-search"><span>⌕</span><input type="search" placeholder="搜索遗产名称、国家…" value="${escapeHtml(activeHeritageSearch)}" oninput="searchHeritageArchive(this.value)"></label><div class="archive-filters"><button class="archive-filter ${activeHeritageFilter==='ALL'?'active':''}" data-region="ALL" onclick="filterHeritageArchive('ALL',this)">全部</button><button class="archive-filter ${activeHeritageFilter==='ASIA'?'active':''}" data-region="ASIA" onclick="filterHeritageArchive('ASIA',this)">亚洲</button><button class="archive-filter ${activeHeritageFilter==='EUROPE'?'active':''}" data-region="EUROPE" onclick="filterHeritageArchive('EUROPE',this)">欧洲</button><button class="archive-filter ${activeHeritageFilter==='AFRICA'?'active':''}" data-region="AFRICA" onclick="filterHeritageArchive('AFRICA',this)">非洲</button><button class="archive-filter ${activeHeritageFilter==='AMERICAS'?'active':''}" data-region="AMERICAS" onclick="filterHeritageArchive('AMERICAS',this)">美洲</button><button class="archive-filter ${activeHeritageFilter==='OCEANIA'?'active':''}" data-region="OCEANIA" onclick="filterHeritageArchive('OCEANIA',this)">大洋洲</button></div><div class="archive-site-list" id="heritageArchiveList">${buildings.map((b,i)=>'<button class="archive-site-row '+(Number(b.unescoId)===Number(activeHeritageId)?'active':'')+'" onclick="selectHeritageArchive('+Number(b.unescoId)+')"><span class="archive-site-index">'+String(i+1).padStart(2,'0')+'</span><span class="archive-site-copy"><strong>'+escapeHtml(b.cn||b.name)+'</strong><small>'+escapeHtml(b.country||'')+' · '+escapeHtml(b.region||'')+'</small><small>'+(b.inscriptionYear?'列入年份 '+b.inscriptionYear:'世界遗产档案')+'</small></span><i class="archive-site-pin">●</i></button>').join('')}</div><div class="archive-list-footer">全部遗产档案 · 不限于首页精选</div></aside><section class="archive-center"><div class="archive-globe-top"><div><span class="archive-kicker">PLANETARY HERITAGE NETWORK</span><h2>文明坐标 · 地球档案</h2></div><span class="archive-live"><i></i> INTERACTIVE 3D</span></div><div id="heritageGlobe" class="heritage-globe-shell archive-globe"><div class="heritage-globe-hud"><span>NEW EARTH / WORLD HERITAGE</span><small id="heritageGlobeTextureStatus">正在载入地球表面影像…</small></div><div class="heritage-globe-empty"><div><strong>正在绘制全球遗产坐标</strong><small>地球初始化中</small></div></div><svg class="archive-laser-svg" id="heritageLaserSvg" aria-hidden="true"><line id="heritageLaserLine" x1="0" y1="0" x2="0" y2="0"/></svg><div class="heritage-globe-selected" id="heritageGlobeSelected">点击红色坐标，探索文明遗产</div><div class="heritage-globe-controls"><button type="button" onclick="heritageGlobeAutoRotate()" aria-label="自动旋转">⟳</button><button type="button" onclick="heritageGlobeZoom(-.8)" aria-label="放大地球">＋</button><button type="button" onclick="heritageGlobeZoom(.8)" aria-label="缩小地球">−</button><button type="button" onclick="heritageGlobeReset()" aria-label="重置地球视角">⌖</button></div><div class="heritage-globe-help">拖动旋转 · 双指缩放 · 点击红色坐标查看档案</div></div><div class="archive-globe-bottom"><span><i></i> UNESCO 世界遗产代表性坐标</span><span id="heritageGlobeCount">${located} / ${buildings.length} 已定位</span></div></section><aside class="archive-right"><div id="heritageArchiveDetail"></div><div class="archive-mini-map"><span>GLOBAL DISTRIBUTION</span><div class="archive-mini-map-dots">✦ · ✦ · · ✦ · ✦ · · ✦ · ✦</div><small>全球遗产分布概览</small></div></aside></div><div class="archive-source-note">坐标来自 UNESCO.cc World Heritage dataset（基于 UNESCO World Heritage Centre 数据），CC BY-SA 4.0。红点为代表性定位点，不表示遗产边界或全部组成部分。NASA Blue Marble 为 2004 年 Terra/MODIS 无云真彩色全球合成影像，并非实时卫星画面。</div>`;
 }
 function filterBuildings(region,btn){document.querySelectorAll('.choice button').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');document.getElementById('buildingGrid').innerHTML=buildings.filter(b=>region==='ALL'||b.region===region).map(buildingCard).join('')}
 let activeHeritageImage=null;
@@ -977,7 +990,7 @@ function rankingsPage(){
  const heritageRows=rows(heritage,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.name_zh||x.name_en||'World Heritage')+'</strong><small>重建者：'+escapeHtml(x.nickname||'匿名探索者')+' · '+escapeHtml(x.explorer_id)+'</small></div><span class="score">'+Number(x.game_influence||0).toLocaleString()+'</span></div>','尚无通过审核并完成分级的世界遗产登记。');
  const totalRows=rows(totals,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>'+escapeHtml(x.explorer_id)+' · 个人造物 + 世界遗产影响力</small></div><span class="score">'+Number(x.total_influence||0).toLocaleString()+'</span></div>','暂无个人总影响力记录。');
  return head('GLOBAL RANKINGS / 004','四种方式，记录文明贡献。','每张榜单独立排序，按服务器真实记录更新。','<button class="btn secondary" onclick="refreshRankings()">刷新全部排行榜 ↻</button>')+sectionArt('rankings')+
- '<div class="notice">当前账号以高亮方式标记为 YOU。只有完成词汇评估的玩家进入词汇榜与总影响力榜；如果目前只有你完成评估，你将自然位于第1名。不会生成虚假玩家或虚构分数。</div>'+
+ '<div class="notice">当前账号以高亮方式标记为 YOU。词汇榜依据最新测验成绩；总影响力榜按个人造物与已注册世界遗产影响力之和独立计算。不会生成虚假玩家或虚构分数。</div>'+(state.rankingsError?'<div class="notice">排行榜暂时无法读取：'+escapeHtml(state.rankingsError)+'</div>':'')+
  '<div class="grid two"><div class="panel ranking-panel"><div class="tablehead"><h3>全球词汇排行榜</h3><span class="tag cyan">TOP 50</span></div>'+vocabularyRows+'<div class="notice">按最近一次有效词汇评估的估算词汇量排序。此估算是游戏内进度指标，不是标准化语言考试成绩。</div></div>'+
  '<div class="panel ranking-panel"><div class="tablehead"><h3>个人造物影响力排行榜</h3><span class="tag cyan">TOP 50</span></div>'+creationRows+'<div class="notice">按单件造物累计实际支出换算影响力。基地损毁时，所属造物暂时退出排行榜。</div></div>'+
  '<div class="panel ranking-panel"><div class="tablehead"><h3>世界遗产重建排行榜</h3><span class="tag cyan">TOP 50</span></div>'+heritageRows+'<div class="notice">只展示已审核通过且已分配游戏影响力等级的遗产登记。</div></div>'+
