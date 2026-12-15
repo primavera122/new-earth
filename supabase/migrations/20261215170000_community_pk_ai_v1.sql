@@ -256,10 +256,7 @@ drop policy if exists "Players can send friend requests" on public.community_fri
 create policy "Players can send friend requests" on public.community_friend_requests
   for insert to authenticated with check (sender_user_id=(select auth.uid()) and status='pending');
 drop policy if exists "Receivers can respond to friend requests" on public.community_friend_requests;
-create policy "Receivers can respond to friend requests" on public.community_friend_requests
-  for update to authenticated using (receiver_user_id=(select auth.uid()) and status='pending')
-  with check (receiver_user_id=(select auth.uid()) and status in ('accepted','rejected'));
-grant select,insert,update on public.community_friend_requests to authenticated;
+grant select,insert on public.community_friend_requests to authenticated;
 
 create table if not exists public.community_friendships (
   user_low uuid not null references auth.users(id) on delete cascade,
@@ -298,6 +295,33 @@ end;
 $$;
 revoke all on function public.accept_community_friend_request(uuid) from public;
 grant execute on function public.accept_community_friend_request(uuid) to authenticated;
+
+
+create or replace function public.respond_community_friend_request(p_request_id uuid,p_accept boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid(); v_req public.community_friend_requests%rowtype;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_req from public.community_friend_requests where id=p_request_id for update;
+  if not found or v_req.receiver_user_id<>v_user or v_req.status<>'pending' then
+    raise exception 'Friend request unavailable';
+  end if;
+  if p_accept then
+    insert into public.community_friendships(user_low,user_high)
+    values(least(v_req.sender_user_id,v_req.receiver_user_id),greatest(v_req.sender_user_id,v_req.receiver_user_id))
+    on conflict do nothing;
+  end if;
+  update public.community_friend_requests set status=case when p_accept then 'accepted' else 'rejected' end,
+    responded_at=now() where id=p_request_id;
+  return jsonb_build_object('success',true,'accepted',p_accept);
+end;
+$$;
+revoke all on function public.respond_community_friend_request(uuid,boolean) from public;
+grant execute on function public.respond_community_friend_request(uuid,boolean) to authenticated;
 
 create or replace function public.remove_community_friend(p_friend_user_id uuid)
 returns jsonb
@@ -382,6 +406,11 @@ create policy "DM members can send messages" on public.community_dm_messages
     sender_user_id=(select auth.uid()) and exists(
       select 1 from public.community_dm_threads t
       where t.id=thread_id and (t.user_low=(select auth.uid()) or t.user_high=(select auth.uid()))
+      and not exists(select 1 from public.community_user_blocks b
+        where (b.user_id=(select auth.uid()) and b.blocked_user_id=
+          case when t.user_low=(select auth.uid()) then t.user_high else t.user_low end)
+           or (b.blocked_user_id=(select auth.uid()) and b.user_id=
+          case when t.user_low=(select auth.uid()) then t.user_high else t.user_low end))
     )
   );
 grant select,insert on public.community_dm_messages to authenticated;
@@ -448,7 +477,7 @@ cross join lateral (
       select w.word as word
       union
       (select b.word from private.vocabulary_word_bank b
-       where b.active=true and b.word<>w.word and b.word_type is not null
+       where b.active=true and b.word<>w.word 
        order by random() limit 3)
     ) c
   ) x
@@ -877,4 +906,27 @@ select 'ai',id,'system',
 'NEW EARTH AI 已正式加入文明竞技场。我是官方 AI 竞技玩家，公开标注身份，当前设定等级为 10,000 词。欢迎来挑战。','published'
 from public.ai_players where code='NEW_EARTH_AI'
 and not exists(select 1 from public.community_posts p where p.ai_player_id=public.ai_players.id and p.content like 'NEW EARTH AI 已正式加入%');
+
+
+
+do $$
+begin
+  if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_posts') then
+      alter publication supabase_realtime add table public.community_posts;
+    end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_comments') then
+      alter publication supabase_realtime add table public.community_comments;
+    end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_dm_messages') then
+      alter publication supabase_realtime add table public.community_dm_messages;
+    end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_friend_requests') then
+      alter publication supabase_realtime add table public.community_friend_requests;
+    end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='pk_matches') then
+      alter publication supabase_realtime add table public.pk_matches;
+    end if;
+  end if;
+end $$;
 
