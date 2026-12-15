@@ -1,0 +1,3 @@
+NEW_EARTH_DEPLOYMENT_CANARY_20261215_A7F3
+Purpose: verify that GitHub Pages serves the artifact produced from the current main branch.
+This file does not change the website UI or application data.
