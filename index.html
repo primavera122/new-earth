@@ -561,7 +561,14 @@ function loadWorldHeritageSites(force=false){
   const registrationBySite=new Map(registrations.map(r=>[r.site_id,r]));
   buildings=data.map(x=>({siteUuid:x.id,unescoId:x.unesco_id,name:x.name_en,cn:x.name_zh,region:x.continent,tier:'WORLD HERITAGE',desc:x.short_description_zh||'UNESCO 世界遗产档案，详细资料持续补充中。',img:normalizeHeritageImageUrl(x.image_url),score:Number(x.game_influence)||0,country:x.country||'',inscriptionYear:x.inscription_year||null,latitude:x.latitude,longitude:x.longitude,siteType:x.site_type,assetType:x.asset_type,sourceUrl:x.official_source_url,sourceDataset:x.source_dataset||'',sourceLicense:x.source_license||'',sourceNotes:x.source_notes||'',criteria:x.criteria_text||'',registration:registrationBySite.get(x.id)||null}));
   heritageSitesLoadError=null;heritageSitesLoadStatus='loaded';
-  updateHeritageDiagnostic({transformed:String(buildings.length)+' 条',error:''});
+  updateHeritageDiagnostic({transformed:String(buildings.length)+' 条',query:'已完成',pins:'等待地球引擎初始化',error:''});
+  // Commit the fetched records to the visible page immediately. Do not rely on
+  // the outer navigation promise to refresh the DOM or clear the loading notice.
+  if(state.page==='encyclopedia'){
+   document.getElementById('heritageLoadingNotice')?.remove();
+   refreshHeritageArchiveUI();
+  }
+  ensureHeritageGlobeEngine();
   console.info('NEW EARTH heritage archive loaded:',buildings.length,'published sites');return true;
  })().catch(error=>{
   heritageSitesLoadError=error?.message||String(error);heritageSitesLoadStatus='error';
@@ -1029,6 +1036,21 @@ function initHeritageGlobe(){
  }
 }
 
+function ensureHeritageGlobeEngine(){
+ updateHeritageDiagnostic({engine:'正在加载 Babylon.js CDN',webgl:'等待引擎初始化'});
+ return loadBabylonSDK().then(ok=>{
+  updateHeritageDiagnostic({engine:ok?'Babylon.js 已加载':'Babylon.js 加载失败'});
+  if(state.page==='encyclopedia'){
+   requestAnimationFrame(()=>{
+    if(state.page==='encyclopedia'&&!heritageGlobeRenderer)initHeritageGlobe();
+   });
+  }
+  return ok;
+ }).catch(error=>{
+  updateHeritageDiagnostic({engine:'Babylon.js 加载失败',webgl:'未创建',error:error?.message||String(error)});
+  return false;
+ });
+}
 function openBuildingById(id){const b=buildings.find(x=>Number(x.unescoId)===Number(id));if(b)openBuilding(b.name)}
 let activeHeritageFilter='ALL',activeHeritageSearch='',activeHeritageId=null;
 function archiveSiteValid(b){return b&&b.latitude!==null&&b.latitude!==undefined&&b.longitude!==null&&b.longitude!==undefined&&Number.isFinite(Number(b.latitude))&&Number.isFinite(Number(b.longitude))}
@@ -1087,7 +1109,7 @@ function encyclopediaPage(){
  if(heritageSitesLoadStatus==='idle'&&neSupabase)loadWorldHeritageSites();
 
  const archiveStatus=heritageSitesLoadStatus==='idle'||heritageSitesLoadStatus==='loading'
-  ?'<div class="notice">正在建立数据库连接并同步世界遗产档案，请稍候…</div>'
+  ?'<div class="notice" id="heritageLoadingNotice">正在建立数据库连接并同步世界遗产档案，请稍候…</div>'
   :heritageSitesLoadStatus==='error'
    ?'<div class="notice">遗产档案暂时无法加载：'+escapeHtml(heritageSitesLoadError||'未知错误')+'<br><button class="btn secondary" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载遗产档案</button></div>'
    :heritageSitesLoadStatus==='loaded'&&buildings.length===0
@@ -1434,40 +1456,19 @@ function render(page){stopHeritageGlobe();stopWorldScene();state.page=page;docum
    heritageSitesLoadStatus='error';buildings=[];heritageSitesLoadPromise=null;
    console.error('Heritage startup failed:',error);return false;
   });
-  // The archive and the 3D engine are independent resources. Never make the
-  // 100-site list wait for a slow or blocked Babylon CDN request.
-  let archiveSettled=false,engineSettled=false,engineReady=false,globeStarted=false;
-  const maybeInitializeGlobe=()=>{
-   if(!archiveSettled||!engineSettled||globeStarted||state.page!=='encyclopedia')return;
-   globeStarted=true;
-   requestAnimationFrame(()=>{
-    if(state.page!=='encyclopedia')return;
-    initHeritageGlobe();
-    if(activeHeritageId)selectHeritageArchive(activeHeritageId);
-    if(!engineReady){
-     const status=document.getElementById('heritageGlobeTextureStatus');
-     if(status)status.textContent='3D 引擎加载失败：'+(babylonSDKLoadError||'请检查网络或浏览器 WebGL 支持')+' · 备用地球已显示';
-    }
-   });
-  };
+  // Archive rendering and Babylon startup are independent. Each commits its
+  // own result so a slow renderer can never leave the archive in a loading state.
   archiveReady.then(loaded=>{
-   archiveSettled=true;
    updateHeritageDiagnostic({query:loaded?'已完成':'未完成'});
-   if(state.page==='encyclopedia'){
-    const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
-    refreshHeritageArchiveUI();
-    if(!loaded&&heritageSitesLoadError){
-     const list=document.getElementById('heritageArchiveList');
-     if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>';
-    }
+   if(state.page!=='encyclopedia')return;
+   const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
+   refreshHeritageArchiveUI();
+   if(!loaded&&heritageSitesLoadError){
+    const list=document.getElementById('heritageArchiveList');
+    if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>';
    }
-   maybeInitializeGlobe();
   });
-  loadBabylonSDK().then(ok=>{
-   engineReady=ok;engineSettled=true;
-   updateHeritageDiagnostic({engine:engineReady?'已加载':'加载失败'});
-   maybeInitializeGlobe();
-  });
+  ensureHeritageGlobeEngine();
  }
 }
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
