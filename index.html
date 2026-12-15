@@ -327,11 +327,17 @@ function loadThreeSDK(){
   if(window.THREE?.WebGLRenderer)return Promise.resolve(true);
   if(threeSDKPromise)return threeSDKPromise;
   threeSDKPromise=loadExternalScript([
+    './vendor/three.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
     'https://unpkg.com/three@0.149.0/build/three.min.js'
-  ],10000).then(()=>!!window.THREE?.WebGLRenderer).catch(error=>{
-    console.error('Three.js failed on all configured CDNs.',error);
+  ],15000).then(()=>{
+    const ready=!!window.THREE?.WebGLRenderer;
+    if(!ready)throw new Error('Three.js script loaded but WebGLRenderer is missing');
+    console.info('NEW EARTH original 3D scenes: local Three.js engine ready',window.THREE.REVISION);
+    return true;
+  }).catch(error=>{
+    console.error('Three.js failed locally and on all fallback CDNs.',error);
     threeSDKPromise=null;
     return false;
   });
