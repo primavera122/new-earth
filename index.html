@@ -1434,15 +1434,12 @@ function render(page){stopHeritageGlobe();stopWorldScene();state.page=page;docum
    heritageSitesLoadStatus='error';buildings=[];heritageSitesLoadPromise=null;
    console.error('Heritage startup failed:',error);return false;
   });
-  Promise.all([loadBabylonSDK(),archiveReady]).then(([engineReady,loaded])=>{
-   updateHeritageDiagnostic({engine:engineReady?'已加载':'加载失败',query:loaded?'已完成':'未完成'});
-   if(state.page!=='encyclopedia')return;
-   const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
-   refreshHeritageArchiveUI();
-   if(!loaded&&heritageSitesLoadError){
-    const list=document.getElementById('heritageArchiveList');
-    if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>';
-   }
+  // The archive and the 3D engine are independent resources. Never make the
+  // 100-site list wait for a slow or blocked Babylon CDN request.
+  let archiveSettled=false,engineSettled=false,engineReady=false,globeStarted=false;
+  const maybeInitializeGlobe=()=>{
+   if(!archiveSettled||!engineSettled||globeStarted||state.page!=='encyclopedia')return;
+   globeStarted=true;
    requestAnimationFrame(()=>{
     if(state.page!=='encyclopedia')return;
     initHeritageGlobe();
@@ -1452,6 +1449,24 @@ function render(page){stopHeritageGlobe();stopWorldScene();state.page=page;docum
      if(status)status.textContent='3D 引擎加载失败：'+(babylonSDKLoadError||'请检查网络或浏览器 WebGL 支持')+' · 备用地球已显示';
     }
    });
+  };
+  archiveReady.then(loaded=>{
+   archiveSettled=true;
+   updateHeritageDiagnostic({query:loaded?'已完成':'未完成'});
+   if(state.page==='encyclopedia'){
+    const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();
+    refreshHeritageArchiveUI();
+    if(!loaded&&heritageSitesLoadError){
+     const list=document.getElementById('heritageArchiveList');
+     if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>';
+    }
+   }
+   maybeInitializeGlobe();
+  });
+  loadBabylonSDK().then(ok=>{
+   engineReady=ok;engineSettled=true;
+   updateHeritageDiagnostic({engine:engineReady?'已加载':'加载失败'});
+   maybeInitializeGlobe();
   });
  }
 }
