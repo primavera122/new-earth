@@ -994,8 +994,8 @@ function selectHeritageArchive(id){
 function encyclopediaPage(){
  if(heritageSitesLoadStatus==='idle'&&neSupabase)loadWorldHeritageSites();
 
- const archiveStatus=heritageSitesLoadStatus==='loading'
-  ?'<div class="notice">正在连接遗产档案数据库并同步资料，请稍候…</div>'
+ const archiveStatus=heritageSitesLoadStatus==='idle'||heritageSitesLoadStatus==='loading'
+  ?'<div class="notice">正在建立数据库连接并同步世界遗产档案，请稍候…</div>'
   :heritageSitesLoadStatus==='error'
    ?'<div class="notice">遗产档案暂时无法加载：'+escapeHtml(heritageSitesLoadError||'未知错误')+'<br><button class="btn secondary" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载遗产档案</button></div>'
    :heritageSitesLoadStatus==='loaded'&&buildings.length===0
