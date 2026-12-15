@@ -323,6 +323,42 @@ function safeHttpsUrl(value) {
     return '';
   }
 }
+function normalizeHeritageImageUrl(value) {
+  const safe = safeHttpsUrl(value);
+  if (!safe) return '';
+  try {
+    const parsed = new URL(safe);
+    // Wikimedia's standard public image host is more widely compatible than the thumbnail edge host.
+    if (parsed.hostname === 'thumb.wikimedia.org') parsed.hostname = 'upload.wikimedia.org';
+    return parsed.href;
+  } catch (_) { return ''; }
+}
+function handleHeritageImageError(img) {
+  if (!img || img.dataset.fallbackTried === 'yes') {
+    if (!img) return;
+    img.onerror = null;
+    const fallback = document.createElement('div');
+    fallback.className = 'building-placeholder';
+    fallback.innerHTML = '<span>✧</span><small>IMAGE TEMPORARILY UNAVAILABLE</small>';
+    img.replaceWith(fallback);
+    return;
+  }
+  img.dataset.fallbackTried = 'yes';
+  try {
+    const parsed = new URL(img.currentSrc || img.src, window.location.origin);
+    if (parsed.hostname === 'thumb.wikimedia.org') {
+      parsed.hostname = 'upload.wikimedia.org';
+      img.src = parsed.href;
+      return;
+    }
+  } catch (_) {}
+  img.dataset.fallbackTried = 'yes';
+  img.onerror = function () { handleHeritageImageError(img); };
+  const fallback = document.createElement('div');
+  fallback.className = 'building-placeholder';
+  fallback.innerHTML = '<span>✧</span><small>IMAGE TEMPORARILY UNAVAILABLE</small>';
+  img.replaceWith(fallback);
+}
 async function loadExplorerProfile() {
   const { data, error } = await neSupabase
     .from('explorer_profiles')
@@ -512,8 +548,8 @@ function sectionArt(kind){
 
 function worldPage(){return `${head('GLOBAL RECONSTRUCTION / 001','世界，正在等待重建。','五大洲共享同一个新世界。你的每一次学习，都将成为文明复兴的一部分。','<button class="btn" onclick="render(\'learning\')">开始今日学习 →</button>')}${sectionArt('world')}<section class="hero"><div class="hero-scene" id="worldScene" aria-label="NEW EARTH 三维星球场景"></div><div class="hero-content"><div class="eyebrow">MISSION · REBUILD EARTH</div><h2>A NEW WORLD.<br>A SHARED LEGACY.</h2><p>文明并未真正消失。它存在于建筑、知识与人类留下的记忆中。成为重建者，让五大洲逐渐恢复昔日辉煌。</p><div class="hero-actions"><button class="btn" onclick="render('encyclopedia')">探索世界建筑</button><button class="btn secondary" onclick="render('workshop')">进入建筑工坊</button></div></div></section><div class="grid two"><div class="panel"><div class="tablehead"><h3>HERITAGE ARCHIVE · 世界遗产档案分布</h3><span class="tag cyan">SHARED WORLD</span></div><div class="world-map"><span class="continent americas">AMERICAS</span><span class="continent europe">EUROPE</span><span class="continent asia">ASIA</span><span class="continent africa">AFRICA</span><span class="continent oceania">OCEANIA</span><div class="mapnote">EARTH ARCHIVE · 5 CONTINENTS</div></div><div class="regionrow"><span>ASIA 亚洲</span><div class="bar"><span style="width:${Math.max(3,Math.round(buildings.filter(b=>b.region==='ASIA').length/Math.max(1,buildings.length)*100))}%"></span></div><span>${buildings.filter(b=>b.region==='ASIA').length} 条</span></div><div class="regionrow"><span>EUROPE 欧洲</span><div class="bar"><span style="width:${Math.max(3,Math.round(buildings.filter(b=>b.region==='EUROPE').length/Math.max(1,buildings.length)*100))}%"></span></div><span>${buildings.filter(b=>b.region==='EUROPE').length} 条</span></div><div class="regionrow"><span>AFRICA 非洲</span><div class="bar"><span style="width:${Math.max(3,Math.round(buildings.filter(b=>b.region==='AFRICA').length/Math.max(1,buildings.length)*100))}%"></span></div><span>${buildings.filter(b=>b.region==='AFRICA').length} 条</span></div><div class="regionrow"><span>AMERICAS 美洲</span><div class="bar"><span style="width:${Math.max(3,Math.round(buildings.filter(b=>b.region==='AMERICAS').length/Math.max(1,buildings.length)*100))}%"></span></div><span>${buildings.filter(b=>b.region==='AMERICAS').length} 条</span></div><div class="regionrow"><span>OCEANIA 大洋洲</span><div class="bar"><span style="width:${Math.max(3,Math.round(buildings.filter(b=>b.region==='OCEANIA').length/Math.max(1,buildings.length)*100))}%"></span></div><span>${buildings.filter(b=>b.region==='OCEANIA').length} 条</span></div></div><div class="grid" style="align-content:start"><div class="panel"><div class="eyebrow">探索者信息 · EXPLORER PROFILE</div><div style="display:flex;align-items:center;gap:14px;margin:14px 0"><div class="avatar" style="width:54px;height:54px;font-size:16px">NE</div><div><h3 style="margin:0 0 5px">${escapeHtml(state.player)}</h3><div class="muted small mono">${state.id} · ${state.faction}</div></div></div><div class="divider"></div><div class="grid three"><div><div class="metric">${state.words.toLocaleString()}</div><div class="metric-label">已验证词汇</div></div><div><div class="metric">${state.streak}</div><div class="metric-label">连续学习天数</div></div><div><div class="metric">${state.nec.toLocaleString()}</div><div class="metric-label">服务器 NEC 余额</div></div></div></div><div class="panel"><div class="tablehead"><h3>下一阶段目标 · YOUR NEXT OBJECTIVE</h3><span class="tag gold">任务</span></div><div style="font-size:16px;font-weight:700;margin-bottom:7px">恢复个人生存基地</div><div class="muted small" style="line-height:1.8">保持基地运行，解锁自建建筑的持续建设权限。</div><div class="bar" style="margin:15px 0 8px"><span style="width:${state.base}%"></span></div><div class="small muted">基地耐久度 · ${state.base}%</div><button class="btn secondary" style="margin-top:14px" onclick="render('base')">查看基地 →</button></div></div></div><div style="margin-top:22px"><div class="tablehead"><h3>WORLD HERITAGE SPOTLIGHT · 世界遗产精选</h3><button class="btn secondary" onclick="render('encyclopedia')">查看全部 →</button></div><div class="grid three">${buildings.slice(0,3).map(b=>buildingCard(b)).join('')}</div></div>`}
 function buildingCard(b){
- const imageUrl=safeHttpsUrl(b.img);
- const art=imageUrl?'<img src="'+escapeHtml(imageUrl)+'" alt="'+escapeHtml(b.cn)+'" loading="lazy" referrerpolicy="no-referrer">':'<div class="building-placeholder"><span>✧</span><small>HERITAGE ARCHIVE</small></div>';
+ const imageUrl=normalizeHeritageImageUrl(b.img);
+ const art=imageUrl?'<img src="'+escapeHtml(imageUrl)+'" alt="'+escapeHtml(b.cn)+'" loading="lazy" referrerpolicy="no-referrer" onerror="handleHeritageImageError(this)">':'<div class="building-placeholder"><span>✧</span><small>HERITAGE ARCHIVE</small></div>';
  const siteId=Number.isInteger(Number(b.unescoId))?Number(b.unescoId):0;
  return '<div class="building-card" onclick="openBuildingById('+siteId+')"><div class="building-art">'+art+'</div><div class="building-info"><h3>'+escapeHtml(b.name)+'</h3><p>'+escapeHtml(b.cn)+' · '+escapeHtml(b.region)+' · '+escapeHtml(b.country||'')+'</p><div class="cardmeta"><span class="tag gold">'+escapeHtml(b.tier||'WORLD HERITAGE')+'</span><span class="mono small" style="color:var(--cyan)">'+(b.inscriptionYear?escapeHtml(b.inscriptionYear)+' · INSCRIBED':'ARCHIVE')+'</span></div></div></div>';
 }
@@ -604,9 +640,9 @@ function filterBuildings(region,btn){document.querySelectorAll('.choice button')
 let activeHeritageImage=null;
 function openBuilding(name){
  let b=buildings.find(x=>x.name===name);if(!b)return;
- const detailImageUrl=safeHttpsUrl(b.img);
+ const detailImageUrl=normalizeHeritageImageUrl(b.img);
  activeHeritageImage=detailImageUrl?{url:detailImageUrl,title:b.cn,credit:b.imageCredit||'来源信息待补充',license:b.imageLicense||'授权状态待核验'}:null;
- const image=detailImageUrl?'<button class="heritage-image-open" onclick="openHeritageImageViewer()" aria-label="放大查看建筑图片"><img src="'+escapeHtml(detailImageUrl)+'" alt="'+escapeHtml(b.cn)+'" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;opacity:.9"><span>点击放大图片 ↗</span></button>':'<div class="building-placeholder" style="height:100%;min-height:220px"><span>✧</span><small>IMAGE / 3D ASSET PENDING</small></div>';
+ const image=detailImageUrl?'<button class="heritage-image-open" onclick="openHeritageImageViewer()" aria-label="放大查看建筑图片"><img src="'+escapeHtml(detailImageUrl)+'" alt="'+escapeHtml(b.cn)+'" referrerpolicy="no-referrer" onerror="handleHeritageImageError(this)" style="width:100%;height:100%;object-fit:cover;opacity:.9"><span>点击放大图片 ↗</span></button>':'<div class="building-placeholder" style="height:100%;min-height:220px"><span>✧</span><small>IMAGE / 3D ASSET PENDING</small></div>';
  const sourceUrl=safeHttpsUrl(b.sourceUrl);
  const source=sourceUrl?'<a class="btn secondary" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer">查看 UNESCO 官方档案 ↗</a>':'';
  const coords=b.latitude!==null&&b.latitude!==undefined&&b.longitude!==null&&b.longitude!==undefined&&Number.isFinite(Number(b.latitude))&&Number.isFinite(Number(b.longitude))?Number(b.latitude).toFixed(5)+', '+Number(b.longitude).toFixed(5):'待同步';
