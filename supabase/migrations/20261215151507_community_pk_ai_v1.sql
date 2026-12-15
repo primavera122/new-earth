@@ -711,7 +711,7 @@ on conflict(source_word_id,question_type) do update set
 
 insert into private.pk_question_bank(source_word_id,question_type,vocab_level,prompt,options,correct_option)
 select w.word_id,'reading',
-  case when w.difficulty=1 then 2000 when w.difficulty=2 then 5000 else 8000 end,
+  case when w.difficulty=1 then 2000 when w.difficulty=2 then 5000 else 10000 end,
   regexp_replace(w.example_en,'\m'||w.word||'\M','_____','gi'),
   to_jsonb(p.opts),
   array_position(p.opts,w.word)::smallint-1
