@@ -899,7 +899,7 @@ set search_path = ''
 as $$
 declare v_user uuid; v_site public.world_heritage_sites%rowtype;
 begin
-  if new.status='approved' and (tg_op='INSERT' or old.status is distinct from 'approved') then
+  if tg_op='UPDATE' and new.status='approved' and old.status is distinct from 'approved' then
     select auth_user_id into v_user from public.community_member_directory where explorer_id=new.explorer_id;
     select * into v_site from public.world_heritage_sites where id=new.site_id;
     perform private.publish_world_event(
@@ -1164,8 +1164,8 @@ begin
   if (v_c_count<20 or v_o_count<20) and now()<v_match.started_at+make_interval(secs=>v_match.time_limit_seconds) then
     raise exception '双方尚未完成答题，且比赛时间尚未结束。';
   end if;
-  v_c_score:=v_c_correct*100+greatest(0,150-floor(v_c_elapsed/1000.0))*2;
-  v_o_score:=v_o_correct*100+greatest(0,150-floor(v_o_elapsed/1000.0))*2;
+  v_c_score:=v_c_correct*1000+greatest(0,150-floor(v_c_elapsed/1000.0))*2;
+  v_o_score:=v_o_correct*1000+greatest(0,150-floor(v_o_elapsed/1000.0))*2;
   if v_c_correct>v_o_correct or (v_c_correct=v_o_correct and v_c_elapsed<v_o_elapsed) then
     v_winner:=v_match.challenger_user_id;
   elsif v_o_correct>v_c_correct or (v_c_correct=v_o_correct and v_o_elapsed<v_c_elapsed) then
@@ -1238,8 +1238,8 @@ begin
   select count(*) filter(where is_correct),coalesce(max(elapsed_ms),0)
     into v_ai_correct,v_ai_elapsed
     from private.pk_match_answers where match_id=p_match_id and ai_player_id=v_ai;
-  v_human_score:=v_human_correct*100+greatest(0,150-floor(v_human_elapsed/1000.0))*2;
-  v_ai_score:=v_ai_correct*100+greatest(0,150-floor(v_ai_elapsed/1000.0))*2;
+  v_human_score:=v_human_correct*1000+greatest(0,150-floor(v_human_elapsed/1000.0))*2;
+  v_ai_score:=v_ai_correct*1000+greatest(0,150-floor(v_ai_elapsed/1000.0))*2;
   v_won:=v_human_correct>v_ai_correct or (v_human_correct=v_ai_correct and
     (v_human_elapsed<v_ai_elapsed or (v_human_elapsed=v_ai_elapsed and v_human_score>v_ai_score)));
   if v_won then
@@ -1307,7 +1307,7 @@ set search_path = ''
 as $$
 declare v_ai uuid; v_winner text; v_body text;
 begin
-  if new.status='completed' and (tg_op='INSERT' or old.status is distinct from 'completed') then
+  if tg_op='UPDATE' and new.status='completed' and old.status is distinct from 'completed' then
     select id into v_ai from public.ai_players where code='NEW_EARTH_AI';
     v_winner:=coalesce(new.result_card->>'winner','');
     if new.challenge_type='ai' then
