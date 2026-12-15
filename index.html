@@ -1637,7 +1637,7 @@ function initHeritageGlobe(){
    if(labelLayer){const tag=document.createElement('button');tag.type='button';tag.className='heritage-globe-pin-label';tag.textContent=b.cn||b.name||('遗产 '+b.unescoId);tag.title=(b.cn||b.name)+' · '+(b.country||'');tag.addEventListener('pointerdown',e=>e.stopPropagation());tag.addEventListener('click',e=>{e.stopPropagation();selectHeritageArchive(b.unescoId)});labelLayer.appendChild(tag);pin.metadata.label=tag}
   });
   const count=document.getElementById('heritageGlobeCount');if(count)count.textContent=valid.length+' / 100 个遗产已定位';
-  updateHeritageDiagnostic({webgl:'Babylon.js Engine / WebGL 已创建',pins:valid.length+' 个真实坐标'});host.classList.add('webgl-ready');
+  host.classList.add('webgl-ready');updateHeritageDiagnostic({webgl:'Babylon.js Engine / WebGL 已创建',pins:valid.length+' 个真实坐标'});
   const live=document.querySelector('.archive-globe-top .archive-live');if(live)live.innerHTML='<i></i> INTERACTIVE 3D · BABYLON.JS';
   let lastInput=performance.now(),dragging=false;
   canvas.addEventListener('pointerdown',()=>{dragging=true;lastInput=performance.now()});const end=()=>{dragging=false;lastInput=performance.now()};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
