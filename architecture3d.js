@@ -108,23 +108,12 @@
    const design=d||{};const h=buildTemplate(design);buildFreeParts(design.components);
    camera.target=V(0,h*.48+.5,0);camera.radius=Math.max(7,Math.min(30,h*1.65));
   }
-  const state={canvas,engine,scene,camera,renderFn:()=>scene.render(),resize:()=>engine.resize()};
+  const state={canvas,engine,scene,camera,applyDesign:rebuild,renderFn:()=>scene.render(),resize:()=>engine.resize()};
   instances.set(canvas.id,state);rebuild(design||{});
   engine.runRenderLoop(state.renderFn);window.addEventListener('resize',state.resize);
   return true;
  }
- function update(id,design){
-  const s=instances.get(id);if(!s)return false;
-  const bab=B(),scene=s.scene;
-  const d=design||{};
-  const floors=Math.max(1,Math.min(100,Number(d.floors)||12));
-  // Rebuild only meshes; keep the Engine, Scene, camera and controls alive.
-  scene.meshes.slice().forEach(m=>m.dispose(false,false));
-  const w=1.8,h=Math.max(2.4,Math.min(14,floors*.22))*({'巨型地标':1.5,'大型':1,'中型':.78,'小型':.58}[d.scale]||1);
-  const matByName={stone:scene.getMaterialByName('white-stone'),gold:scene.getMaterialByName('ancient-gold'),metal:scene.getMaterialByName('brushed-metal'),glass:scene.getMaterialByName('architectural-glass'),green:scene.getMaterialByName('living-green'),energy:scene.getMaterialByName('energy-core'),terracotta:scene.getMaterialByName('terracotta')};
-  // Recreate using the same public builder via a clean scene replacement.
-  const canvas=s.canvas;dispose(id);mount(canvas,d);return true;
- }
+ function update(id,design){const s=instances.get(id);if(!s)return false;s.applyDesign(design||{});return true;}
  function dispose(id){
   const s=instances.get(id);if(!s)return;
   window.removeEventListener('resize',s.resize);
