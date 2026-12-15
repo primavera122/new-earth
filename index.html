@@ -661,7 +661,7 @@ async function loadHeritageCommonsImages(site){
   const payload=await response.json(),pages=Object.values(payload.query?.pages||{});
   const results=pages.map(page=>{const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{};return{title:page.title||'',thumb:info.thumburl||info.url||'',page:info.descriptionurl||'',artist:stripCommonsHtml(meta.Artist?.value||'作者信息未提供'),license:stripCommonsHtml(meta.LicenseShortName?.value||'许可信息待核验')}}).filter(x=>x.thumb&&x.page);
   if(!results.length){box.innerHTML='<div class="muted small">暂未检索到可展示的开放图库图片。该遗产的实景图片仍待补充。</div>';return}
-  box.innerHTML='<div class="heritage-commons-grid">'+results.map((x,i)=>'<a class="heritage-commons-card" href="'+escapeHtml(x.page)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="'+escapeHtml(x.thumb)+'" alt="'+escapeHtml(site.cn)+' 图片候选 '+(i+1)+'"><span class="heritage-commons-meta"><strong>'+escapeHtml(x.title.replace(/^File:/,''))+'</strong><small>作者：'+escapeHtml(x.artist)+'</small><small>许可：'+escapeHtml(x.license)+'</small></span></a>').join('')+'</div><p class="muted small">图片检索来源：Wikimedia Commons。候选图不自动代表遗产本体；点击可查看原始档案、作者及完整许可。</p>';
+  box.innerHTML='<div class="heritage-commons-grid">'+results.map((x,i)=>'<a class="heritage-commons-card" href="'+escapeHtml(x.page)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="'+escapeHtml(x.thumb)+'" alt="'+escapeHtml(site.cn)+' 图片候选 '+(i+1)+'" onerror="handleHeritageImageError(this)"><span class="heritage-commons-meta"><strong>'+escapeHtml(x.title.replace(/^File:/,''))+'</strong><small>作者：'+escapeHtml(x.artist)+'</small><small>许可：'+escapeHtml(x.license)+'</small></span></a>').join('')+'</div><p class="muted small">图片检索来源：Wikimedia Commons。候选图不自动代表遗产本体；点击可查看原始档案、作者及完整许可。</p>';
  }catch(error){console.warn('Commons image lookup failed',error);box.innerHTML='<div class="muted small">开放图库暂时无法连接。图片资料未被伪造或用占位图替代。</div>'}
 }
 async function submitHeritageRegistration(siteUuid){
@@ -678,7 +678,7 @@ async function submitHeritageRegistration(siteUuid){
 function openHeritageImageViewer(){
  if(!activeHeritageImage)return;
  const overlay=document.createElement('div');overlay.className='heritage-image-viewer';overlay.id='heritageImageViewer';
- overlay.innerHTML='<button class="heritage-image-close" onclick="closeHeritageImageViewer()" aria-label="关闭图片">×</button><div class="heritage-image-frame"><img src="'+escapeHtml(activeHeritageImage.url)+'" alt="'+escapeHtml(activeHeritageImage.title)+'"><div class="heritage-image-caption"><strong>'+escapeHtml(activeHeritageImage.title)+'</strong><span>'+escapeHtml(activeHeritageImage.credit)+' · '+escapeHtml(activeHeritageImage.license)+'</span></div></div>';
+ overlay.innerHTML='<button class="heritage-image-close" onclick="closeHeritageImageViewer()" aria-label="关闭图片">×</button><div class="heritage-image-frame"><img src="'+escapeHtml(activeHeritageImage.url)+'" alt="'+escapeHtml(activeHeritageImage.title)+'" onerror="handleHeritageImageError(this)"><div class="heritage-image-caption"><strong>'+escapeHtml(activeHeritageImage.title)+'</strong><span>'+escapeHtml(activeHeritageImage.credit)+' · '+escapeHtml(activeHeritageImage.license)+'</span></div></div>';
  overlay.addEventListener('click',e=>{if(e.target===overlay)closeHeritageImageViewer()});
  document.getElementById('modalContent').appendChild(overlay);
 }
