@@ -592,6 +592,224 @@ body{
   .pagehead h1,.module-art h2{transition:none}
 }
 
+
+
+/* NEW EARTH / Lost-civilization editorial HUD — high-visibility pass */
+.pagehead{
+  position:relative;
+  isolation:isolate;
+  padding-bottom:4px;
+}
+.pagehead>div:first-child{
+  position:relative;
+  isolation:isolate;
+  flex:1 1 auto;
+  min-width:0;
+  padding:16px 22px 18px 20px;
+  border-left:1px solid rgba(90,222,255,.42);
+  background:
+    radial-gradient(ellipse at 12% 48%,rgba(0,210,255,.19),transparent 48%),
+    radial-gradient(ellipse at 88% 70%,rgba(255,48,112,.15),transparent 44%),
+    linear-gradient(105deg,rgba(5,20,35,.58),rgba(7,17,32,.17) 72%,transparent);
+  box-shadow:inset 18px 0 34px rgba(0,190,255,.045);
+}
+.pagehead>div:first-child:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  inset:-13px -20px -13px -14px;
+  opacity:.95;
+  background:
+    radial-gradient(ellipse at 18% 48%,transparent 0 20%,rgba(70,220,255,.16) 20.2%,transparent 20.7% 29%,rgba(70,220,255,.12) 29.2%,transparent 29.7% 39%,rgba(70,220,255,.09) 39.2%,transparent 39.7% 52%,rgba(70,220,255,.06) 52.2%,transparent 52.7%),
+    radial-gradient(ellipse at 84% 65%,transparent 0 16%,rgba(255,73,133,.12) 16.2%,transparent 16.8% 28%,rgba(255,73,133,.08) 28.2%,transparent 28.8% 42%,rgba(255,73,133,.05) 42.2%,transparent 42.8%),
+    repeating-linear-gradient(90deg,rgba(109,218,255,.105) 0 1px,transparent 1px 17px),
+    repeating-linear-gradient(0deg,rgba(109,218,255,.07) 0 1px,transparent 1px 17px),
+    repeating-linear-gradient(113deg,transparent 0 8px,rgba(80,214,255,.11) 8.5px 9px,transparent 9.5px 21px);
+  mask-image:linear-gradient(90deg,black,rgba(0,0,0,.85) 72%,transparent);
+}
+.pagehead>div:first-child:after{
+  content:"LINGUISTIC DECODE  //  ACTIVE     ·     RECONSTRUCTION CREDITS  //  SYNC";
+  position:absolute;
+  left:20px;
+  bottom:-11px;
+  max-width:calc(100% - 24px);
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  padding:3px 8px 2px;
+  border:1px solid rgba(87,207,238,.22);
+  background:rgba(3,14,27,.84);
+  color:rgba(128,205,224,.56);
+  font:7px/1.2 var(--mono);
+  letter-spacing:.2em;
+  text-shadow:0 0 8px rgba(0,210,255,.22);
+}
+.pagehead .eyebrow{
+  font-size:8px;
+  line-height:1.5;
+  letter-spacing:.34em;
+  color:rgba(126,193,211,.66);
+  margin-bottom:11px;
+}
+.pagehead h1{
+  font-size:clamp(22px,2.75vw,35px);
+  line-height:1.62;
+  font-weight:480;
+  letter-spacing:.115em;
+  color:#e4f7ff;
+  -webkit-text-stroke:.28px rgba(176,246,255,.74);
+  text-shadow:
+    -2px 0 6px rgba(0,240,255,.62),
+    2px 0 6px rgba(255,50,120,.52),
+    0 0 14px rgba(120,220,255,.30),
+    0 0 1px rgba(224,252,255,.95);
+  filter:drop-shadow(0 0 5px rgba(55,194,255,.16));
+  transition:text-shadow .3s ease,filter .3s ease;
+}
+.pagehead>div:first-child:hover h1{
+  text-shadow:
+    -2.4px 0 8px rgba(0,240,255,.72),
+    2.4px 0 8px rgba(255,50,120,.62),
+    0 0 19px rgba(120,220,255,.36),
+    0 0 1px rgba(235,255,255,1);
+  filter:drop-shadow(0 0 8px rgba(55,194,255,.24));
+}
+.pagehead .sub{
+  max-width:680px;
+  margin-top:5px;
+  font-size:11px;
+  line-height:2;
+  letter-spacing:.075em;
+  color:rgba(168,195,210,.78);
+}
+.pagehead:after{
+  content:"EXILE WAYPOINT  ·  EARTH RESTORATION";
+  position:absolute;
+  right:4px;
+  bottom:-13px;
+  color:rgba(255,116,155,.42);
+  font:7px/1.2 var(--mono);
+  letter-spacing:.2em;
+  pointer-events:none;
+}
+.module-art{
+  min-height:156px;
+  padding:24px 30px 27px;
+  border-color:rgba(91,205,232,.34);
+  background:
+    radial-gradient(ellipse at 12% 55%,rgba(0,211,255,.20),transparent 45%),
+    radial-gradient(ellipse at 83% 45%,rgba(181,66,132,.17),transparent 48%),
+    linear-gradient(108deg,rgba(4,19,34,.97),rgba(8,31,49,.91) 56%,rgba(13,24,43,.96));
+  box-shadow:inset 0 0 48px rgba(26,157,197,.075),0 12px 35px rgba(0,0,0,.14);
+}
+.module-art:before{
+  z-index:0;
+  inset:0;
+  width:auto;
+  height:auto;
+  right:0;
+  top:0;
+  border:0;
+  border-radius:0;
+  transform:none;
+  box-shadow:none;
+  background:
+    radial-gradient(ellipse at 16% 52%,transparent 0 18%,rgba(85,220,255,.16) 18.2%,transparent 18.8% 27%,rgba(85,220,255,.12) 27.2%,transparent 27.8% 38%,rgba(85,220,255,.08) 38.2%,transparent 38.8% 50%,rgba(85,220,255,.05) 50.2%,transparent 50.8%),
+    radial-gradient(ellipse at 87% 50%,transparent 0 15%,rgba(255,79,139,.13) 15.2%,transparent 15.8% 28%,rgba(255,79,139,.09) 28.2%,transparent 28.8% 42%,rgba(255,79,139,.05) 42.2%,transparent 42.8%),
+    repeating-linear-gradient(90deg,rgba(106,220,255,.09) 0 1px,transparent 1px 19px),
+    repeating-linear-gradient(0deg,rgba(106,220,255,.065) 0 1px,transparent 1px 19px),
+    repeating-linear-gradient(118deg,transparent 0 9px,rgba(99,220,255,.12) 9.5px 10px,transparent 10.5px 24px);
+  opacity:.88;
+  mask-image:linear-gradient(90deg,black,rgba(0,0,0,.9) 68%,rgba(0,0,0,.3));
+}
+.module-art:after{
+  z-index:0;
+  width:240px;
+  height:110px;
+  right:5%;
+  top:22px;
+  border:1px dashed rgba(106,212,242,.32);
+  border-radius:50%;
+  transform:rotate(-18deg);
+  box-shadow:0 0 0 14px rgba(0,202,255,.035),0 0 0 30px rgba(255,72,134,.025),0 0 32px rgba(0,197,255,.15);
+  background:
+    radial-gradient(circle at 50% 50%,rgba(96,224,255,.16) 0 1px,transparent 2px),
+    repeating-radial-gradient(circle at 50% 50%,transparent 0 13px,rgba(92,208,239,.14) 13.5px 14px,transparent 14.5px 25px);
+  animation:exileSignal 8s ease-in-out infinite alternate;
+}
+.module-art .art-copy{
+  position:relative;
+  z-index:2;
+  max-width:68%;
+  padding:3px 0 2px 2px;
+}
+.module-art .art-kicker{
+  margin-bottom:11px;
+  font-size:8px;
+  letter-spacing:.31em;
+  color:rgba(116,201,221,.72);
+}
+.module-art h2{
+  font-size:clamp(17px,1.95vw,23px);
+  line-height:1.72;
+  font-weight:470;
+  letter-spacing:.105em;
+  color:#e1f5ff;
+  -webkit-text-stroke:.24px rgba(172,241,255,.68);
+  text-shadow:
+    -2px 0 6px rgba(0,235,255,.58),
+    2px 0 6px rgba(255,56,125,.48),
+    0 0 14px rgba(116,216,255,.28),
+    0 0 1px rgba(235,255,255,.9);
+  transition:text-shadow .3s ease,filter .3s ease;
+}
+.module-art:hover h2{
+  text-shadow:
+    -2.3px 0 8px rgba(0,235,255,.7),
+    2.3px 0 8px rgba(255,56,125,.6),
+    0 0 18px rgba(116,216,255,.36),
+    0 0 1px white;
+  filter:brightness(1.08);
+}
+.module-art p{
+  margin-top:3px;
+  font-size:9px;
+  line-height:2;
+  letter-spacing:.14em;
+  color:rgba(157,190,205,.68);
+}
+.module-art .art-glyph{
+  z-index:2;
+  opacity:.48;
+  color:rgba(115,220,239,.15);
+}
+.module-art .art-stars{
+  z-index:1;
+  opacity:.26;
+}
+@keyframes exileSignal{
+  0%{transform:rotate(-18deg) scale(.96);opacity:.55}
+  100%{transform:rotate(-13deg) scale(1.035);opacity:.95}
+}
+@media(max-width:600px){
+  .pagehead>div:first-child{padding:12px 13px 17px}
+  .pagehead .eyebrow{font-size:7px;letter-spacing:.24em}
+  .pagehead h1{font-size:clamp(20px,5.2vw,27px);line-height:1.72;letter-spacing:.075em}
+  .pagehead .sub{font-size:10px;line-height:1.9;letter-spacing:.045em}
+  .pagehead>div:first-child:after{left:13px;font-size:6px;letter-spacing:.12em}
+  .pagehead:after{display:none}
+  .module-art{min-height:150px;padding:20px 17px 24px}
+  .module-art .art-copy{max-width:83%}
+  .module-art .art-kicker{font-size:7px;letter-spacing:.2em}
+  .module-art h2{font-size:clamp(16px,4.5vw,20px);line-height:1.72;letter-spacing:.075em}
+  .module-art p{font-size:8px;letter-spacing:.08em}
+  .module-art:after{right:-10%;width:180px;height:90px;opacity:.7}
+}
+@media(prefers-reduced-motion:reduce){
+  .module-art:after{animation:none}
+  .pagehead h1,.module-art h2{transition:none}
+}
 </style></style>
 </head>
 <body>
