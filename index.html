@@ -322,12 +322,20 @@ function loadSupabaseSDK(){
     'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'
   ]);
 }
+let threeSDKPromise=null;
 function loadThreeSDK(){
-  if(window.THREE)return Promise.resolve(true);
-  return loadExternalScript([
+  if(window.THREE?.WebGLRenderer)return Promise.resolve(true);
+  if(threeSDKPromise)return threeSDKPromise;
+  threeSDKPromise=loadExternalScript([
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'
-  ],8000).catch(error=>{console.warn('3D enhancement unavailable; continuing without it.',error);return false});
+    'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
+    'https://unpkg.com/three@0.149.0/build/three.min.js'
+  ],10000).then(()=>!!window.THREE?.WebGLRenderer).catch(error=>{
+    console.error('Three.js failed on all configured CDNs.',error);
+    threeSDKPromise=null;
+    return false;
+  });
+  return threeSDKPromise;
 }
 </script>
 <script>
@@ -674,10 +682,11 @@ function heritageMapSvg(){
 let heritageGlobeFrame=0,heritageGlobeResize=null,heritageGlobeRenderer=null,heritageGlobeCamera=null,heritageGlobePlanet=null;
 function heritageGlobeZoom(delta){if(!heritageGlobeCamera)return;heritageGlobeCamera.position.z=Math.max(3.45,Math.min(11,heritageGlobeCamera.position.z+delta));const label=document.getElementById('heritageGlobeTextureStatus');if(label){label.textContent=heritageGlobeCamera.position.z<5.7?'局部高清影像：待填充':'全球卫星影像底图';}}
 function heritageGlobeReset(){if(!heritageGlobeCamera||!heritageGlobePlanet)return;heritageGlobeCamera.position.z=8.2;heritageGlobePlanet.rotation.set(0,0,0);}
-function initHeritageGlobe(){
+async function initHeritageGlobe(){
  const host=document.getElementById('heritageGlobe');if(!host)return;
  if(!host.querySelector('.heritage-earth-fallback')){const temp=document.createElement('div');renderWorldGlobeFallback(temp);const earth=temp.firstElementChild;if(earth){earth.classList.add('heritage-earth-fallback');host.insertBefore(earth,host.firstChild)}}
- if(!window.THREE)return;
+ const engineReady=await loadThreeSDK();
+ if(!engineReady||!host.isConnected||state.page!=='encyclopedia')return;
  if(heritageGlobeFrame)cancelAnimationFrame(heritageGlobeFrame);
  if(heritageGlobeResize)window.removeEventListener('resize',heritageGlobeResize);
  try{
@@ -1032,10 +1041,11 @@ function worldGlobeMarkup(){
  return `<div class="world-globe-fallback" aria-label="旋转中的 NEW EARTH 地球"><div class="wf-sphere"><svg class="wf-map" viewBox="0 0 2000 500" preserveAspectRatio="none" aria-hidden="true"><g><path d="M95 115l55-42 85 8 55 45-20 55-52 22-24 65-53 20-35-53-35-15-24-63zM260 265l65 15 35 65-35 90-38 35-27-70-18-68zM750 112l75-32 78 17 36 48-43 35-68-6-45 38-43-42zM820 220l65-28 92 31 45 75-42 105-62 57-48-72-31-93zM990 118l105-43 155 29 83 54-44 55-120-8-90-36zM1270 268l95-29 78 45-23 65-92 23-52-47zM1510 340l70-22 66 37-45 46-74-12z"/></g><g transform="translate(1000 0)"><path d="M95 115l55-42 85 8 55 45-20 55-52 22-24 65-53 20-35-53-35-15-24-63zM260 265l65 15 35 65-35 90-38 35-27-70-18-68zM750 112l75-32 78 17 36 48-43 35-68-6-45 38-43-42zM820 220l65-28 92 31 45 75-42 105-62 57-48-72-31-93zM990 118l105-43 155 29 83 54-44 55-120-8-90-36zM1270 268l95-29 78 45-23 65-92 23-52-47zM1510 340l70-22 66 37-45 46-74-12z"/></g></svg><div class="wf-grid"></div><div class="wf-atmosphere"></div></div><div class="wf-orbit"></div><div class="wf-orbit-two"></div></div>`;
 }
 function renderWorldGlobeFallback(host){host.innerHTML=worldGlobeMarkup();}
-function initWorldScene(){
+async function initWorldScene(){
  const host=document.getElementById('worldScene');if(!host)return;
  renderWorldGlobeFallback(host);
- if(!window.THREE)return;
+ const engineReady=await loadThreeSDK();
+ if(!engineReady||!host.isConnected||state.page!=='world')return;
  if(worldSceneFrame)cancelAnimationFrame(worldSceneFrame);if(worldSceneResize)window.removeEventListener('resize',worldSceneResize);
  try{
  const T=window.THREE,w=host.clientWidth||1000,h=host.clientHeight||520,scene=new T.Scene();
