@@ -105,7 +105,13 @@ alter table public.community_posts enable row level security;
 drop policy if exists "Published community posts are readable" on public.community_posts;
 create policy "Published community posts are readable" on public.community_posts
   for select to authenticated using (
-    status='published' or author_user_id=(select auth.uid())
+    author_user_id=(select auth.uid()) or (
+      status='published' and (author_user_id is null or not exists(
+        select 1 from public.community_user_blocks b
+        where (b.user_id=(select auth.uid()) and b.blocked_user_id=author_user_id)
+           or (b.blocked_user_id=(select auth.uid()) and b.user_id=author_user_id)
+      ))
+    )
   );
 drop policy if exists "Players can create their own community posts" on public.community_posts;
 create policy "Players can create their own community posts" on public.community_posts
@@ -205,7 +211,13 @@ alter table public.community_comments enable row level security;
 drop policy if exists "Published comments are readable" on public.community_comments;
 create policy "Published comments are readable" on public.community_comments
   for select to authenticated using (
-    status='published' or user_id=(select auth.uid())
+    user_id=(select auth.uid()) or (
+      status='published' and not exists(
+        select 1 from public.community_user_blocks b
+        where (b.user_id=(select auth.uid()) and b.blocked_user_id=user_id)
+           or (b.blocked_user_id=(select auth.uid()) and b.user_id=user_id)
+      )
+    )
   );
 drop policy if exists "Players can comment as themselves" on public.community_comments;
 create policy "Players can comment as themselves" on public.community_comments
@@ -453,7 +465,8 @@ alter table public.community_dm_threads enable row level security;
 drop policy if exists "DM thread members can read" on public.community_dm_threads;
 create policy "DM thread members can read" on public.community_dm_threads
   for select to authenticated using (
-    user_low=(select auth.uid()) or user_high=(select auth.uid())
+    (user_low=(select auth.uid()) or user_high=(select auth.uid()))
+    and exists(select 1 from public.community_friendships f where f.user_low=community_dm_threads.user_low and f.user_high=community_dm_threads.user_high)
   );
 drop policy if exists "Friends can create DM threads" on public.community_dm_threads;
 create policy "Friends can create DM threads" on public.community_dm_threads
@@ -493,6 +506,7 @@ create policy "DM members can read messages" on public.community_dm_messages
   for select to authenticated using (
     exists(select 1 from public.community_dm_threads t where t.id=thread_id
       and (t.user_low=(select auth.uid()) or t.user_high=(select auth.uid()))
+      and exists(select 1 from public.community_friendships f where f.user_low=t.user_low and f.user_high=t.user_high)
       and not exists(
         select 1 from public.community_user_blocks b
         where (b.user_id=(select auth.uid()) and b.blocked_user_id=
@@ -507,6 +521,7 @@ create policy "DM members can send messages" on public.community_dm_messages
     sender_user_id=(select auth.uid()) and exists(
       select 1 from public.community_dm_threads t
       where t.id=thread_id and (t.user_low=(select auth.uid()) or t.user_high=(select auth.uid()))
+      and exists(select 1 from public.community_friendships f where f.user_low=t.user_low and f.user_high=t.user_high)
       and not exists(select 1 from public.community_user_blocks b
         where (b.user_id=(select auth.uid()) and b.blocked_user_id=
           case when t.user_low=(select auth.uid()) then t.user_high else t.user_low end)
@@ -831,7 +846,8 @@ begin
     and (challenger_user_id=v_user or opponent_user_id=v_user);
   if not found then raise exception 'Match not found'; end if;
   return jsonb_build_object('match_id',p_match_id,'max_vocab_level',v_match.max_vocab_level,
-    'time_limit_seconds',v_match.time_limit_seconds,
+    'time_limit_seconds',v_match.time_limit_seconds,'started_at',v_match.started_at,
+    'answered_count',(select count(*) from private.pk_match_answers a where a.match_id=p_match_id and a.user_id=v_user),
     'questions',(select jsonb_agg(jsonb_build_object('question_no',q.question_no,'question_type',q.question_type,
       'vocab_level',q.vocab_level,'prompt',q.prompt,'options',q.options) order by q.question_no)
       from private.pk_match_questions q where q.match_id=p_match_id));
