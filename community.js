@@ -372,7 +372,7 @@ async function communityCreateFriendChallenge(userId){
   if(error){toast('好友挑战创建失败：'+error.message);return;}
   toast('好友挑战邀请已发送。');await communityPollFriendPk();
   if(state.page==='community'&&neCommunity.tab==='messages'){communityRefreshInviteCards();return;}
-  if(state.page==='community'&&neCommunity.tab==='friends')await communityOpenDm(userId);
+  if((state.page==='community'&&neCommunity.tab==='friends')||state.page==='playerPublic')await communityOpenDm(userId);
 }
 async function communityAcceptPk(matchId){
   const {data,error}=await neSupabase.rpc('accept_community_pk_challenge',{p_match_id:matchId});
@@ -514,7 +514,8 @@ async function communityEnhanceRankings(){
 /* Player public pages and participant-only PK invitations. */
 function communityProfileAvatar(p){
  const nick=String(p.nickname||'NE'), id=String(p.explorer_id||'');
- const url=safeHttpsUrl(avatarImageUrl(String(p.avatar_path||'')));
+ const raw=avatarImageUrl(String(p.avatar_path||''));
+ const url=raw?safeHttpsUrl(raw):'';
  const body=url?'<img src="'+escapeHtml(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':escapeHtml(nick.slice(0,2));
  return '<button type="button" class="ne-profile-avatar" data-explorer="'+escapeHtml(id)+'" aria-label="查看 '+escapeHtml(nick)+' 的主页" title="查看玩家主页" onclick="event.stopPropagation();communityOpenPlayerProfile(this.dataset.explorer)" onkeydown="event.stopPropagation()">'+body+'</button>';
 }
