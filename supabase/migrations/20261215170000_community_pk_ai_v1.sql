@@ -138,6 +138,7 @@ create policy "Players can create their own community posts" on public.community
         and p.explorer_id=author_explorer_id
         and p.nickname is not null
     )
+    and post_type in ('post','building','pk_invite')
     and (building_id is null or exists(
       select 1 from public.player_buildings b
       where b.id=building_id and b.owner_id=(select auth.uid()) and b.review_status='approved'
@@ -178,9 +179,10 @@ create policy "Players can like as themselves" on public.community_post_likes
       select 1 from public.explorer_profiles p
       where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
     )
-    and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published')
-    and (parent_comment_id is null or exists(select 1 from public.community_comments pc
-      where pc.id=parent_comment_id and pc.post_id=post_id and pc.status='published'))
+    and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published'
+      and (p.author_user_id is null or not exists(select 1 from public.community_user_blocks b
+        where (b.user_id=(select auth.uid()) and b.blocked_user_id=p.author_user_id)
+           or (b.blocked_user_id=(select auth.uid()) and b.user_id=p.author_user_id))))
   );
 drop policy if exists "Players can unlike as themselves" on public.community_post_likes;
 create policy "Players can unlike as themselves" on public.community_post_likes
@@ -250,7 +252,12 @@ create policy "Players can comment as themselves" on public.community_comments
       select 1 from public.explorer_profiles p
       where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
     )
-    and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published')
+    and exists(select 1 from public.community_posts p where p.id=post_id and p.status='published'
+      and (p.author_user_id is null or not exists(select 1 from public.community_user_blocks b
+        where (b.user_id=(select auth.uid()) and b.blocked_user_id=p.author_user_id)
+           or (b.blocked_user_id=(select auth.uid()) and b.user_id=p.author_user_id))))
+    and (parent_comment_id is null or exists(select 1 from public.community_comments pc
+      where pc.id=parent_comment_id and pc.post_id=post_id and pc.status='published'))
   );
 drop policy if exists "Players can remove their own comments" on public.community_comments;
 create policy "Players can remove their own comments" on public.community_comments
@@ -291,7 +298,10 @@ create policy "Players can like approved buildings once" on public.community_bui
     user_id=(select auth.uid()) and exists(
       select 1 from public.player_buildings b where b.id=building_id
         and b.review_status='approved' and b.is_active=true
-    )
+    ) and not exists(select 1 from public.community_user_blocks bl
+      join public.player_buildings b on b.id=building_id
+      where (bl.user_id=(select auth.uid()) and bl.blocked_user_id=b.owner_id)
+         or (bl.blocked_user_id=(select auth.uid()) and bl.user_id=b.owner_id))
   );
 drop policy if exists "Players can unlike buildings" on public.community_building_likes;
 create policy "Players can unlike buildings" on public.community_building_likes
@@ -352,7 +362,10 @@ create policy "Players can comment on approved buildings" on public.community_bu
   for insert to authenticated with check (
     user_id=(select auth.uid()) and exists(
       select 1 from public.explorer_profiles p where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
-    ) and exists(select 1 from public.player_buildings b where b.id=building_id and b.review_status='approved' and b.is_active=true)
+    ) and exists(select 1 from public.player_buildings b where b.id=building_id and b.review_status='approved' and b.is_active=true
+      and not exists(select 1 from public.community_user_blocks bl
+        where (bl.user_id=(select auth.uid()) and bl.blocked_user_id=b.owner_id)
+           or (bl.blocked_user_id=(select auth.uid()) and bl.user_id=b.owner_id)))
   );
 drop policy if exists "Players can remove their own building comments" on public.community_building_comments;
 create policy "Players can remove their own building comments" on public.community_building_comments
@@ -505,6 +518,11 @@ create policy "DM thread members can read" on public.community_dm_threads
   for select to authenticated using (
     (user_low=(select auth.uid()) or user_high=(select auth.uid()))
     and exists(select 1 from public.community_friendships f where f.user_low=community_dm_threads.user_low and f.user_high=community_dm_threads.user_high)
+    and not exists(select 1 from public.community_user_blocks b
+      where (b.user_id=(select auth.uid()) and b.blocked_user_id=
+        case when user_low=(select auth.uid()) then user_high else user_low end)
+         or (b.blocked_user_id=(select auth.uid()) and b.user_id=
+        case when user_low=(select auth.uid()) then user_high else user_low end))
   );
 drop policy if exists "Friends can create DM threads" on public.community_dm_threads;
 create policy "Friends can create DM threads" on public.community_dm_threads
