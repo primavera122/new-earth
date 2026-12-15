@@ -221,7 +221,7 @@ async function communityReportPost(postId,userId){
 }
 async function communityBlockUser(userId){
   if(!confirm('屏蔽该用户？屏蔽后你们将无法通过社区私信交流。'))return;
-  const {error}=await neSupabase.from('community_user_blocks').upsert({user_id:currentAuthUser.id,blocked_user_id:userId});
+  const {error}=await neSupabase.from('community_user_blocks').insert({user_id:currentAuthUser.id,blocked_user_id:userId});
   toast(error?'屏蔽失败：'+error.message:'已屏蔽该用户。');
 }
 async function communityLoadFriends(){
