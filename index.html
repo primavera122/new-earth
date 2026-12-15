@@ -405,6 +405,193 @@ body{
 }
 @media(prefers-reduced-motion:reduce){.hero-orbit-hud,.hero-particles,.hero-sync i{animation:none!important}.hero-command .hero-actions .btn,.hero-command .hero-actions .btn:before{transition:none!important}}
 
+
+/* 2026-12-15 typography + holographic text-field refinement: visual-only */
+.pagehead{
+  position:relative;
+  isolation:isolate;
+  margin-bottom:24px;
+}
+.pagehead>div:first-child{
+  position:relative;
+  z-index:0;
+  min-width:0;
+  padding:10px 20px 12px 16px;
+  border-left:1px solid rgba(103,220,231,.24);
+  background:linear-gradient(90deg,rgba(8,25,40,.30),rgba(8,25,40,0) 88%);
+}
+.pagehead>div:first-child:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  inset:-10px -26px -12px -16px;
+  background:
+    repeating-radial-gradient(ellipse at 82% 48%,transparent 0 19px,rgba(92,202,225,.075) 20px 21px,transparent 22px 36px),
+    repeating-linear-gradient(90deg,rgba(111,196,220,.035) 0 1px,transparent 1px 42px),
+    radial-gradient(ellipse at 12% 45%,rgba(30,163,206,.12),transparent 62%),
+    radial-gradient(ellipse at 78% 65%,rgba(174,69,112,.055),transparent 55%);
+  opacity:.9;
+  mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.85) 62%,transparent 100%);
+}
+.pagehead>div:first-child:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  right:-12px;
+  top:4px;
+  width:42%;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(104,222,238,.22),rgba(225,100,139,.12),transparent);
+  box-shadow:0 0 12px rgba(75,196,226,.10);
+}
+.eyebrow{
+  font:9px/1.7 var(--mono);
+  letter-spacing:.28em;
+  color:rgba(130,204,218,.70);
+  text-shadow:0 0 10px rgba(72,182,212,.10);
+}
+.pagehead h1{
+  margin:7px 0 7px;
+  font-family:"SF Pro Display","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;
+  font-size:clamp(25px,3.05vw,39px);
+  font-weight:560;
+  line-height:1.42;
+  letter-spacing:.045em;
+  color:#e2f0f5;
+  text-shadow:-1.2px 0 rgba(62,173,255,.22),1.2px 0 rgba(255,91,128,.16),0 0 17px rgba(93,213,231,.13);
+  transition:text-shadow .28s ease,filter .28s ease;
+}
+.pagehead:hover h1{
+  text-shadow:-1.5px 0 rgba(62,173,255,.27),1.5px 0 rgba(255,91,128,.20),0 0 22px rgba(93,213,231,.19);
+  filter:brightness(1.045);
+}
+.pagehead .sub{
+  max-width:720px;
+  font-family:"PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;
+  font-size:12px;
+  line-height:1.9;
+  letter-spacing:.035em;
+  color:rgba(174,197,207,.84);
+}
+.module-art{
+  min-height:158px;
+  padding:25px 30px;
+  border-color:rgba(107,211,225,.20);
+  background:
+    radial-gradient(ellipse at 82% 48%,rgba(34,139,183,.18),transparent 39%),
+    radial-gradient(ellipse at 67% 115%,rgba(150,63,110,.10),transparent 45%),
+    linear-gradient(112deg,rgba(5,20,34,.98),rgba(9,34,51,.94) 58%,rgba(11,29,48,.96));
+  box-shadow:inset 0 1px 0 rgba(215,250,255,.035),0 13px 34px rgba(0,0,0,.13);
+}
+.module-art:before{
+  z-index:0;
+  inset:0;
+  width:auto;
+  height:auto;
+  right:0;
+  top:0;
+  border:0;
+  border-radius:0;
+  transform:none;
+  background:
+    repeating-radial-gradient(ellipse at 78% 52%,transparent 0 22px,rgba(103,207,225,.085) 23px 24px,transparent 25px 42px),
+    radial-gradient(ellipse at 77% 52%,rgba(28,159,202,.15),transparent 43%),
+    radial-gradient(ellipse at 92% 20%,rgba(187,67,116,.075),transparent 35%);
+  box-shadow:none;
+  opacity:.92;
+  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 34%,#000 72%);
+}
+.module-art:after{
+  z-index:0;
+  inset:0;
+  width:auto;
+  height:auto;
+  right:0;
+  top:0;
+  border:0;
+  border-radius:0;
+  transform:none;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 27px,rgba(119,193,216,.035) 28px 29px),
+    repeating-linear-gradient(90deg,transparent 0 43px,rgba(119,193,216,.03) 44px 45px),
+    linear-gradient(108deg,transparent 48%,rgba(87,194,221,.045) 67%,transparent 84%);
+  box-shadow:none;
+  opacity:.78;
+  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 42%,#000 100%);
+}
+.module-art .art-copy{
+  position:relative;
+  z-index:2;
+  max-width:68%;
+}
+.module-art .art-kicker{
+  margin-bottom:8px;
+  font:8px/1.8 var(--mono);
+  letter-spacing:.27em;
+  color:rgba(127,205,220,.68);
+}
+.module-art h2{
+  margin:0 0 8px;
+  font-family:"SF Pro Display","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;
+  font-size:clamp(19px,2.15vw,25px);
+  font-weight:540;
+  line-height:1.58;
+  letter-spacing:.075em;
+  color:#e1f1f5;
+  text-shadow:-1.1px 0 rgba(62,173,255,.20),1.1px 0 rgba(255,91,128,.14),0 0 15px rgba(93,213,231,.12);
+  transition:text-shadow .28s ease,filter .28s ease;
+}
+.module-art:hover h2{
+  text-shadow:-1.35px 0 rgba(62,173,255,.25),1.35px 0 rgba(255,91,128,.18),0 0 20px rgba(93,213,231,.17);
+  filter:brightness(1.04);
+}
+.module-art p{
+  max-width:480px;
+  font-family:"PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;
+  font-size:10px;
+  line-height:1.9;
+  letter-spacing:.10em;
+  color:rgba(172,197,208,.76);
+}
+.module-art .art-glyph{
+  z-index:1;
+  right:14%;
+  bottom:-14px;
+  font-size:86px;
+  color:rgba(155,222,229,.13);
+  text-shadow:0 0 22px rgba(93,204,220,.16);
+  filter:drop-shadow(0 0 12px rgba(73,196,210,.12));
+}
+.module-art .art-stars{
+  z-index:1;
+  opacity:.17;
+  background-size:97px 83px,151px 127px;
+}
+.module-art.art-world{
+  background:
+    radial-gradient(ellipse at 82% 48%,rgba(31,142,190,.19),transparent 42%),
+    radial-gradient(ellipse at 70% 110%,rgba(161,62,116,.10),transparent 46%),
+    linear-gradient(112deg,#061827 0%,#0a293d 56%,#0a1d32 100%);
+}
+@media(max-width:600px){
+  .pagehead{gap:12px;align-items:flex-start;flex-direction:column}
+  .pagehead>div:first-child{width:100%;padding:9px 12px 11px}
+  .pagehead>div:first-child:before{inset:-8px -10px -10px -12px}
+  .pagehead h1{font-size:clamp(23px,6.1vw,31px);letter-spacing:.035em;line-height:1.48}
+  .pagehead .sub{font-size:11px;line-height:1.85}
+  .module-art{min-height:142px;padding:20px 17px}
+  .module-art .art-copy{max-width:82%}
+  .module-art h2{font-size:clamp(18px,4.8vw,22px);line-height:1.62;letter-spacing:.045em}
+  .module-art .art-kicker{font-size:7px;letter-spacing:.19em}
+  .module-art p{font-size:9px;letter-spacing:.06em}
+  .module-art .art-glyph{right:3%;font-size:66px;opacity:.65}
+}
+@media(prefers-reduced-motion:reduce){
+  .pagehead h1,.module-art h2{transition:none}
+}
+
 </style></style>
 </head>
 <body>
