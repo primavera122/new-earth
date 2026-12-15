@@ -37,6 +37,8 @@ jobs:
           Path("/tmp/new-earth-inline.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/new-earth-inline.js
+      - name: Validate community module JavaScript
+        run: node --check community.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Write deployment identity
