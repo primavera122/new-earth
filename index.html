@@ -68,8 +68,8 @@
 .builder-preview{background:radial-gradient(ellipse at 50% 70%,rgba(131,116,221,.25),transparent 48%),linear-gradient(145deg,#242b4a,#0b1d30)}
 .builder-preview:before{content:'';position:absolute;inset:auto 0 0;height:40%;background:repeating-linear-gradient(90deg,transparent 0 31px,rgba(135,197,222,.1) 32px 33px),linear-gradient(0deg,rgba(83,119,151,.2),transparent);transform:perspective(160px) rotateX(48deg);transform-origin:bottom}
 .builder-preview:after{content:'';position:absolute;bottom:20px;left:12%;width:76%;height:1px;background:linear-gradient(90deg,transparent,rgba(151,225,230,.7),transparent);box-shadow:0 0 18px rgba(115,227,223,.55)}
-.builder-preview .tower{height:190px;width:78px;background:linear-gradient(90deg,#506b8b,#d5e4dc 48%,#465b7b);clip-path:polygon(42% 0,58% 0,64% 12%,78% 18%,78% 100%,22% 100%,22% 18%,36% 12%);filter:drop-shadow(0 0 22px rgba(142,173,238,.36))}
-.builder-preview .tower:before{inset:23px 18px;background:repeating-linear-gradient(0deg,rgba(12,31,52,.1) 0 13px,rgba(7,24,40,.8) 14px 17px)}
+.builder-preview .tower{height:var(--tower-height,190px);width:var(--tower-width,78px);background:var(--tower-surface,linear-gradient(90deg,#506b8b,#d5e4dc 48%,#465b7b));clip-path:var(--tower-shape,polygon(42% 0,58% 0,64% 12%,78% 18%,78% 100%,22% 100%,22% 18%,36% 12%));filter:drop-shadow(0 0 22px rgba(142,173,238,.36));transition:height .25s,width .25s,background .25s,transform .25s,clip-path .25s}
+.builder-preview .tower:before{inset:23px 18px;background:repeating-linear-gradient(0deg,rgba(12,31,52,.1) 0 var(--floor-gap,13px),rgba(7,24,40,.8) calc(var(--floor-gap,13px) + 1px) calc(var(--floor-gap,13px) + 4px))}
 .builder-preview .tower:after{content:'';position:absolute;left:-47px;bottom:0;width:38px;height:112px;background:linear-gradient(90deg,#344d6b,#a9c9d0 50%,#293f5b);clip-path:polygon(35% 0,65% 0,75% 100%,25% 100%);box-shadow:95px 16px 0 -3px rgba(101,153,177,.85)}
 .avatar{box-shadow:0 0 0 1px rgba(115,227,223,.38),0 0 26px rgba(115,227,223,.2);background:radial-gradient(circle at 50% 30%,#4b8790,#173a50 72%)}
 @media(max-width:600px){.ranking-podium{height:125px}.base-preview:before{left:5%;right:5%}.builder-preview .tower{transform:scale(.88)}}
@@ -340,7 +340,43 @@ function basePage(){return `${head('SURVIVAL BASE / 005','你的基地，是重�
   }catch(error){toast('修复未完成：'+(error.message||'请稍后重试。'))}
 }
 let builder={style:'未来主义',material:'玻璃 + 白色石材',scale:'大型',floors:'12',color:'冰川白',description:''};function workshopPage(){return `${head('ARCHITECTURE WORKSHOP / 006','设计一座属于你的建筑。','参数化设计 + 自由文字描述。V1.0 优先采用免费素材组合，不承诺免费 AI 图片生成服务。')}${sectionArt('workshop')}<div class="grid two"><div class="panel"><div class="eyebrow">01 / 建筑设计参数 · DESIGN PARAMETERS</div><h3 style="font-size:18px;margin:8px 0 18px">建筑设计参数</h3><div class="formgroup"><label class="fieldlabel">建筑风格</label><div class="choice">${['未来主义','现代主义','古典主义','东方建筑','生态建筑','极简主义'].map(x=>`<button class="${builder.style===x?'selected':''}" onclick="setBuilder('style','${x}',this)">${x}</button>`).join('')}</div></div><div class="formgroup"><label class="fieldlabel">主要材料</label><select class="field" onchange="builder.material=this.value;updatePreview()"><option>玻璃 + 白色石材</option><option>钢材 + 玻璃</option><option>木材 + 石材</option><option>混凝土 + 金属</option><option>再生材料 + 植被</option></select></div><div class="formrow"><div class="formgroup"><label class="fieldlabel">建筑规模</label><select class="field" onchange="builder.scale=this.value;updatePreview()"><option>大型</option><option>中型</option><option>小型</option><option>巨型地标</option></select></div><div class="formgroup"><label class="fieldlabel">楼层数量</label><input class="field" type="number" min="1" max="100" value="12" oninput="builder.floors=this.value;updatePreview()"></div></div><div class="formgroup"><label class="fieldlabel">主色调</label><div class="choice">${['冰川白','深海蓝','古文明金','生态绿','星云紫','赤陶色'].map(x=>`<button class="${builder.color===x?'selected':''}" onclick="setBuilder('color','${x}',this)">${x}</button>`).join('')}</div></div><div class="formgroup"><label class="fieldlabel">自由描述 / DESIGN BRIEF</label><textarea class="field" rows="4" placeholder="描述建筑的灵感、空间、环境与细节……" oninput="builder.description=this.value"></textarea></div><div class="formgroup"><label class="fieldlabel">建筑名称</label><input class="field" id="buildingName" placeholder="例如：THE LAST SANCTUARY"></div><button class="btn" id="saveBuildingButton" onclick="createBuilding()">保存设计方案 →</button></div><div><div class="preview builder-preview" id="builderPreview"><div class="orb"></div><div class="tower"></div><div class="preview-label">实时建筑概念预览 · LIVE DESIGN PREVIEW</div></div><div class="panel" style="margin-top:15px"><div class="eyebrow">02 / VISUAL OUTPUT</div><h3>建筑概念效果图</h3><p class="muted small" style="line-height:1.8">当前原型提供参数预览和设计档案保存。免费 AI 生成服务并无稳定、无限的零成本保证，因此暂不接入付费 API。未来可在确认免费额度与授权后增加 AI 图片生成。</p><div class="grid two"><div class="tag">NO PAID API</div><div class="tag">PLAYER DESIGN DATA</div></div></div></div></div><div class="panel" style="margin-top:16px"><div class="tablehead"><h3>我的自建房作品库 · MY ARCHITECTURE</h3><span class="tag cyan">${state.created.length} DESIGNS</span></div>${state.created.length?state.created.map(x=>`<div class="leader"><div class="rank">✳</div><div><strong>${escapeHtml(x.name)}</strong><small>${escapeHtml(x.style)} · ${escapeHtml(x.scale)} · 建造者 ${escapeHtml(x.explorer_id)}</small></div><span class="score">TIER I</span></div>`).join(''):'<div class="muted small">你的建筑设计会显示在这里。当前还没有保存的作品。</div>'}</div>`}
-function setBuilder(key,val,btn){builder[key]=val;btn.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');updatePreview()}function updatePreview(){let p=document.getElementById('builderPreview');if(p){let colors={'冰川白':'#b9d7d5','深海蓝':'#4b819b','古文明金':'#c9a96c','生态绿':'#79aa87','星云紫':'#9584bb','赤陶色':'#b9785f'};p.querySelector('.tower').style.background=`linear-gradient(90deg,#294653,${colors[builder.color]||'#b9d7d5'},#345565)`}}
+function setBuilder(key,val,btn){builder[key]=val;btn.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');updatePreview()}
+function updatePreview(){
+ const p=document.getElementById('builderPreview');
+ if(!p)return;
+ const tower=p.querySelector('.tower');
+ if(!tower)return;
+ const colors={'冰川白':'#b9d7d5','深海蓝':'#4b819b','古文明金':'#c9a96c','生态绿':'#79aa87','星云紫':'#9584bb','赤陶色':'#b9785f'};
+ const materials={
+  '玻璃 + 白色石材':['#294653',colors[builder.color]||'#b9d7d5','#345565'],
+  '钢材 + 玻璃':['#27394a','#b7c6d0','#4e6a7b'],
+  '木材 + 石材':['#513c30','#c5a37e','#3a2c27'],
+  '混凝土 + 金属':['#38444f','#aab1b8','#29343d'],
+  '再生材料 + 植被':['#21483f','#88b88b','#2c6150']
+ };
+ const shapes={
+  '未来主义':'polygon(42% 0,58% 0,64% 12%,78% 18%,78% 100%,22% 100%,22% 18%,36% 12%)',
+  '现代主义':'polygon(18% 0,82% 0,82% 100%,18% 100%)',
+  '古典主义':'polygon(12% 0,88% 0,88% 100%,12% 100%)',
+  '东方建筑':'polygon(50% 0,100% 14%,88% 22%,88% 100%,12% 100%,12% 22%,0 14%)',
+  '生态建筑':'polygon(50% 0,80% 14%,100% 100%,0 100%,20% 14%)',
+  '极简主义':'polygon(22% 0,78% 0,78% 100%,22% 100%)'
+ };
+ const scale={'巨型地标':1.16,'大型':1,'中型':.86,'小型':.72}[builder.scale]||1;
+ const floors=Math.max(1,Math.min(100,Number(builder.floors)||12));
+ const height=Math.min(210,Math.max(105,Math.round(100+floors*2.4)));
+ const width=Math.round(56+22*scale);
+ const surface=materials[builder.material]||materials['玻璃 + 白色石材'];
+ tower.style.height=height+'px';
+ tower.style.width=width+'px';
+ tower.style.transform='scale('+scale+')';
+ tower.style.background='linear-gradient(90deg,'+surface[0]+','+surface[1]+' 48%,'+surface[2]+')';
+ tower.style.clipPath=shapes[builder.style]||shapes['未来主义'];
+ tower.style.setProperty('--floor-gap',Math.max(5,Math.min(18,180/floors))+'px');
+ const label=p.querySelector('.preview-label');
+ if(label)label.textContent=builder.style+' · '+builder.scale+' · '+floors+'层 · '+builder.material;
+}
+
 async function createBuilding(){
   if(!authReady||!neSupabase){toast('服务器连接尚未准备好。');return}
   if(state.buildingSaving)return;
@@ -582,7 +618,7 @@ function initWorldScene(){
  const clock=new T.Clock();const animate=()=>{if(!host.isConnected){cancelAnimationFrame(worldSceneFrame);return}const t=clock.getElapsedTime();planet.rotation.y=t*.035;ring.rotation.z=-.3+Math.sin(t*.18)*.045;ring2.rotation.z=-.28+Math.sin(t*.14)*.035;orbit.rotation.y=t*.11;stars.rotation.y=t*.002;moon.position.x=-4.6+Math.sin(t*.08)*.16;renderer.render(scene,camera);worldSceneFrame=requestAnimationFrame(animate)};animate();
  }catch(err){host.innerHTML='';host.style.display='grid';host.style.placeItems='center';host.style.padding='16px';host.style.color='#ffcf9a';host.style.font='12px monospace';host.style.textAlign='center';host.textContent='3D INITIALIZATION FAILED · '+String(err&&err.message?err.message:err).slice(0,160)}
 }
-function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='world')requestAnimationFrame(initWorldScene)}
+function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='workshop')updatePreview();if(page==='world')requestAnimationFrame(initWorldScene)}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 initializeAuth();
 </script>
