@@ -587,6 +587,16 @@ async function initializeAuth() {
     neSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
+    // One-time local session reset for troubleshooting. This signs out only on this browser;
+    // it does not delete the old anonymous user or any saved game data in the database.
+    const resetSessionRequested = new URLSearchParams(window.location.search).get('reset-session') === '1';
+    if (resetSessionRequested) {
+      const { error: resetError } = await neSupabase.auth.signOut({ scope: 'local' });
+      if (resetError) throw resetError;
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('reset-session');
+      window.history.replaceState({}, '', cleanUrl.toString());
+    }
     const { data: sessionData, error: sessionError } = await neSupabase.auth.getSession();
     if (sessionError) throw sessionError;
     if (sessionData.session?.user) {
