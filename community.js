@@ -345,7 +345,10 @@ async function communityLoadArena(){
   const dirIds=[...new Set(neCommunity.arenaMatches.flatMap(m=>[m.challenger_user_id,m.opponent_user_id]).filter(Boolean))];
   const dir=dirIds.length?await neSupabase.from('community_member_directory').select('auth_user_id,nickname,explorer_id').in('auth_user_id',dirIds):{data:[]};
   const people=Object.fromEntries((dir.data||[]).map(x=>[x.auth_user_id,x]));
-  communitySetBody('<div class="ne-community-layout"><div class="ne-community-stack"><section class="ne-community-panel"><div class="ne-community-kicker">OFFICIAL AI CHALLENGE</div><h3 style="font-size:17px">NEW EARTH AI</h3><p class="ne-community-muted">官方 AI 竞技玩家 · 系统设定等级 10,000。AI 由服务器端固定答题逻辑驱动，不调用付费模型，也不会伪装成真人。</p><div class="ne-community-row"><span class="ne-community-pill">20 QUESTIONS</span><span class="ne-community-pill">150 SECONDS</span><span class="ne-community-pill">12词义 + 8阅读</span><button class="btn gold" onclick="communityStartAiPk()">立即挑战 AI →</button></div><p class="ne-community-muted" style="margin-top:9px">题库说明：当前正式导入119个词条，PK题库由其生成119道词义题与118道阅读题；当前游戏难度层级最高为10,000，但这不等于已经拥有10,000个不同单词。</p></section>'+
+  const aiRes=await neSupabase.from('ai_players').select('code,display_name,vocabulary_level').eq('is_official',true).eq('is_active',true).order('vocabulary_level');
+  const tiers=(aiRes.data||[]).filter(a=>['PATHFINDER','SENTINEL','ARCHITECT','NEW_EARTH_AI'].includes(a.code));
+  const tierCards=tiers.map((a,i)=>'<button type="button" class="ne-ai-tier tier-'+i+'" onclick="communityStartAiPk(\''+a.code+'\')"><span class="ne-ai-orb" aria-hidden="true">0'+(i+1)+'</span><span class="ne-ai-code">LEVEL 0'+(i+1)+' / AI SIMULATOR</span><b>'+escapeHtml(a.display_name)+'</b><strong>'+Number(a.vocabulary_level).toLocaleString()+'</strong><small>模拟词汇等级 · '+['入门','进阶','高阶','顶级'][i]+'</small><span class="ne-ai-action">挑战 →</span></button>').join('');
+  communitySetBody('<div class="ne-community-layout"><div class="ne-community-stack"><section class="ne-community-panel ne-ai-command"><div class="ne-community-kicker">OFFICIAL AI CHALLENGE / 竞技控制中心</div><h3>选择你的 AI 对手</h3><p class="ne-community-muted">四个独立的服务器端竞技模拟器，拥有不同的模拟正确率与反应速度。</p><div class="ne-ai-grid">'+(tierCards||'<div class="ne-community-empty">AI 列表暂时无法读取，请重新进入竞技场。</div>')+'</div><p class="ne-community-muted">20题 · 150秒 · 12词义 + 8阅读。题库现有119个词条，题目难度档为2,000 / 5,000 / 10,000；8,000档AI暂以现有题库出题。等级不等于实际词库规模。</p></section>'+
     '<section class="ne-community-panel"><h3>公开挑战</h3><div class="ne-community-muted">发起公开挑战，其他探索者可以加入。每天最多完成5局，好友与公开赛共用额度。</div><button class="btn" style="margin-top:10px" onclick="communityCreatePublicChallenge()">发起公开双人PK</button>'+
     (open.length?open.map(m=>'<div class="ne-community-person"><div class="ne-community-avatar">PK</div><div class="ne-community-person-main"><b>'+escapeHtml(people[m.challenger_user_id]?.nickname||'探索者')+' 发起挑战</b><small>'+escapeHtml(m.id.slice(0,8))+' · 等级上限将在双方加入后确定</small></div><button onclick="communityAcceptPk(\''+m.id+'\')">加入</button></div>').join(''):'<div class="ne-community-empty" style="margin-top:10px">目前没有等待加入的公开挑战。</div>')+
     '</section><section class="ne-community-panel"><h3>好友挑战与进行中的比赛</h3>'+
@@ -373,31 +376,31 @@ async function communityCancelChallenge(matchId){
   const {error}=await neSupabase.rpc('cancel_community_pk_challenge',{p_match_id:matchId});
   if(error){toast(error.message);return;}toast('挑战已取消。');communityLoadArena();
 }
-async function communityStartAiPk(){
-  const {data,error}=await neSupabase.rpc('create_ai_pk_match');
+async function communityStartAiPk(code='NEW_EARTH_AI'){
+  const {data,error}=await neSupabase.rpc('create_ai_pk_match',{p_ai_code:code});
   if(error){toast('暂时无法开始 AI PK：'+error.message);return;}
   communityStartPkQuestions(data.match_id,'ai',data.max_vocab_level);
 }
 async function communityResumePk(matchId,type){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:matchId});
   if(error){toast(error.message);return;}
-  communitySetPkState(matchId,type,data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at);
+  communitySetPkState(matchId,type,data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at,data.ai_name);
 }
 async function communityStartHumanPk(matchId,level){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:matchId});
   if(error){toast(error.message);return;}
-  communitySetPkState(matchId,'human',level||data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at);
+  communitySetPkState(matchId,'human',level||data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at,data.ai_name);
 }
 async function communityStartPkQuestions(matchId,type,level){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:matchId});
   if(error){toast(error.message);return;}
-  communitySetPkState(matchId,type,level||data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at);
+  communitySetPkState(matchId,type,level||data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at,data.ai_name);
 }
-function communitySetPkState(matchId,type,level,questions,answeredCount,startedAt){
+function communitySetPkState(matchId,type,level,questions,answeredCount,startedAt,aiName){
   if(!questions||questions.length!==20){toast('比赛题目不完整，无法开始。');return;}
   const startMs=startedAt?new Date(startedAt).getTime():Date.now();
   neCommunity.secondsLeft=Math.max(0,150-Math.floor((Date.now()-startMs)/1000));
-  neCommunity.pk={matchId:matchId,type:type,level:level,questions:questions,index:Math.min(20,answeredCount||0),startedAt:startMs,answers:[],waiting:false,result:null};
+  neCommunity.pk={matchId:matchId,type:type,level:level,questions:questions,index:Math.min(20,answeredCount||0),startedAt:startMs,answers:[],waiting:false,result:null,submitting:false,aiName:aiName||'NEW EARTH AI'};
   neCommunity.tab='arena';communityRenderPk();
   if(neCommunity.timer)clearInterval(neCommunity.timer);
   neCommunity.timer=setInterval(function(){
@@ -415,13 +418,16 @@ function communityRenderPk(){
   if(pk.waiting){communitySetBody('<section class="ne-community-result"><div class="ne-community-kicker">ANSWER SUBMITTED</div><h3>你的答卷已提交。</h3><p class="ne-community-muted">正在等待对手完成比赛。双方成绩将由服务器统一结算。</p><button class="btn" onclick="communityLoadArena()">返回竞技场</button></section>');return;}
   if(!q){communityFinishPk();return;}
   const opts=(q.options||[]).map((o,i)=>'<button class="ne-community-option" onclick="communityAnswerPk('+i+')">'+String.fromCharCode(65+i)+'. '+escapeHtml(o)+'</button>').join('');
-  communitySetBody('<div class="ne-community-row" style="justify-content:space-between"><span class="ne-community-pill">'+(pk.type==='ai'?'VS NEW EARTH AI':'DUEL MATCH')+'</span><span class="ne-community-pill">难度上限 '+Number(pk.level).toLocaleString()+'</span><span class="ne-community-pill">第 '+(pk.index+1)+' / 20 题</span><span class="ne-community-pill" id="nePkTimer">'+neCommunity.secondsLeft+'s</span></div><section class="ne-community-pkquestion"><div class="ne-community-kicker">'+(q.question_type==='reading'?'READING IN CONTEXT · 阅读语境':'WORD MEANING · 词义识别')+'</div><div class="ne-community-muted">'+(q.question_type==='reading'?'选择最适合填入句子空格的英文单词。':'选择这个英文单词最恰当的中文意思。')+'</div><div class="ne-community-pkprompt">'+escapeHtml(q.prompt)+'</div><div id="nePkOptions">'+opts+'</div></section><div class="ne-community-muted" style="text-align:center">每题只能提交一次。答案由服务器核验，比赛结束后统一公布成绩。</div>');
+  communitySetBody('<div class="ne-community-row" style="justify-content:space-between"><span class="ne-community-pill">'+(pk.type==='ai'?'VS '+escapeHtml(pk.aiName):'DUEL MATCH')+'</span><span class="ne-community-pill">难度上限 '+Number(pk.level).toLocaleString()+'</span><span class="ne-community-pill">第 '+(pk.index+1)+' / 20 题</span><span class="ne-community-pill" id="nePkTimer">'+neCommunity.secondsLeft+'s</span></div><section class="ne-community-pkquestion"><div class="ne-community-kicker">'+(q.question_type==='reading'?'READING IN CONTEXT · 阅读语境':'WORD MEANING · 词义识别')+'</div><div class="ne-community-muted">'+(q.question_type==='reading'?'选择最适合填入句子空格的英文单词。':'选择这个英文单词最恰当的中文意思。')+'</div><div class="ne-community-pkprompt">'+escapeHtml(q.prompt)+'</div><div id="nePkOptions">'+opts+'</div></section><div class="ne-community-muted" style="text-align:center">每题只能提交一次。答案由服务器核验，比赛结束后统一公布成绩。</div>');
 }
 async function communityAnswerPk(option){
-  const pk=neCommunity.pk;if(!pk||pk.waiting)return;
+  const pk=neCommunity.pk;if(!pk||pk.waiting||pk.result||pk.submitting)return;
+  pk.submitting=true;
+  if(document.activeElement?.classList.contains('ne-community-option'))document.activeElement.blur();
   document.querySelectorAll('.ne-community-option').forEach(b=>b.disabled=true);
   const q=pk.questions[pk.index];
   const {error}=await neSupabase.rpc('submit_pk_answer',{p_match_id:pk.matchId,p_question_no:q.question_no,p_selected_option:option});
+  pk.submitting=false;
   if(error){toast('答案提交失败：'+error.message);document.querySelectorAll('.ne-community-option').forEach(b=>b.disabled=false);return;}
   pk.answers.push(option);pk.index++;
   if(pk.index>=20){if(neCommunity.timer)clearInterval(neCommunity.timer);neCommunity.timer=null;communityFinishPk();}
@@ -461,7 +467,7 @@ function communityRenderPkResult(result,type){
   const humanWon=type==='ai'?result.winner==='player':result.winner_user_id===currentAuthUser.id;
   const tie=type==='human'&&!result.winner_user_id;
   const title=tie?'平局':humanWon?'挑战成功':'对手胜出';
-  const opponent=type==='ai'?'NEW EARTH AI':'对战探索者';
+  const opponent=type==='ai'?escapeHtml(result.opponent||'NEW EARTH AI'):'对战探索者';
   return '<section class="ne-community-result"><div class="ne-community-kicker">OFFICIAL MATCH RESULT</div><h3>'+title+'</h3><div class="ne-community-muted">对手：'+opponent+' · 最高难度：'+Number(result.max_vocab_level||0).toLocaleString()+'词级</div><div class="grid three" style="margin-top:16px"><div><div class="metric">'+(myCorrect||0)+'</div><div class="metric-label">你的正确题数</div></div><div><div class="metric">'+(otherCorrect||0)+'</div><div class="metric-label">对手正确题数</div></div><div><div class="metric">'+(result.nec_reward||0)+'</div><div class="metric-label">NEC 奖励</div></div></div><div class="divider"></div><div class="ne-community-muted">你的积分：'+(myScore||0)+' · 对手积分：'+(otherScore||0)+'<br>你的用时：'+Math.round((myElapsed||0)/1000)+' 秒 · 对手用时：'+Math.round((otherElapsed||0)/1000)+' 秒<br>NEC 奖励只发给胜者，失败者不扣币。</div><button class="btn" style="margin-top:14px" onclick="communityLoadArena()">返回竞技场</button></section>';
 }
 
