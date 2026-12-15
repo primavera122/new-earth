@@ -64,8 +64,8 @@
    const h=Math.max(2.4,Math.min(14,floors*.22))*scale;
    const w=2.1*scale,dep=1.7*scale;
    base(1.7*scale);
-   const roofMat=d.color==='赤陶色'?mats.terracotta:bodyMat;
-   const bodyMat=d.material==='钢材 + 玻璃'||d.material==='混凝土 + 金属'?mats.metal:d.material==='木材 + 石材'?mats.wood:d.material==='再生材料 + 植被'?mats.green:bodyMat;
+   const roofMat=d.color==='赤陶色'?mats.terracotta:mats.stone;
+   const bodyMat=d.material==='钢材 + 玻璃'||d.material==='混凝土 + 金属'?mats.metal:d.material==='木材 + 石材'?mats.wood:d.material==='再生材料 + 植被'?mats.green:mats.stone;
    bodyMat.albedoColor=C(palette[d.color]||'#d6e0df');
    switch(d.template_type||'spire_ark'){
     case 'dome_temple':
