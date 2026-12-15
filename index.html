@@ -1799,6 +1799,7 @@ function openHeritageImageViewer(){
 function closeHeritageImageViewer(){document.getElementById('heritageImageViewer')?.remove()}
 function closeModal(){window.NEArchitecture3D?.dispose('rankedArchitectureCanvas');document.getElementById('modal').classList.add('hidden')}
 function openCreationDetail(x){
+ window.NEArchitecture3D?.dispose('rankedArchitectureCanvas');
  if(!x)return;
  const urls=(x.image_paths||[]).map(p=>neSupabase.storage.from('building-images').getPublicUrl(p).data.publicUrl);
  const snap=x.design_snapshot&&typeof x.design_snapshot==='object'?x.design_snapshot:{};
@@ -2149,7 +2150,7 @@ startAuthInitialization();
 </script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>
-.arch3d-shell{position:relative;min-height:390px;overflow:hidden;border:1px solid rgba(88,207,230,.32);background:radial-gradient(ellipse at 50% 38%,rgba(25,100,128,.26),rgba(3,13,25,.96) 70%);box-shadow:inset 0 0 48px rgba(36,177,208,.08)}
+.arch3d-shell{position:relative;height:390px!important;min-height:390px;overflow:hidden;border:1px solid rgba(88,207,230,.32);background:radial-gradient(ellipse at 50% 38%,rgba(25,100,128,.26),rgba(3,13,25,.96) 70%);box-shadow:inset 0 0 48px rgba(36,177,208,.08)}
 .arch3d-shell canvas{display:block;width:100%;height:390px;outline:0;touch-action:none}
 .arch3d-hud{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;color:#8edbe9;font:10px/1.4 ui-monospace,monospace;letter-spacing:.12em}
 .arch3d-hud button{pointer-events:auto;border:1px solid rgba(107,222,236,.38);background:rgba(5,28,43,.78);color:#c7f6fa;padding:6px 9px;border-radius:4px}
@@ -2159,7 +2160,7 @@ startAuthInitialization();
 .arch-part-row{border:1px solid rgba(88,186,212,.2);padding:10px;margin:8px 0;background:rgba(5,23,38,.55)}.arch-part-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#b8e5ed}
 .arch-part-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.arch-part-fields label{font:9px ui-monospace,monospace;color:#81b9c6}
 .arch-part-fields input{width:100%;min-width:0;margin-top:3px;background:#081b2a;border:1px solid rgba(95,190,212,.25);color:#d8f4f8;padding:5px}
-.arch3d-detail-shell{margin:16px 0}@media(max-width:640px){.arch3d-shell,.arch3d-shell canvas{min-height:300px;height:300px}.arch-part-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.arch3d-detail-shell{margin:16px 0}@media(max-width:640px){.arch3d-shell,.arch3d-shell canvas{min-height:300px;height:300px!important}.arch-part-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </body></html>
 <style>.creation-card{padding:12px;margin:9px 0;border:1px solid rgba(86,191,218,.22);background:rgba(5,22,37,.62)}.creation-card summary{display:flex;align-items:center;gap:9px;flex-wrap:wrap;cursor:pointer;list-style:none}.creation-card summary strong{flex:1}.creation-gallery{display:flex;gap:8px;overflow-x:auto;margin:12px 0}.creation-gallery img{width:220px;height:160px;object-fit:cover;border:1px solid rgba(90,217,230,.24)}.upload-preview{display:flex;gap:8px;flex-wrap:wrap}.upload-preview img{width:110px;height:85px;object-fit:cover}.template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}@media(max-width:600px){.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>.modal-card{position:relative;max-width:620px;max-height:85vh;overflow:auto;margin:5vh auto;padding:24px;background:#071a2b;border:1px solid rgba(92,213,232,.4);box-shadow:0 20px 80px #000b;color:#dceef7}.modal-close{position:absolute;right:12px;top:10px;background:transparent;color:#b9e8ef;border:0;font-size:24px}.creation-gallery{display:flex;gap:8px;overflow-x:auto;margin:12px 0}.creation-gallery img{width:220px;height:160px;object-fit:cover;border:1px solid rgba(90,217,230,.24)}</style>
