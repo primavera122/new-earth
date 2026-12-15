@@ -738,9 +738,25 @@ function initHeritageGlobe(){
   scene.add(new T.Points(starsGeo,new T.PointsMaterial({color:0x9ac9e9,size:.05,transparent:true,opacity:.7,sizeAttenuation:true})));
   const planet=new T.Group();scene.add(planet);heritageGlobePlanet=planet;
   const fallback=document.createElement('canvas');fallback.width=1536;fallback.height=768;const ctx=fallback.getContext('2d');
-  const grad=ctx.createLinearGradient(0,0,0,768);grad.addColorStop(0,'#17425a');grad.addColorStop(.5,'#071b2e');grad.addColorStop(1,'#173b49');ctx.fillStyle=grad;ctx.fillRect(0,0,1536,768);
-  ctx.strokeStyle='rgba(104,221,220,.12)';ctx.lineWidth=1;for(let x=0;x<=1536;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,768);ctx.stroke()}for(let y=0;y<=768;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1536,y);ctx.stroke()}
-  const globeMaterial=new T.MeshStandardMaterial({map:new T.CanvasTexture(fallback),metalness:.02,roughness:.92,emissive:0x061522,emissiveIntensity:.12});
+  const ocean=ctx.createLinearGradient(0,0,0,768);ocean.addColorStop(0,'#174b69');ocean.addColorStop(.34,'#092c4b');ocean.addColorStop(.68,'#061b35');ocean.addColorStop(1,'#123c50');ctx.fillStyle=ocean;ctx.fillRect(0,0,1536,768);
+  const seaGlow=ctx.createRadialGradient(760,350,40,760,350,760);seaGlow.addColorStop(0,'rgba(55,130,158,.28)');seaGlow.addColorStop(1,'rgba(0,5,19,0)');ctx.fillStyle=seaGlow;ctx.fillRect(0,0,1536,768);
+  const continents=[
+   [[105,145],[150,105],[220,94],[270,125],[320,132],[365,170],[345,218],[305,240],[288,286],[246,302],[222,350],[183,325],[162,276],[125,258],[94,205]],
+   [[290,345],[333,356],[365,400],[373,458],[350,525],[326,590],[300,555],[284,490],[265,430]],
+   [[590,145],[632,112],[690,115],[725,143],[706,177],[660,190],[620,176]],
+   [[650,205],[700,185],[752,198],[780,235],[765,292],[735,350],[710,411],[682,388],[662,330],[635,270]],
+   [[710,125],[775,94],[860,88],[940,106],[1010,118],[1085,148],[1165,172],[1200,210],[1155,238],[1090,220],[1048,245],[1000,224],[948,242],[900,218],[850,238],[802,210],[755,190]],
+   [[1090,315],[1138,295],[1182,314],[1200,348],[1172,374],[1125,370]],
+   [[1270,420],[1328,395],[1390,408],[1430,448],[1392,482],[1330,470],[1290,448]],
+   [[470,82],[492,72],[512,84],[504,104],[480,104]]
+  ];
+  continents.forEach((poly,i)=>{const g=ctx.createLinearGradient(0,95,0,610);g.addColorStop(0,i===4?'#8c9b70':'#78936f');g.addColorStop(.48,i===3?'#9b805c':'#6e8b62');g.addColorStop(1,'#344f49');ctx.beginPath();poly.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=g;ctx.shadowColor='rgba(6,12,17,.65)';ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(183,215,177,.52)';ctx.lineWidth=2;ctx.stroke();});
+  let seed=17;const rand=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+  ctx.save();ctx.globalAlpha=.2;for(let i=0;i<2300;i++){const x=rand()*1536,y=rand()*768,r=.4+rand()*2.4;ctx.fillStyle=rand()>.52?'#d9c69a':'#c3d8a6';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}ctx.restore();
+  ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle='#e8f4f4';ctx.lineWidth=9;for(let i=0;i<34;i++){const x=rand()*1536,y=rand()*768;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+45,y-28,x+95,y+30,x+165,y-8);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle='rgba(116,220,236,.10)';ctx.lineWidth=1;for(let x=0;x<=1536;x+=96){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,768);ctx.stroke()}for(let y=0;y<=768;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1536,y);ctx.stroke()}
+  const fallbackTexture=new T.CanvasTexture(fallback);fallbackTexture.colorSpace=T.SRGBColorSpace;
+  const globeMaterial=new T.MeshStandardMaterial({map:fallbackTexture,metalness:.08,roughness:.86,emissive:0x071a2b,emissiveIntensity:.16});
   const globe=new T.Mesh(new T.SphereGeometry(2.65,128,128),globeMaterial);planet.add(globe);
   const nasaTextureUrls=[
    'https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/january/world.200401.3x5400x2700.jpg',
