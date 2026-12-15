@@ -437,7 +437,8 @@ let introIndex=0;
 function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE 0'+(introIndex+1)+' / 06';document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.querySelectorAll('#introProgress i').forEach((el,i)=>el.classList.toggle('active',i===introIndex));document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';void box.offsetWidth;box.classList.add('reveal')},260)}
 function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();return}enterAfterPrologue()}
 function skipIntro(){enterAfterPrologue()}
-async function startAuthInitialization(){
+async function startAuthInitialization(forceRetry=false){
+  if(authInitPromise && !forceRetry)return authInitPromise;
   authInitPromise=loadSupabaseSDK().then(()=>initializeAuth()).catch(error=>{
     console.error('NEW EARTH startup error:',error);
     setNetworkStatus('CONNECTION NEEDS ATTENTION');
@@ -452,11 +453,11 @@ async function enterAfterPrologue(){
   try{
     if(!authReady){
       toast('正在连接 NEW EARTH，请稍候…');
-      if(!authInitPromise || !authReady) await startAuthInitialization();
+      await Promise.race([startAuthInitialization(),new Promise(resolve=>setTimeout(resolve,12000))]);
     }
     if(!authReady){
       // One bounded retry gives transient desktop/CDN/network failures a recovery path.
-      await Promise.race([startAuthInitialization(),new Promise(resolve=>setTimeout(resolve,15000))]);
+      await Promise.race([startAuthInitialization(true),new Promise(resolve=>setTimeout(resolve,15000))]);
     }
     if(!authReady){
       toast('连接尚未成功。请检查网络后再次点击「重试连接」。');
