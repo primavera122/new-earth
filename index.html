@@ -463,9 +463,22 @@ function loadWorldHeritageSites(force=false){
  if(force)heritageSitesLoadPromise=null;
  if(heritageSitesLoadPromise)return heritageSitesLoadPromise;
  heritageSitesLoadPromise=(async()=>{
-  const {data,error}=await neSupabase.from('world_heritage_sites').select('*').eq('status','published').order('continent').order('name_zh').range(0,999);
-  if(error)throw error;
-  if(!Array.isArray(data)||data.length===0)throw new Error('数据库没有返回已发布的世界遗产记录。');
+  // Fetch in small pages so a low PostgREST max_rows setting cannot silently truncate the archive.
+  const data=[];
+  let offset=0;
+  let expectedCount=null;
+  while(offset<2000){
+   const {data:batch,error,count}=await neSupabase.from('world_heritage_sites').select('*',{count:'exact'}).eq('status','published').order('continent').order('name_zh').range(offset,offset+4);
+   if(error)throw error;
+   if(!Array.isArray(batch))throw new Error('遗产数据库返回了无法识别的数据。');
+   if(expectedCount===null&&Number.isFinite(count))expectedCount=count;
+   if(batch.length===0)break;
+   data.push(...batch);
+   offset+=batch.length;
+  }
+  if(data.length===0)throw new Error('数据库没有返回已发布的世界遗产记录。');
+  if(expectedCount!==null&&data.length!==expectedCount)throw new Error('遗产档案分页不完整：已读取 '+data.length+' / '+expectedCount+' 条，请重试。');
+  if(offset>=2000)throw new Error('遗产档案数量超出安全读取上限。');
   const {data:registrations,error:registrationError}=await neSupabase.from('heritage_site_registrations').select('site_id,explorer_id,status');
   if(registrationError)console.warn('Heritage registration load failed',registrationError);
   const registrationBySite=new Map((registrations||[]).map(r=>[r.site_id,r]));
