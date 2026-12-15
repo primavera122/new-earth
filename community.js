@@ -39,7 +39,7 @@ function communityLoadTab(){
   if(neCommunity.tab==='feed')communityLoadFeed();
   else if(neCommunity.tab==='friends')communityLoadFriends();
   else if(neCommunity.tab==='messages')communityLoadThreads();
-  else if(neCommunity.tab==='arena'){if(!neCommunity.inviteJoining)communityLoadArena();}
+  else if(neCommunity.tab==='arena'){if(neCommunity.inviteJoining)return;if(neCommunity.pk&&!neCommunity.pk.result&&!neCommunity.pk.waiting&&neCommunity.timer)communityRenderPk();else communityLoadArena();}
 }
 function communityCleanup(){
   if(!neCommunity)return;
