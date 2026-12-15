@@ -81,7 +81,12 @@ jobs:
                 return result;
               }
 
-              if (r.status === 429 || r.status >= 500) {\n                result.error = `Server rate limit / temporary error after retries: HTTP ${r.status}`;\n                return result;\n              }\n\n              r = await fetchWithRetry(site.image_url, {
+              if (r.status === 429 || r.status >= 500) {
+              result.error = `Server rate limit / temporary error after retries: HTTP ${r.status}`;
+              return result;
+            }
+
+            r = await fetchWithRetry(site.image_url, {
                 method: 'GET',
                 headers: { Range: 'bytes=0-0' },
                 redirect: 'follow',
