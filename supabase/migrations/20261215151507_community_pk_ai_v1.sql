@@ -145,6 +145,7 @@ create table if not exists public.community_posts (
     char_length(trim(content)) > 0 or cardinality(image_urls) > 0 or building_id is not null or pk_match_id is not null
   )
 );
+alter table public.community_posts add column if not exists world_event_id uuid references public.world_events(id) on delete set null;
 create index if not exists community_posts_feed_idx on public.community_posts(status,created_at desc);
 create index if not exists community_posts_author_idx on public.community_posts(author_user_id,created_at desc);
 alter table public.community_posts enable row level security;
