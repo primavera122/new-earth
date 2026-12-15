@@ -75,6 +75,20 @@ from public.explorer_profiles where nickname is not null and faction_code is not
 on conflict(auth_user_id) do update set explorer_id=excluded.explorer_id,nickname=excluded.nickname,
   faction_code=excluded.faction_code,avatar_path=excluded.avatar_path;
 
+create table if not exists public.community_user_blocks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  blocked_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(user_id,blocked_user_id),
+  check(user_id<>blocked_user_id)
+);
+alter table public.community_user_blocks enable row level security;
+drop policy if exists "Players manage their own blocks" on public.community_user_blocks;
+create policy "Players manage their own blocks" on public.community_user_blocks
+  for all to authenticated using (user_id=(select auth.uid()))
+  with check (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_user_blocks to authenticated;
+
 create table if not exists public.community_posts (
   id uuid primary key default gen_random_uuid(),
   author_type text not null default 'player' check (author_type in ('player','ai')),
@@ -477,19 +491,7 @@ create policy "Friends can create DM threads" on public.community_dm_threads
   );
 grant select,insert on public.community_dm_threads to authenticated;
 
-create table if not exists public.community_user_blocks (
-  user_id uuid not null references auth.users(id) on delete cascade,
-  blocked_user_id uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key(user_id,blocked_user_id),
-  check(user_id<>blocked_user_id)
-);
-alter table public.community_user_blocks enable row level security;
-drop policy if exists "Players manage their own blocks" on public.community_user_blocks;
-create policy "Players manage their own blocks" on public.community_user_blocks
-  for all to authenticated using (user_id=(select auth.uid()))
-  with check (user_id=(select auth.uid()));
-grant select,insert,delete on public.community_user_blocks to authenticated;
+
 
 create table if not exists public.community_dm_messages (
   id uuid primary key default gen_random_uuid(),
