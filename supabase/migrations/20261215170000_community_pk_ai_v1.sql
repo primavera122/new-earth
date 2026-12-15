@@ -31,6 +31,50 @@ on conflict (code) do update set
   display_name=excluded.display_name,tagline=excluded.tagline,description=excluded.description,
   vocabulary_level=excluded.vocabulary_level,is_official=true,is_active=true;
 
+
+create table if not exists public.community_member_directory (
+  auth_user_id uuid primary key references auth.users(id) on delete cascade,
+  explorer_id text not null unique,
+  nickname text not null,
+  faction_code text,
+  avatar_path text,
+  created_at timestamptz not null default now()
+);
+alter table public.community_member_directory enable row level security;
+drop policy if exists "Community member directory is readable" on public.community_member_directory;
+create policy "Community member directory is readable" on public.community_member_directory
+  for select to authenticated using (true);
+grant select on public.community_member_directory to authenticated;
+
+create or replace function private.sync_community_member_directory()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op='DELETE' or new.nickname is null or new.faction_code is null then
+    delete from public.community_member_directory where auth_user_id=old.auth_user_id;
+    return case when tg_op='DELETE' then old else new end;
+  end if;
+  insert into public.community_member_directory(auth_user_id,explorer_id,nickname,faction_code,avatar_path,created_at)
+  values(new.auth_user_id,new.explorer_id,new.nickname,new.faction_code,new.avatar_path,new.created_at)
+  on conflict(auth_user_id) do update set
+    explorer_id=excluded.explorer_id,nickname=excluded.nickname,
+    faction_code=excluded.faction_code,avatar_path=excluded.avatar_path;
+  return new;
+end;
+$$;
+drop trigger if exists sync_community_member_directory_trigger on public.explorer_profiles;
+create trigger sync_community_member_directory_trigger
+after insert or update or delete on public.explorer_profiles
+for each row execute function private.sync_community_member_directory();
+insert into public.community_member_directory(auth_user_id,explorer_id,nickname,faction_code,avatar_path,created_at)
+select auth_user_id,explorer_id,nickname,faction_code,avatar_path,created_at
+from public.explorer_profiles where nickname is not null and faction_code is not null
+on conflict(auth_user_id) do update set explorer_id=excluded.explorer_id,nickname=excluded.nickname,
+  faction_code=excluded.faction_code,avatar_path=excluded.avatar_path;
+
 create table if not exists public.community_posts (
   id uuid primary key default gen_random_uuid(),
   author_type text not null default 'player' check (author_type in ('player','ai')),
@@ -50,6 +94,7 @@ create table if not exists public.community_posts (
     or
     (author_type='ai' and author_user_id is null and author_explorer_id is null and ai_player_id is not null)
   ),
+  constraint community_post_image_limit check (cardinality(image_urls)<=4),
   constraint community_post_payload check (
     char_length(trim(content)) > 0 or cardinality(image_urls) > 0 or building_id is not null or pk_match_id is not null
   )
@@ -73,6 +118,10 @@ create policy "Players can create their own community posts" on public.community
         and p.explorer_id=author_explorer_id
         and p.nickname is not null
     )
+    and (building_id is null or exists(
+      select 1 from public.player_buildings b
+      where b.id=building_id and b.owner_id=(select auth.uid()) and b.review_status='approved'
+    ))
   );
 drop policy if exists "Players can edit their own community posts" on public.community_posts;
 create policy "Players can edit their own community posts" on public.community_posts
@@ -318,10 +367,14 @@ drop policy if exists "DM members can read messages" on public.community_dm_mess
 create policy "DM members can read messages" on public.community_dm_messages
   for select to authenticated using (
     exists(select 1 from public.community_dm_threads t where t.id=thread_id
-      and ((t.user_low=(select auth.uid()) and t.user_high not in
-        (select blocked_user_id from public.community_user_blocks where user_id=t.user_low))
-       or (t.user_high=(select auth.uid()) and t.user_low not in
-        (select blocked_user_id from public.community_user_blocks where user_id=t.user_high))))
+      and (t.user_low=(select auth.uid()) or t.user_high=(select auth.uid()))
+      and not exists(
+        select 1 from public.community_user_blocks b
+        where (b.user_id=(select auth.uid()) and b.blocked_user_id=
+          case when t.user_low=(select auth.uid()) then t.user_high else t.user_low end)
+           or (b.blocked_user_id=(select auth.uid()) and b.user_id=
+          case when t.user_low=(select auth.uid()) then t.user_high else t.user_low end)
+      ))
   );
 drop policy if exists "DM members can send messages" on public.community_dm_messages;
 create policy "DM members can send messages" on public.community_dm_messages
@@ -490,6 +543,97 @@ begin
 end;
 $$;
 
+
+create or replace function public.create_community_pk_challenge(p_opponent_user_id uuid default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid(); v_type text; v_match public.pk_matches%rowtype;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  if p_opponent_user_id=v_user then raise exception '不能向自己发起挑战'; end if;
+  if exists(select 1 from public.pk_matches where status in ('open','ready','in_progress')
+      and (challenger_user_id=v_user or opponent_user_id=v_user)) then
+    raise exception '请先完成或取消当前进行中的比赛。';
+  end if;
+  if (select count(*) from public.pk_matches where completed_at>=date_trunc('day',timezone('utc',now())) at time zone 'utc'
+      and (challenger_user_id=v_user or opponent_user_id=v_user))>=5 then
+    raise exception '今日已完成5局PK，明天再来挑战。';
+  end if;
+  if p_opponent_user_id is null then
+    v_type:='public';
+  else
+    v_type:='friend';
+    if not exists(select 1 from public.community_friendships f
+      where f.user_low=least(v_user,p_opponent_user_id) and f.user_high=greatest(v_user,p_opponent_user_id)) then
+      raise exception '只能向已成为好友的玩家发起好友PK。';
+    end if;
+    if exists(select 1 from public.pk_matches where status in ('open','ready','in_progress')
+       and (challenger_user_id=p_opponent_user_id or opponent_user_id=p_opponent_user_id)) then
+      raise exception '对方当前已有进行中的比赛。';
+    end if;
+  end if;
+  insert into public.pk_matches(challenger_user_id,opponent_user_id,challenge_type,status,max_vocab_level)
+  values(v_user,p_opponent_user_id,v_type,'open',2000) returning * into v_match;
+  return jsonb_build_object('match_id',v_match.id,'status','open','challenge_type',v_type);
+end;
+$$;
+revoke all on function public.create_community_pk_challenge(uuid) from public;
+grant execute on function public.create_community_pk_challenge(uuid) to authenticated;
+
+create or replace function public.accept_community_pk_challenge(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype;
+  v_level integer; v_count integer;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_match from public.pk_matches where id=p_match_id for update;
+  if not found or v_match.status<>'open' or v_match.challenge_type not in ('public','friend') then
+    raise exception '挑战已失效或已经开始。';
+  end if;
+  if v_match.challenger_user_id=v_user then raise exception '不能接受自己发起的挑战。'; end if;
+  if v_match.challenge_type='friend' and v_match.opponent_user_id<>v_user then
+    raise exception '这是一场定向好友挑战。';
+  end if;
+  if v_match.challenge_type='public' and v_match.opponent_user_id is not null then
+    raise exception '挑战已经有人加入。';
+  end if;
+  if exists(select 1 from public.pk_matches where status in ('open','ready','in_progress')
+      and (challenger_user_id=v_user or opponent_user_id=v_user)) then
+    raise exception '请先完成或取消当前进行中的比赛。';
+  end if;
+  if (select count(*) from public.pk_matches where completed_at>=date_trunc('day',timezone('utc',now())) at time zone 'utc'
+      and (challenger_user_id=v_user or opponent_user_id=v_user))>=5
+     or (select count(*) from public.pk_matches where completed_at>=date_trunc('day',timezone('utc',now())) at time zone 'utc'
+      and (challenger_user_id=v_match.challenger_user_id or opponent_user_id=v_match.challenger_user_id))>=5 then
+    raise exception '挑战双方至少有一方已完成今日5局PK。';
+  end if;
+  select least(10000,greatest(2000,
+    coalesce((select vocabulary_estimate from public.player_progress where auth_user_id=v_user),0),
+    coalesce((select vocabulary_estimate from public.player_progress where auth_user_id=v_match.challenger_user_id),0)))
+    into v_level;
+  update public.pk_matches set opponent_user_id=v_user,status='in_progress',started_at=now(),max_vocab_level=v_level
+    where id=p_match_id returning * into v_match;
+  v_count:=private.pk_fill_questions(p_match_id,v_level);
+  if v_count<>20 then
+    update public.pk_matches set status='invalid' where id=p_match_id;
+    raise exception '当前固定题库不足20题，比赛已作废。';
+  end if;
+  return jsonb_build_object('match_id',p_match_id,'status','in_progress','max_vocab_level',v_level,
+    'question_count',20,'time_limit_seconds',150);
+end;
+$$;
+revoke all on function public.accept_community_pk_challenge(uuid) from public;
+grant execute on function public.accept_community_pk_challenge(uuid) to authenticated;
+
+
 create or replace function public.create_ai_pk_match()
 returns jsonb
 language plpgsql
@@ -647,6 +791,26 @@ end;
 $$;
 revoke all on function public.finish_ai_pk_match(uuid) from public;
 grant execute on function public.finish_ai_pk_match(uuid) to authenticated;
+
+
+create or replace function public.cancel_community_pk_challenge(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  update public.pk_matches set status='cancelled'
+  where id=p_match_id and challenger_user_id=v_user and status='open';
+  if not found then raise exception 'Only the creator can cancel an open challenge'; end if;
+  return jsonb_build_object('success',true);
+end;
+$$;
+revoke all on function public.cancel_community_pk_challenge(uuid) from public;
+grant execute on function public.cancel_community_pk_challenge(uuid) to authenticated;
+
 
 create table if not exists public.community_pk_notifications (
   id uuid primary key default gen_random_uuid(),
