@@ -455,7 +455,7 @@ revoke all on private.pk_question_bank from anon,authenticated;
 
 insert into private.pk_question_bank(source_word_id,question_type,vocab_level,prompt,options,correct_option)
 select w.word_id,'meaning',
-  case when w.difficulty=1 then 2000 when w.difficulty=2 then 5000 else 8000 end,
+  case when w.difficulty=1 then 2000 when w.difficulty=2 then 5000 else 10000 end,
   w.word,w.options,w.correct_option
 from private.vocabulary_word_bank w
 where w.active=true and nullif(trim(w.word),'') is not null and jsonb_array_length(w.options)=4
@@ -818,6 +818,27 @@ end;
 $$;
 revoke all on function public.finish_community_pk_match(uuid) from public;
 grant execute on function public.finish_community_pk_match(uuid) to authenticated;
+
+
+create or replace function public.cancel_ai_pk_match(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  update public.pk_matches set status='cancelled'
+  where id=p_match_id and challenger_user_id=v_user and challenge_type='ai'
+    and status='in_progress'
+    and not exists(select 1 from private.pk_match_answers a where a.match_id=p_match_id and a.user_id=v_user);
+  if not found then raise exception '比赛已开始作答，不能取消，或比赛不存在。'; end if;
+  return jsonb_build_object('success',true);
+end;
+$$;
+revoke all on function public.cancel_ai_pk_match(uuid) from public;
+grant execute on function public.cancel_ai_pk_match(uuid) to authenticated;
 
 create or replace function public.finish_ai_pk_match(p_match_id uuid)
 returns jsonb
