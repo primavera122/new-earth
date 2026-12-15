@@ -93,6 +93,7 @@
 .intro-step{font:9px var(--mono);color:#a9c2ca;letter-spacing:.17em}.intro-actions{display:flex;gap:9px;align-items:center}
 .intro-progress{display:flex;gap:7px;margin-top:26px}.intro-progress i{display:block;width:25px;height:2px;background:rgba(255,255,255,.3);transition:all .5s}.intro-progress i.active{width:52px;background:#a3f0e9;box-shadow:0 0 14px #6ee2dc}
 .intro-note{font:9px var(--mono);letter-spacing:.13em;color:rgba(223,240,243,.6);margin-top:14px}
+#intro .intro-meteor{display:none}#intro[data-scene="impact"] .intro-meteor{display:block}
 @keyframes introTextIn{to{opacity:1;transform:translateY(0)}}@keyframes meteorFall{0%,25%{opacity:0;transform:translate(-80px,-80px) rotate(42deg)}38%{opacity:.95}70%,100%{opacity:0;transform:translate(240px,260px) rotate(42deg)}}
 @media(max-width:600px){.intro-box{width:100%;padding:24px 22px;margin-top:0}.intro-box h1{font-size:clamp(43px,13vw,68px);margin:19px 0 14px}.intro-cn{font-size:16px}.intro-en{font-size:11px;line-height:1.85}.intro-bottom{align-items:flex-start;flex-direction:column;margin-top:30px}.intro-actions{width:100%;justify-content:flex-end}.intro-step{font-size:8px}.intro-progress{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){.intro-scene,.intro-meteor,.intro-box.reveal .intro-kicker,.intro-box.reveal h1,.intro-box.reveal .intro-cn,.intro-box.reveal .intro-en,.intro-box.reveal .intro-bottom{animation:none;transition:none;opacity:1;transform:none}}
@@ -244,8 +245,8 @@ body{
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
- <div class="intro-scene active" id="introScene" data-scene="impact"></div><div class="intro-meteor"></div><div class="intro-grid"></div><div class="intro-vignette"></div>
- <div class="intro-box reveal" id="introBox"><div class="intro-kicker" id="introKicker">NEW EARTH · PROLOGUE 01 / 06</div>
+ <div class="intro-scene" id="introScene" data-scene="impact"></div><div class="intro-meteor"></div><div class="intro-grid"></div><div class="intro-vignette"></div>
+ <div class="intro-box" id="introBox"><div class="intro-kicker" id="introKicker">NEW EARTH · PROLOGUE 01 / 06</div>
  <h1 id="introTitle">THE LAST LIGHT.</h1><p class="intro-cn" id="introCN">当最后的黎明降临，地球文明走到了崩塌边缘。</p><p class="intro-en" id="introEN">When the final dawn arrived, Earth’s civilization stood at the edge of collapse.</p>
  <div class="intro-progress" id="introProgress"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="intro-note" id="introNote">A WORLD ON THE EDGE · 一个世界的终章</div>
  <div class="intro-bottom"><div class="intro-step" id="introStep">01 — THE IMPACT</div><div class="intro-actions"><button class="btn secondary" onclick="skipIntro()">跳过序章</button><button class="btn" onclick="nextIntro()" id="introNext">继续 →</button></div></div></div>
@@ -404,7 +405,7 @@ const introSlides=[
 {scene:'learning',image:'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=2400&q=90',title:'KNOWLEDGE IS THE KEY.',cn:'在 NEW EARTH，学习就是重建的起点。完成 40 道词汇测试；答对至少 30 题，每日可获得 30 NEC。积累词汇能力，为未来更高阶的建筑权限打下基础。',en:'Learning powers reconstruction. Complete a 40-question vocabulary assessment; score at least 30 to earn 30 NEC once per UTC day. Build your vocabulary profile as the foundation for future architectural progression.',step:'05 — LEARN TO REBUILD',note:'40 QUESTIONS · 30/40 TO EARN 30 NEC'},
 {scene:'rebirth',image:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=90',title:'BUILD THE NEXT WORLD.',cn:'每位探索者拥有个人基地：可用 300 NEC 修复耐久度。进入建筑工坊，选择风格、材料、规模与楼层，命名并保存自己的设计。世界遗产可在百科中探索；遗产修复解锁与真正的建筑部署仍在开发中。',en:'Every explorer has a personal base, repaired with 300 NEC. In the Architecture Workshop, choose a style, materials, scale, and floors, then name and save your design. Explore world heritage in the encyclopedia; restoration unlocks and live building placement are still in development.',step:'06 — REBUILD WHAT WE LOST',note:'YOUR BASE · YOUR DESIGN · OUR SHARED LEGACY'}];
 let introIndex=0;
-function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE 0'+(introIndex+1)+' / 06';document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.querySelectorAll('#introProgress i').forEach((el,i)=>el.classList.toggle('active',i===introIndex));document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';void box.offsetWidth;box.classList.add('reveal')},260)}
+function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE 0'+(introIndex+1)+' / 06';document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.querySelectorAll('#introProgress i').forEach((el,i)=>el.classList.toggle('active',i===introIndex));document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';void box.offsetWidth;box.classList.add('reveal')},260)}
 function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();return}enterAfterPrologue()}
 function skipIntro(){enterAfterPrologue()}
 function enterAfterPrologue(){if(!authReady){toast('正在建立安全连接，请稍候。');return}document.getElementById('intro').classList.add('hidden');document.getElementById('app').classList.remove('hidden');if(currentProfile?.nickname&&currentProfile?.faction_code){render('world')}else{showOnboarding()}}
@@ -892,6 +893,7 @@ function initWorldScene(){
 }
 function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='workshop')updatePreview();if(page==='world')requestAnimationFrame(initWorldScene);if(page==='encyclopedia')requestAnimationFrame(initHeritageGlobe)}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
+setIntro();
 initializeAuth();
 </script>
 </body></html>
