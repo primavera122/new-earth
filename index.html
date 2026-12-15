@@ -714,7 +714,8 @@ function heritageMapSvg(){
 }
 let heritageGlobeFrame=0,heritageGlobeResize=null,heritageGlobeRenderer=null,heritageGlobeCamera=null,heritageGlobePlanet=null,heritageGlobeTextureState='loading',heritageGlobePins=[],heritageGlobeSelectedPin=null,heritageGlobeAuto=true;
 function heritageGlobeZoom(delta){if(!heritageGlobeCamera)return;heritageGlobeCamera.position.z=Math.max(3.45,Math.min(11,heritageGlobeCamera.position.z+delta));const label=document.getElementById('heritageGlobeTextureStatus');if(label){label.textContent=heritageGlobeTextureState==='loaded'?(heritageGlobeCamera.position.z<5.7?'NASA卫星底图 · 局部放大':'NASA全球卫星影像'):heritageGlobeTextureState==='failed'?'NASA影像暂不可用 · 坐标仍可交互':'NASA影像加载中 · 地球与坐标已就绪';}}
-function heritageGlobeReset(){if(!heritageGlobeCamera||!heritageGlobePlanet)return;heritageGlobeCamera.position.z=8.2;heritageGlobePlanet.rotation.set(0,0,0);heritageGlobeSelectedPin=null;}\nfunction heritageGlobeAutoRotate(){heritageGlobeAuto=!heritageGlobeAuto;const b=document.querySelector('.archive-globe-top .archive-live');if(b)b.innerHTML='<i></i> '+(heritageGlobeAuto?'AUTO ROTATION':'ROTATION PAUSED');}
+function heritageGlobeReset(){if(!heritageGlobeCamera||!heritageGlobePlanet)return;heritageGlobeCamera.position.z=8.2;heritageGlobePlanet.rotation.set(0,0,0);heritageGlobeSelectedPin=null;}
+function heritageGlobeAutoRotate(){heritageGlobeAuto=!heritageGlobeAuto;const b=document.querySelector('.archive-globe-top .archive-live');if(b)b.innerHTML='<i></i> '+(heritageGlobeAuto?'AUTO ROTATION':'ROTATION PAUSED');}
 function initHeritageGlobe(){
  const host=document.getElementById('heritageGlobe');if(!host)return;
  if(!host.querySelector('.heritage-earth-fallback')){const temp=document.createElement('div');renderWorldGlobeFallback(temp);const earth=temp.firstElementChild;if(earth){earth.classList.add('heritage-earth-fallback');host.insertBefore(earth,host.firstChild)}}
