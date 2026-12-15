@@ -376,21 +376,23 @@ async function communityStartAiPk(){
 async function communityResumePk(matchId,type){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:matchId});
   if(error){toast(error.message);return;}
-  communitySetPkState(matchId,type,data.max_vocab_level,data.questions||[]);
+  communitySetPkState(matchId,type,data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at);
 }
 async function communityStartHumanPk(matchId,level){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:matchId});
   if(error){toast(error.message);return;}
-  communitySetPkState(matchId,'human',level||data.max_vocab_level,data.questions||[]);
+  communitySetPkState(matchId,'human',level||data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at);
 }
 async function communityStartPkQuestions(matchId,type,level){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:matchId});
   if(error){toast(error.message);return;}
-  communitySetPkState(matchId,type,level||data.max_vocab_level,data.questions||[]);
+  communitySetPkState(matchId,type,level||data.max_vocab_level,data.questions||[],data.answered_count||0,data.started_at);
 }
-function communitySetPkState(matchId,type,level,questions){
+function communitySetPkState(matchId,type,level,questions,answeredCount,startedAt){
   if(!questions||questions.length!==20){toast('比赛题目不完整，无法开始。');return;}
-  neCommunity.pk={matchId:matchId,type:type,level:level,questions:questions,index:0,startedAt:Date.now(),answers:[],waiting:false,result:null};
+  const startMs=startedAt?new Date(startedAt).getTime():Date.now();
+  neCommunity.secondsLeft=Math.max(0,150-Math.floor((Date.now()-startMs)/1000));
+  neCommunity.pk={matchId:matchId,type:type,level:level,questions:questions,index:Math.min(20,answeredCount||0),startedAt:startMs,answers:[],waiting:false,result:null};
   neCommunity.tab='arena';communityRenderPk();
   if(neCommunity.timer)clearInterval(neCommunity.timer);
   neCommunity.timer=setInterval(function(){
