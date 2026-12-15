@@ -847,6 +847,7 @@ async function startVocabularyQuiz(){
    toast('今天的词汇测试已经完成，明天再来挑战。');
    return;
   }
+  state.quizCompletedToday=false;
   state.quizRunId=data.run_id;
   state.quizOrder=data.question_order;
   state.quizOptionOrders=data.option_orders;
