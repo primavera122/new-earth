@@ -290,6 +290,20 @@ create policy "Friends can create DM threads" on public.community_dm_threads
   );
 grant select,insert on public.community_dm_threads to authenticated;
 
+create table if not exists public.community_user_blocks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  blocked_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(user_id,blocked_user_id),
+  check(user_id<>blocked_user_id)
+);
+alter table public.community_user_blocks enable row level security;
+drop policy if exists "Players manage their own blocks" on public.community_user_blocks;
+create policy "Players manage their own blocks" on public.community_user_blocks
+  for all to authenticated using (user_id=(select auth.uid()))
+  with check (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_user_blocks to authenticated;
+
 create table if not exists public.community_dm_messages (
   id uuid primary key default gen_random_uuid(),
   thread_id uuid not null references public.community_dm_threads(id) on delete cascade,
@@ -319,19 +333,7 @@ create policy "DM members can send messages" on public.community_dm_messages
   );
 grant select,insert on public.community_dm_messages to authenticated;
 
-create table if not exists public.community_user_blocks (
-  user_id uuid not null references auth.users(id) on delete cascade,
-  blocked_user_id uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key(user_id,blocked_user_id),
-  check(user_id<>blocked_user_id)
-);
-alter table public.community_user_blocks enable row level security;
-drop policy if exists "Players manage their own blocks" on public.community_user_blocks;
-create policy "Players manage their own blocks" on public.community_user_blocks
-  for all to authenticated using (user_id=(select auth.uid()))
-  with check (user_id=(select auth.uid()));
-grant select,insert,delete on public.community_user_blocks to authenticated;
+
 
 create table if not exists public.community_user_reports (
   id uuid primary key default gen_random_uuid(),
@@ -449,6 +451,7 @@ alter table private.pk_match_questions enable row level security;
 revoke all on private.pk_match_questions from anon,authenticated;
 
 create table if not exists private.pk_match_answers (
+  id uuid primary key default gen_random_uuid(),
   match_id uuid not null references public.pk_matches(id) on delete cascade,
   user_id uuid references auth.users(id) on delete cascade,
   ai_player_id uuid references public.ai_players(id),
@@ -457,10 +460,10 @@ create table if not exists private.pk_match_answers (
   is_correct boolean not null,
   elapsed_ms integer not null default 0,
   answered_at timestamptz not null default now(),
-  check ((user_id is not null and ai_player_id is null) or (user_id is null and ai_player_id is not null)),
-  primary key(match_id,user_id,question_no),
-  unique(match_id,ai_player_id,question_no)
+  check ((user_id is not null and ai_player_id is null) or (user_id is null and ai_player_id is not null))
 );
+create unique index if not exists pk_match_answers_user_unique on private.pk_match_answers(match_id,user_id,question_no) where user_id is not null;
+create unique index if not exists pk_match_answers_ai_unique on private.pk_match_answers(match_id,ai_player_id,question_no) where ai_player_id is not null;
 alter table private.pk_match_answers enable row level security;
 revoke all on private.pk_match_answers from anon,authenticated;
 
