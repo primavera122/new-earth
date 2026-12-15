@@ -295,24 +295,31 @@ body{
 @media(max-width:1050px){.archive-layout{grid-template-columns:300px minmax(0,1fr)}.archive-right{grid-column:1/-1;display:grid;grid-template-columns:1fr 220px}.archive-detail-image{height:140px}.archive-mini-map{margin-top:0}}
 @media(max-width:700px){.archive-stats{grid-template-columns:repeat(2,1fr)}.archive-layout{grid-template-columns:1fr;min-height:0}.archive-left{max-height:520px;grid-row:2}.archive-site-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px}.archive-site-thumb{height:100px}.archive-center{grid-row:1}.archive-globe{height:390px;min-height:390px}.archive-right{grid-column:auto;display:flex}.archive-detail-image{height:190px}.archive-mini-map{margin-top:0}.archive-globe .heritage-globe-help{font-size:8px;max-width:75%}}
 
-/* ARCHIVE DESKTOP LAYOUT CORRECTION */
-/* Desktop: give the interactive globe the primary canvas; keep detail below it. */
-@media (min-width:1051px){
+/* ARCHIVE RESTORED COMPOSITION */
+/* Desktop/tablet: globe first; archive index and selected-site image side by side beneath it. */
+@media (min-width:701px){
  .archive-layout{
-  grid-template-columns:minmax(300px,340px) minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   grid-template-rows:auto auto;
   column-gap:16px;
-  row-gap:14px;
-  align-items:start;
+  row-gap:16px;
+  align-items:stretch;
   min-height:0;
  }
- .archive-left{grid-column:1;grid-row:1 / span 2;max-height:780px;align-self:stretch}
- .archive-center{grid-column:2;grid-row:1;min-width:0}
- .archive-right{grid-column:2;grid-row:2;display:block;min-width:0}
+ .archive-center{grid-column:1 / -1;grid-row:1;min-width:0}
+ .archive-left{grid-column:1;grid-row:2;max-height:720px;min-height:520px;align-self:stretch}
+ .archive-right{grid-column:2;grid-row:2;display:block;min-width:0;max-height:720px;overflow:auto}
  .archive-mini-map{display:none!important}
- .archive-globe{height:clamp(600px,70vh,760px);min-height:600px;flex:none}
+ .archive-globe{height:clamp(520px,66vh,740px);min-height:520px;flex:none}
+ .archive-detail-image{height:clamp(230px,26vw,360px);max-height:360px}
+ .archive-detail-desc{max-width:72ch}
 }
-/* Tablet and mobile layouts remain unchanged. */
+@media (min-width:1051px){
+ .archive-layout{column-gap:18px;row-gap:18px}
+ .archive-globe{height:clamp(600px,70vh,760px);min-height:600px}
+ .archive-left,.archive-right{max-height:760px}
+}
+/* Mobile keeps the compact vertical stack. */
 </style></style>
 </head>
 <body>
