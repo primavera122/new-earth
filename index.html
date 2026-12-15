@@ -810,6 +810,151 @@ body{
   .module-art:after{animation:none}
   .pagehead h1,.module-art h2{transition:none}
 }
+
+
+/* BASE STATUS — level-evolving holographic defence core + 48h storm HUD */
+.base-status-panel{overflow:hidden}
+.base-status-panel>.eyebrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.base-level-chip{margin-left:auto;padding:3px 8px;border:1px solid rgba(94,224,232,.34);background:rgba(24,130,164,.11);color:#9efaff;font:9px var(--mono);letter-spacing:.18em}
+.base-preview{
+  min-height:322px;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 69%,rgba(54,228,218,.19),transparent 38%),
+    radial-gradient(ellipse at 50% 38%,rgba(35,129,255,.13),transparent 48%),
+    linear-gradient(180deg,#0b263b 0%,#071b2d 68%,#061522 100%);
+  border:1px solid rgba(91,219,229,.22);
+  box-shadow:inset 0 0 55px rgba(0,179,226,.08),0 0 28px rgba(0,177,219,.06);
+}
+.base-preview:before{
+  left:5%;right:5%;bottom:24px;height:58px;
+  clip-path:none;
+  border:0;
+  border-bottom:1px solid rgba(106,242,235,.48);
+  background:
+    linear-gradient(180deg,transparent 0%,rgba(48,214,221,.035) 48%,rgba(48,214,221,.13) 100%),
+    repeating-linear-gradient(90deg,rgba(87,230,242,.24) 0 1px,transparent 1px 15px);
+  filter:drop-shadow(0 0 12px rgba(75,230,230,.24));
+  opacity:.8;
+}
+.base-preview:after{
+  bottom:31px;width:74%;height:27px;
+  border-color:rgba(102,242,238,.58);
+  box-shadow:0 0 22px rgba(51,229,226,.28),0 0 0 13px rgba(61,213,229,.045),0 0 0 27px rgba(56,147,255,.025);
+}
+.base-preview .orb{
+  width:250px;height:250px;top:45%;
+  border-color:rgba(99,230,239,.24);
+  box-shadow:0 0 0 18px rgba(67,219,235,.035),0 0 0 39px rgba(55,151,255,.025),inset 0 0 48px rgba(75,219,235,.08);
+  animation:baseOrbBreath 5s ease-in-out infinite alternate;
+}
+.base-holo-stage{
+  position:absolute;z-index:2;inset:8px 0 26px;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.base-defense-svg{
+  width:min(100%,570px);height:100%;overflow:visible;
+  filter:drop-shadow(0 0 8px rgba(63,232,235,.22));
+}
+.base-defense-svg .structure-line,
+.base-defense-svg .shield-tick,
+.base-defense-svg .shield-arc,
+.base-defense-svg .shield-ring,
+.base-defense-svg .shield-inner,
+.base-defense-svg .shield-cross,
+.base-defense-svg .shield-single,
+.base-defense-svg .energy-bridge,
+.base-defense-svg .field-grid,
+.base-defense-svg .projection-platform ellipse,
+.base-defense-svg .projection-platform path{
+  fill:none;stroke:url(#baseCyan);stroke-width:1.15;vector-effect:non-scaling-stroke;
+}
+.base-defense-svg .structure-line{stroke-width:1.45;opacity:.9}
+.base-defense-svg .structure-fill{fill:url(#baseFill);stroke:#79fff0;stroke-width:1.2}
+.base-defense-svg .shield-ring{stroke-width:1.15;stroke-dasharray:5 7;opacity:.65}
+.base-defense-svg .shield-inner{stroke-width:.8;stroke-dasharray:2 6;opacity:.45}
+.base-defense-svg .shield-cross{stroke-width:.75;stroke-dasharray:3 8;opacity:.34}
+.base-defense-svg .shield-single{stroke-width:1.25;stroke-dasharray:3 7;opacity:.48}
+.base-defense-svg .shield-arc{stroke-width:1.8;opacity:.52;stroke-dasharray:24 8}
+.base-defense-svg .shield-tick{stroke-width:1.2;opacity:.62}
+.base-defense-svg .energy-core{fill:url(#baseCore);stroke:#c5ffff;stroke-width:1.3;filter:drop-shadow(0 0 7px #62fff1)}
+.base-defense-svg .core-halo{fill:none;stroke:#6afff2;stroke-width:1;opacity:.5;stroke-dasharray:2 4}
+.base-defense-svg .energy-bridge{stroke-width:2.2;stroke-dasharray:3 5;opacity:.72}
+.base-defense-svg .field-grid{stroke-width:.85;stroke-dasharray:2 5;opacity:.42}
+.base-defense-svg .projection-platform ellipse{stroke-width:1;opacity:.65}
+.base-defense-svg .projection-platform path{stroke-width:1;opacity:.48}
+.base-defense-svg .scan-beam{opacity:0}
+.base-defense-svg.tier-1 .shield-geometry{animation:baseShieldDrift 16s linear infinite}
+.base-defense-svg.tier-2 .shield-geometry{animation:baseShieldDrift 22s linear infinite}
+.base-defense-svg.tier-2 .stabilizer-wing{filter:drop-shadow(0 0 5px rgba(70,241,232,.2))}
+.base-defense-svg.tier-3 .array-ring{transform-origin:320px 167px;animation:baseArrayOrbit 28s linear infinite}
+.base-defense-svg.tier-3 .signal-spire{fill:none;stroke:#9fffff;stroke-width:1.6;filter:drop-shadow(0 0 5px #4fffee)}
+.base-defense-svg.tier-3 .shield-geometry{animation:baseShieldDrift 18s linear infinite}
+.base-core-caption{
+  position:absolute;bottom:1px;left:0;right:0;text-align:center;
+  color:rgba(153,231,237,.66);font:7px var(--mono);letter-spacing:.2em;
+  text-shadow:0 0 8px rgba(60,225,236,.35);
+}
+.base-core-caption span{margin-left:9px;color:rgba(255,199,132,.68)}
+.base-preview.upgrade-scan .base-defense-svg{animation:baseUpgradeReveal 1.35s cubic-bezier(.15,.7,.2,1) both}
+.base-preview.upgrade-scan .base-holo-stage:after{
+  content:"";position:absolute;left:8%;right:8%;height:2px;top:8%;
+  background:linear-gradient(90deg,transparent,#8affff 25%,#fff 50%,#8affff 75%,transparent);
+  box-shadow:0 0 12px 3px rgba(86,246,239,.65),0 0 30px rgba(64,155,255,.35);
+  animation:baseScanSweep 1.1s ease-out both;
+}
+.base-preview.upgrade-scan:before{animation:basePlatformCharge 1.35s ease-out both}
+.base-storm-hud{
+  position:relative;margin:0 0 16px;padding:12px 13px 10px;
+  border:1px solid rgba(79,195,224,.28);border-left:2px solid rgba(83,231,226,.62);
+  background:
+    radial-gradient(ellipse at 3% 50%,rgba(36,208,218,.12),transparent 48%),
+    radial-gradient(ellipse at 98% 50%,rgba(255,153,94,.10),transparent 42%),
+    linear-gradient(105deg,rgba(5,24,39,.9),rgba(9,25,39,.74));
+  box-shadow:inset 0 0 24px rgba(53,180,214,.045);
+}
+.base-storm-head,.base-storm-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.base-storm-head{font:8px var(--mono);letter-spacing:.17em;color:rgba(128,206,220,.7)}
+.base-storm-head>span{display:flex;align-items:center;gap:7px}
+.base-storm-head i{width:6px;height:6px;border-radius:50%;background:#65f2e3;box-shadow:0 0 9px #4ceee4;animation:baseStormPulse 2s ease-in-out infinite}
+.base-storm-head b{font-weight:500;color:#a7f2e9}
+.base-storm-head b[data-level="moderate"]{color:#f3c17d}
+.base-storm-head b[data-level="high"],.base-storm-head b[data-level="critical"]{color:#ff9a83;text-shadow:0 0 8px rgba(255,104,90,.35)}
+.base-storm-time{display:flex;align-items:baseline;gap:9px;margin:8px 0 7px}
+.base-storm-time small{font:8px var(--mono);letter-spacing:.14em;color:rgba(150,190,205,.7)}
+.base-storm-time strong{font:clamp(19px,2.4vw,25px) var(--mono);letter-spacing:.07em;color:#d8ffff;text-shadow:0 0 12px rgba(60,229,232,.42)}
+.base-storm-time>span{font:7px var(--mono);letter-spacing:.12em;color:rgba(140,182,197,.48)}
+.base-storm-track{height:3px;background:rgba(111,153,171,.16);overflow:hidden}
+.base-storm-track i{display:block;height:100%;background:linear-gradient(90deg,#36dce0,#80f3db 70%,#e9b16d);box-shadow:0 0 9px rgba(73,224,221,.55);transition:width .8s linear}
+.base-storm-foot{margin-top:6px;font:7px var(--mono);letter-spacing:.1em;color:rgba(134,174,190,.56)}
+.base-storm-note{margin-top:8px;padding-top:7px;border-top:1px solid rgba(110,184,205,.12);font:6px var(--mono);letter-spacing:.17em;color:rgba(255,181,126,.5)}
+.base-defence-summary{display:flex;align-items:center;gap:10px;margin:17px 0 12px;padding:12px;border:1px solid rgba(91,218,225,.2);background:linear-gradient(90deg,rgba(35,188,202,.08),rgba(8,29,45,.3))}
+.base-defence-summary strong{font:22px var(--mono);letter-spacing:.08em;color:#b8fffa;text-shadow:0 0 12px rgba(69,232,225,.3)}
+.base-defence-summary small{font-size:9px;letter-spacing:.08em;color:rgba(160,194,207,.7)}
+.base-defence-pulse{width:8px;height:8px;border-radius:50%;background:#64f0dc;box-shadow:0 0 0 5px rgba(73,231,218,.08),0 0 13px #64f0dc}
+@keyframes baseOrbBreath{from{opacity:.5;transform:scale(.97)}to{opacity:.85;transform:scale(1.03)}}
+@keyframes baseShieldDrift{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes baseArrayOrbit{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+@keyframes baseUpgradeReveal{0%{opacity:.25;filter:brightness(2.6) drop-shadow(0 0 20px #70fff1);transform:scale(.92)}45%{opacity:1;filter:brightness(1.9) drop-shadow(0 0 25px #70fff1);transform:scale(1.035)}100%{opacity:1;filter:drop-shadow(0 0 8px rgba(63,232,235,.22));transform:scale(1)}}
+@keyframes baseScanSweep{0%{top:7%;opacity:0}15%{opacity:1}100%{top:88%;opacity:0}}
+@keyframes basePlatformCharge{0%{filter:brightness(1)}35%{filter:brightness(2.8) drop-shadow(0 0 17px #5fffee)}100%{filter:brightness(1)}}
+@keyframes baseStormPulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.18)}}
+@media(max-width:600px){
+ .base-preview{min-height:285px}
+ .base-holo-stage{inset:5px 0 25px}
+ .base-defense-svg{width:100%}
+ .base-storm-hud{padding:10px 9px}
+ .base-storm-time{gap:6px}
+ .base-storm-time strong{font-size:19px}
+ .base-storm-foot{font-size:6px;letter-spacing:.04em}
+ .base-storm-head{font-size:7px}
+ .base-storm-note{font-size:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .base-preview .orb,.base-defense-svg .shield-geometry,.base-defense-svg.tier-3 .array-ring,.base-storm-head i{animation:none}
+ .base-preview.upgrade-scan .base-defense-svg,.base-preview.upgrade-scan .base-holo-stage:after,.base-preview.upgrade-scan:before{animation:none}
+}
 </style></style>
 </head>
 <body>
@@ -1255,7 +1400,7 @@ function rulesPage(){
  '<div class="rules-intro panel"><div class="eyebrow">THE CORE LOOP · 核心循环</div><h2>学习词汇 → 获得 NEC → 建设基地与造物 → 重建世界遗产 → 积累文明影响力</h2><p>NEC 是 NEW EARTH 世界内的游戏货币，不是现实货币，不支持现实交易。学习是资源来源，建设与遗产登记是主要消耗，影响力记录文明贡献。</p></div>'+
  '<div class="rules-toc grid three"><button class="panel rules-jump" onclick="document.getElementById(\'law-nec\').scrollIntoView({behavior:\'smooth\'})"><b>01 · NEC 货币</b><small>获取、上限、一次性奖励</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-base\').scrollIntoView({behavior:\'smooth\'})"><b>02 · 个人基地</b><small>等级、完整度、风暴公式</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-build\').scrollIntoView({behavior:\'smooth\'})"><b>03 · 个人造物</b><small>升级费用与影响力</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-heritage\').scrollIntoView({behavior:\'smooth\'})"><b>04 · 世界遗产</b><small>词汇门槛、登记与唯一性</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-rank\').scrollIntoView({behavior:\'smooth\'})"><b>05 · 四大排行榜</b><small>排名对象与同分规则</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-pending\').scrollIntoView({behavior:\'smooth\'})"><b>06 · 待确定事项</b><small>不把未定规则当成正式规则</small></button></div>'+
  '<section class="panel law-section" id="law-nec"><div class="eyebrow">01 / CURRENCY ECONOMY</div><h2>NEC：文明重建资源</h2><p>每个首次通过验证、真正掌握的新词，奖励 20 NEC；每天最多为 100 个新词发放奖励，因此每日词汇奖励上限为 2,000 NEC。达到上限后仍可学习，但当天不再获得词汇奖励。重复学习已领取过奖励的词汇不会再次发放 NEC。每日上限按 UTC 日期重置。</p><h3>初始词汇评估的一次性奖励</h3><div class="table-wrap"><table><thead><tr><th>评估词汇量</th><th>一次性奖励</th></tr></thead><tbody>'+rewardRows+'</tbody></table></div><div class="notice">每位玩家另有一次性 500 NEC 基地启动补助，与词汇评估奖励分开计算。例如评估为 0–999 词，初始合计为 1,000 NEC。当前游戏内估算公式为：词汇估算量 = 答对题数 × 200（最高 8,000）；这只是当前 40 题版本的游戏进度映射，不是标准化词汇量测评。重新测试可随时更新排名，但不重复领取初始奖励或基地补助。</div><h3>词汇奖励公式</h3><div class="formula">每日词汇奖励 = min(当日首次掌握的新词数, 100) × 20 NEC</div><p class="muted small">奖励必须由服务器核验首次掌握状态并记账；前端显示不能作为发放依据。</p><div class="notice">日常新词掌握奖励规则已确定，但逐词验证、每日100词计数与NEC自动发放尚未接入；当前实际发放的是首次词汇评估奖励与500 NEC基地补助。</div></section>'+
- '<section class="panel law-section" id="law-base"><div class="eyebrow">02 / PERSONAL BASE</div><h2>个人基地：生存与防御中枢</h2><p>每位玩家只有一个个人基地。初始建造费用为 500 NEC，初始等级为 1 级，完整度上限与初始完整度均为 1,000。基地等级越高，每次风暴造成的完整度损失越低。</p><h3>基地等级与风暴抗性（前十级）</h3><div class="table-wrap"><table><thead><tr><th>等级</th><th>升至该级费用</th><th>每次风暴损失</th><th>相对1级减伤</th></tr></thead><tbody>'+baseRows+'</tbody></table></div><h3>底层计算公式</h3><div class="formula">升级费用 C(L) = ceil(800 × 1.3^(L−2))，L ≥ 2</div><div class="formula">风暴伤害 D(L) = ceil(200 × 0.92^(L−1))</div><div class="formula">风暴后完整度 H′ = max(0, H − D(L))</div><p>其中 L 为风暴发生时的基地等级，H 为风暴前完整度；完整度不能低于 0。完整度归零代表基地彻底损毁，个人造物进入锁定状态并退出个人造物榜，但世界遗产登记和相关影响力不受影响。重建后原有个人造物恢复，不需要重新购买。</p><div class="notice">升级不自动修复完整度。风暴发生频率、修复方式与重建价格尚未最终确定，后续以本页更新版本为准。</div></section>'+
+ '<section class="panel law-section" id="law-base"><div class="eyebrow">02 / PERSONAL BASE</div><h2>个人基地：生存与防御中枢</h2><p>每位玩家只有一个个人基地。初始建造费用为 500 NEC，初始等级为 1 级，完整度上限与初始完整度均为 1,000。基地等级越高，每次风暴造成的完整度损失越低。</p><h3>基地等级与风暴抗性（前十级）</h3><div class="table-wrap"><table><thead><tr><th>等级</th><th>升至该级费用</th><th>每次风暴损失</th><th>相对1级减伤</th></tr></thead><tbody>'+baseRows+'</tbody></table></div><h3>底层计算公式</h3><div class="formula">升级费用 C(L) = ceil(800 × 1.3^(L−2))，L ≥ 2</div><div class="formula">风暴伤害 D(L) = ceil(200 × 0.92^(L−1))</div><div class="formula">风暴后完整度 H′ = max(0, H − D(L))</div><p>其中 L 为风暴发生时的基地等级，H 为风暴前完整度；完整度不能低于 0。完整度归零代表基地彻底损毁，个人造物进入锁定状态并退出个人造物榜，但世界遗产登记和相关影响力不受影响。重建后原有个人造物恢复，不需要重新购买。</p><div class="notice">升级不自动修复完整度。风暴周期已设定为每 48 小时一次；倒计时按统一 UTC 周期展示。风暴自动结算、修复方式与重建价格仍待后端规则接入与最终确认。</div></section>'+
  '<section class="panel law-section" id="law-build"><div class="eyebrow">03 / PERSONAL CREATIONS</div><h2>个人造物：建设属于自己的文明</h2><p>玩家可以拥有多个个人造物，数量由 NEC 资源与建设能力决定。每个造物独立计算升级价格：新建第二个造物仍从该造物自己的初始建造价格开始，不继承其他造物的升级进度。</p><div class="formula">某造物第 n 次升级价格 = ceil(P₀ × 1.3^n)</div><p>P₀ 为该造物的初始建造价格；每次成功升级后，下一次升级费用在上一次基础上提高 30%。</p><div class="formula">个人造物影响力 = floor(该造物累计实际消耗 NEC ÷ 25)</div><p>即每实际消耗 25 NEC，获得 1 点个人造物影响力。影响力按单个造物统计，不能通过重复记账、退款或虚构支出增加。</p><div class="notice">当前测试期基础个人造物建造价格暂定为 1,000 NEC，作为 V1 测试基准；不同类别的正式价格表仍待确认。初次建造即计入累计支出与影响力。基地损毁期间，个人造物不能建造、升级或增加影响力。</div></section>'+
  '<section class="panel law-section" id="law-heritage"><div class="eyebrow">04 / WORLD HERITAGE</div><h2>世界遗产重建：文明共同记忆</h2><p>词汇量达到 8,000 词，才具备登记世界遗产的资格。每项世界遗产全球仅允许一位玩家成功登记；被登记后，其他玩家不能重复登记同一项目。</p><h3>遗产分级、影响力与基础登记费用</h3><div class="table-wrap"><table><thead><tr><th>游戏分级</th><th>固定影响力</th><th>基础登记费用</th></tr></thead><tbody>'+tierRows+'</tbody></table></div><div class="formula">遗产基础登记费用 = 固定影响力 × 10 NEC</div><div class="formula">玩家第 k 次登记的费用 = 当前遗产基础费用 × 1.25^(k−1)</div><p>当前设计方案：每成功登记一项遗产，该玩家下一次登记的个人价格倍率提高 25%；不同玩家互不影响。倍率是否跨遗产档位累计仍待最终确认。等级是游戏内价值分级，不代表 UNESCO 官方评级。</p><div class="notice">目录分级方案按四档规划；目前已发布的100项记录尚未完成游戏分级，因此遗产付费登记暂未开放，避免出现未分级或未扣款的虚假登记。每档具体遗产归属以完成审核的遗产目录为准。世界遗产影响力不会因个人基地损毁而消失。</div></section>'+
  '<section class="panel law-section" id="law-rank"><div class="eyebrow">05 / GLOBAL RANKINGS</div><h2>四大独立排行榜</h2><div class="rules-rank"><b>全球词汇排行榜</b><p>按玩家最近一次有效词汇评估结果排序，展示前 50 名。可以重新测试，最新有效结果更新排名；初始奖励不重复发放。</p></div><div class="rules-rank"><b>个人造物影响力排行榜</b><p>按单个个人造物的影响力排序，展示造物名称、创造者头像与昵称。同一玩家可以有多个造物上榜。基地损毁期间，其造物退出此榜。</p></div><div class="rules-rank"><b>世界遗产重建排行榜</b><p>按单项已登记遗产的固定影响力排序，展示遗产名称、登记者头像与昵称。基地损毁不影响此榜。</p></div><div class="rules-rank"><b>全球个人总影响力排行榜</b><p>按玩家个人总影响力排序：有效个人造物影响力 + 已登记世界遗产影响力。基地损毁时暂不计入个人造物影响力，但保留世界遗产影响力。</p></div><div class="formula">影响力榜同分时：比较相关玩家最近一次有效词汇评估；词汇量较高者排名靠前。</div></section>'+
@@ -1668,20 +1813,88 @@ function rankingsPage(){
  '<div class="panel ranking-panel"><div class="tablehead"><h3>世界遗产重建排行榜</h3><span class="tag cyan">TOP 50</span></div>'+heritageRows+'<div class="notice">只展示已审核通过且已分配游戏影响力等级的遗产登记。</div></div>'+
  '<div class="panel ranking-panel"><div class="tablehead"><h3>全球个人总影响力排行榜</h3><span class="tag gold">TOP 50</span></div>'+totalRows+'<div class="notice">个人造物影响力 + 已登记世界遗产影响力。基地损毁时暂不计入个人造物部分。</div></div></div>';
 }
+const BASE_STORM_CYCLE_MS=48*60*60*1000;
+const BASE_STORM_EPOCH_UTC=Date.UTC(2026,11,15,0,0,0);
+let baseUpgradePulse=false;
+function getBaseStormCycle(now=Date.now()){
+ const elapsed=Math.max(0,now-BASE_STORM_EPOCH_UTC);
+ const cycleIndex=Math.floor(elapsed/BASE_STORM_CYCLE_MS);
+ const nextAt=BASE_STORM_EPOCH_UTC+(cycleIndex+1)*BASE_STORM_CYCLE_MS;
+ const remaining=Math.max(0,nextAt-now);
+ const elapsedInCycle=elapsed%BASE_STORM_CYCLE_MS;
+ const progress=Math.max(0,Math.min(100,elapsedInCycle/BASE_STORM_CYCLE_MS*100));
+ const hours=remaining/3600000;
+ const threat=hours<=3?'CRITICAL':hours<=12?'HIGH':hours<=24?'MODERATE':'LOW';
+ const threatCn=hours<=3?'极高':hours<=12?'高':hours<=24?'中等':'低';
+ return {nextAt,remaining,progress,threat,threatCn};
+}
+function formatStormCountdown(ms){
+ const total=Math.max(0,Math.floor(ms/1000));
+ const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;
+ return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function updateBaseStormHud(){
+ const root=document.getElementById('baseStormHud');
+ if(!root)return;
+ const info=getBaseStormCycle();
+ const countdown=document.getElementById('baseStormCountdown');
+ const threat=document.getElementById('baseStormThreat');
+ const progress=document.getElementById('baseStormProgress');
+ const progressLabel=document.getElementById('baseStormProgressLabel');
+ const arrival=document.getElementById('baseStormArrival');
+ if(countdown)countdown.textContent=formatStormCountdown(info.remaining);
+ if(threat){threat.textContent=info.threat+' / '+info.threatCn;threat.dataset.level=info.threat.toLowerCase();}
+ if(progress)progress.style.width=info.progress.toFixed(2)+'%';
+ if(progressLabel)progressLabel.textContent=info.progress.toFixed(1)+'% CYCLE ELAPSED';
+ if(arrival)arrival.textContent=new Date(info.nextAt).toISOString().replace('T',' ').slice(0,16)+' UTC';
+}
+function baseDefenseSvg(level){
+ const tier=level>=8?3:level>=4?2:1;
+ const ticks=Array.from({length:tier===2?32:48},(_,i)=>{
+  const angle=(i/(tier===2?32:48))*Math.PI*2;
+  const r1=tier===2?139:153,r2=tier===2?148:162;
+  const x1=320+Math.cos(angle)*r1,y1=166+Math.sin(angle)*r1;
+  const x2=320+Math.cos(angle)*r2,y2=166+Math.sin(angle)*r2;
+  return '<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" class="shield-tick"/>';
+ }).join('');
+ const shield=tier===1
+  ?'<ellipse cx="320" cy="168" rx="91" ry="119" class="shield-single"/><path d="M229 168 Q320 28 411 168" class="shield-arc"/>'
+  :tier===2
+   ?'<ellipse cx="320" cy="166" rx="137" ry="119" class="shield-ring"/><ellipse cx="320" cy="166" rx="123" ry="105" class="shield-inner"/><path d="M183 166 Q320 -10 457 166" class="shield-arc"/>'
+   :'<ellipse cx="320" cy="166" rx="163" ry="128" class="shield-ring"/><ellipse cx="320" cy="166" rx="145" ry="113" class="shield-inner"/><ellipse cx="320" cy="166" rx="127" ry="98" class="shield-cross"/><path d="M157 166 Q320 -28 483 166" class="shield-arc"/>';
+ let building='';
+ if(tier===1){
+  building='<path class="structure-fill" d="M320 62 L361 112 L361 215 L320 253 L279 215 L279 112 Z"/><path class="structure-line" d="M320 62 L320 253 M279 112 L361 112 M279 215 L361 215 M279 112 L320 153 L361 112 M279 215 L320 174 L361 215"/><path class="structure-line" d="M300 132 L340 132 L340 195 L300 195 Z"/><circle cx="320" cy="94" r="8" class="energy-core"/>';
+ }else if(tier===2){
+  building='<g class="tower-core"><path class="structure-fill" d="M320 42 L351 83 L351 225 L320 266 L289 225 L289 83 Z"/><path class="structure-line" d="M320 42 L320 266 M289 83 L351 83 M289 225 L351 225 M289 83 L320 122 L351 83 M289 225 L320 185 L351 225"/><path class="structure-line" d="M301 105 L339 105 L339 207 L301 207 Z"/><path class="structure-line" d="M310 64 L320 51 L330 64 L330 83 L310 83 Z"/><circle cx="320" cy="145" r="13" class="energy-core"/><circle cx="320" cy="145" r="23" class="core-halo"/></g><g class="stabilizer-wing"><path class="structure-fill" d="M278 132 L238 111 L205 136 L218 204 L278 220 Z"/><path class="structure-line" d="M278 132 L238 111 L205 136 L218 204 L278 220 M238 111 L244 206 M205 136 L278 175 M218 204 L278 175"/><path class="structure-line" d="M362 132 L402 111 L435 136 L422 204 L362 220 Z M402 111 L396 206 M435 136 L362 175 M422 204 L362 175"/></g><path class="energy-bridge" d="M236 166 L289 166 M351 166 L404 166"/><path class="structure-line" d="M300 91 L340 91 M300 225 L340 225"/>';
+ }else{
+  building='<g class="array-ring"><ellipse cx="320" cy="167" rx="112" ry="82" class="structure-line"/><ellipse cx="320" cy="167" rx="89" ry="64" class="structure-line" transform="rotate(58 320 167)"/><ellipse cx="320" cy="167" rx="89" ry="64" class="structure-line" transform="rotate(-58 320 167)"/></g><g class="tower-core"><path class="structure-fill" d="M320 20 L347 61 L347 222 L320 263 L293 222 L293 61 Z"/><path class="structure-line" d="M320 20 L320 263 M293 61 L347 61 M293 222 L347 222 M293 61 L320 100 L347 61 M293 222 L320 182 L347 222"/><path class="structure-line" d="M305 84 L335 84 L335 206 L305 206 Z"/><circle cx="320" cy="139" r="15" class="energy-core"/><circle cx="320" cy="139" r="29" class="core-halo"/><path class="signal-spire" d="M320 20 L320 0 M313 10 Q320 -1 327 10 M307 3 Q320 -15 333 3"/></g><g class="stabilizer-wing"><path class="structure-fill" d="M291 126 L220 87 L177 123 L197 208 L291 228 Z"/><path class="structure-line" d="M291 126 L220 87 L177 123 L197 208 L291 228 M220 87 L230 217 M177 123 L291 174 M197 208 L291 174"/><path class="structure-fill" d="M349 126 L420 87 L463 123 L443 208 L349 228 Z"/><path class="structure-line" d="M349 126 L420 87 L463 123 L443 208 L349 228 M420 87 L410 217 M463 123 L349 174 M443 208 L349 174"/></g><path class="energy-bridge" d="M198 163 L293 163 M347 163 L442 163"/><path class="field-grid" d="M190 80 L450 252 M450 80 L190 252 M235 42 L405 290 M405 42 L235 290"/>';
+ }
+ return '<svg class="base-defense-svg tier-'+tier+'" viewBox="0 0 640 330" role="img" aria-label="基地 '+level+' 级全息防御建筑">'+
+ '<defs><linearGradient id="baseCyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ffff"/><stop offset=".48" stop-color="#4ee8e0"/><stop offset="1" stop-color="#398dff"/></linearGradient><linearGradient id="baseFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#67fff0" stop-opacity=".28"/><stop offset="1" stop-color="#3189ff" stop-opacity=".035"/></linearGradient><radialGradient id="baseCore"><stop stop-color="#efffff"/><stop offset=".3" stop-color="#67fff0"/><stop offset="1" stop-color="#36aaff" stop-opacity="0"/></radialGradient></defs>'+
+ '<g class="shield-geometry">'+shield+ticks+'</g><g class="base-structure">'+building+'</g>'+
+ '<g class="projection-platform"><ellipse cx="320" cy="285" rx="122" ry="17"/><ellipse cx="320" cy="285" rx="91" ry="9"/><path d="M198 285 L225 297 L415 297 L442 285"/></g>'+
+ '<g class="scan-beam"><path d="M160 168 H480"/></g></svg>';
+}
 function basePage(){
  const has=!!state.baseExists,level=Number(state.baseLevel||0),integrity=Number(state.baseIntegrity||0);
  const nextCost=has?Math.ceil(800*Math.pow(1.3,Math.max(0,level-1))):500;
  const stormDamage=has?Math.ceil(200*Math.pow(.92,Math.max(0,level-1))):'—';
  const pct=has?Math.max(0,Math.min(100,integrity/10)):0;
+ const storm=getBaseStormCycle();
  const action=!has?'<button class="btn" onclick="createBase()" '+(state.nec<500?'disabled':'')+'>建立个人基地 · 500 NEC</button>':'<button class="btn" onclick="upgradeBase()" '+(state.nec<nextCost||level>=100||integrity<=0?'disabled':'')+'>升级至 '+(level+1)+' 级 · '+nextCost.toLocaleString()+' NEC</button>';
- return head('SURVIVAL BASE / 005','你的基地，是重建的起点。','基地建造与等级升级已接入服务器；风暴尚未开启，不会在测试期间自动扣除完整度。')+sectionArt('base')+
- '<div class="grid two"><div class="panel"><div class="eyebrow">基地状态 · BASE STATUS / '+(has?(integrity>0?'OPERATIONAL':'DESTROYED'):'NOT ESTABLISHED')+'</div><div class="preview base-preview" style="margin:15px 0"><div class="orb"></div><div style="position:relative;z-index:1;text-align:center"><div style="font-size:64px;filter:drop-shadow(0 0 15px #7ee1d8)">⌂</div><div class="mono small" style="color:#b5d8d8">SURVIVAL BASE · CORE</div></div><div class="preview-label">PERSONAL TERRITORY / '+escapeHtml(state.id)+'</div></div>'+
+ const tier=level>=8?3:level>=4?2:1;
+ return head('SURVIVAL BASE / 005','你的基地，是重建的起点。','基地等级与完整度已连接服务器；风暴周期设定为每 48 小时一次，当前显示预警倒计时，不会在此页面自动扣除完整度。')+sectionArt('base')+
+ '<div class="grid two"><div class="panel base-status-panel"><div class="eyebrow">基地状态 · BASE STATUS / '+(has?(integrity>0?'OPERATIONAL':'DESTROYED'):'NOT ESTABLISHED')+' <span class="base-level-chip">LV.'+(has?level:'—')+'</span></div>'+
+ '<div class="preview base-preview '+(baseUpgradePulse?'upgrade-scan':'')+'" style="margin:15px 0"><div class="orb"></div><div class="base-holo-stage tier-'+tier+'">'+baseDefenseSvg(level)+'<div class="base-core-caption">SURVIVAL BASE · DEFENCE CORE <span>LEVEL '+(has?String(level).padStart(2,'0'):'--')+'</span></div></div><div class="preview-label">PERSONAL TERRITORY / '+escapeHtml(state.id)+'</div></div>'+
+ '<div class="base-storm-hud" id="baseStormHud"><div class="base-storm-head"><span><i></i> STORM CYCLE / 48H</span><b id="baseStormThreat" data-level="'+storm.threat.toLowerCase()+'">'+storm.threat+' / '+storm.threatCn+'</b></div><div class="base-storm-time"><small>NEXT STORM IN</small><strong id="baseStormCountdown">'+formatStormCountdown(storm.remaining)+'</strong><span>HH : MM : SS</span></div><div class="base-storm-track"><i id="baseStormProgress" style="width:'+storm.progress.toFixed(2)+'%"></i></div><div class="base-storm-foot"><span id="baseStormProgressLabel">'+storm.progress.toFixed(1)+'% CYCLE ELAPSED</span><span id="baseStormArrival">'+new Date(storm.nextAt).toISOString().replace('T',' ').slice(0,16)+' UTC</span></div><div class="base-storm-note">48-HOUR FORECAST · DISPLAY ONLY / NO AUTOMATIC DAMAGE</div></div>'+
  '<div class="grid four"><div><div class="metric">'+(has?integrity.toLocaleString():'—')+'</div><div class="metric-label">当前完整度</div></div><div><div class="metric">'+(has?level+'级':'—')+'</div><div class="metric-label">基地等级</div></div><div><div class="metric">1,000</div><div class="metric-label">完整度上限</div></div><div><div class="metric">'+stormDamage+'</div><div class="metric-label">单次风暴预计损失</div></div></div><div class="bar" style="margin-top:15px"><span style="width:'+pct+'%"></span></div><div class="divider"></div>'+action+
- (has&&integrity<1000?'<div class="notice">完整度修复价格尚未确定，暂不开放扣款。风暴系统尚未开启。</div>':'')+'<div class="muted small" style="margin-top:12px">当前余额：'+state.nec.toLocaleString()+' NEC</div></div>'+
- '<div class="panel"><div class="eyebrow">BASE DEFENCE / 防御系统</div><h3 style="font-size:20px">风暴防御监测</h3><div style="font-size:30px;margin:18px 0">◌ <span style="font-size:15px;color:var(--muted)">NOT YET ACTIVE</span></div><p class="muted small" style="line-height:1.9">基地完整度、等级、建造和升级已保存至服务器。风暴发生频率、修复与重建价格仍待最终确定，因此当前不会模拟风暴，也不会擅自扣除耐久度。</p><div class="divider"></div><div class="leader"><div><strong>基地建造</strong><small>一次性 500 NEC · 初始 1 级 · 完整度 1,000</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>基地升级</strong><small>每级费用按 30% 复利递增</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>风暴伤害</strong><small>按基地等级公式计算，事件尚未启用</small></div><span class="tag">待开启</span></div></div></div>';
+ (has&&integrity<1000?'<div class="notice">完整度修复价格尚未确定，暂不开放扣款。风暴自动结算尚未接入。</div>':'')+'<div class="muted small" style="margin-top:12px">当前余额：'+state.nec.toLocaleString()+' NEC</div></div>'+
+ '<div class="panel"><div class="eyebrow">BASE DEFENCE / 防御系统</div><h3 style="font-size:20px">风暴防御监测</h3><div class="base-defence-summary"><span class="base-defence-pulse"></span><strong>48H</strong><small>周期风暴监测已配置</small></div><p class="muted small" style="line-height:1.9">风暴预计每 48 小时抵达一次。预警倒计时按统一 UTC 周期计算；基地等级越高，单次风暴预计损失越低。当前页面展示预警与损失预测，自动扣除完整度仍需后端事件结算支持。</p><div class="divider"></div><div class="leader"><div><strong>基地建造</strong><small>一次性 500 NEC · 初始 1 级 · 完整度 1,000</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>基地升级</strong><small>每级费用按 30% 复利递增</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>风暴周期</strong><small>每 48 小时一次 · UTC 同步预警</small></div><span class="tag cyan">已设定</span></div></div></div>';
 }
+setInterval(updateBaseStormHud,1000);
 async function createBase(){if(!authReady||!neSupabase)return;try{const {data,error}=await neSupabase.rpc('create_player_base');if(error)throw error;await loadPlayerProgress();sync();render('base');toast('个人基地已建立，扣除 500 NEC。')}catch(error){toast('基地建立失败：'+(error.message||'请稍后重试。'))}}
-async function upgradeBase(){if(!authReady||!neSupabase)return;try{const {data,error}=await neSupabase.rpc('upgrade_player_base');if(error)throw error;await loadPlayerProgress();sync();render('base');toast('基地升级至 '+data.base_level+' 级，扣除 '+Number(data.cost).toLocaleString()+' NEC。')}catch(error){toast('基地升级失败：'+(error.message||'请稍后重试。'))}}
+async function upgradeBase(){if(!authReady||!neSupabase)return;try{const {data,error}=await neSupabase.rpc('upgrade_player_base');if(error)throw error;await loadPlayerProgress();baseUpgradePulse=true;sync();render('base');setTimeout(()=>{baseUpgradePulse=false},1500);toast('基地升级至 '+data.base_level+' 级，扣除 '+Number(data.cost).toLocaleString()+' NEC。')}catch(error){toast('基地升级失败：'+(error.message||'请稍后重试。'))}}
 async function repairBase(){toast('基地修复价格尚未由玩家确认，暂未开放扣款。')}
 let builder={style:'未来主义',material:'玻璃 + 白色石材',scale:'大型',floors:'12',color:'冰川白',description:'',name:''};function workshopPage(){return `${head('ARCHITECTURE WORKSHOP / 006','设计一座属于你的建筑。','参数化设计 + 自由文字描述。V1.0 优先采用免费素材组合，不承诺免费 AI 图片生成服务。')}${sectionArt('workshop')}<div class="grid two"><div class="panel"><div class="eyebrow">01 / 建筑设计参数 · DESIGN PARAMETERS</div><h3 style="font-size:18px;margin:8px 0 18px">建筑设计参数</h3><div class="formgroup"><label class="fieldlabel">建筑风格</label><div class="choice">${['未来主义','现代主义','古典主义','东方建筑','生态建筑','极简主义'].map(x=>`<button class="${builder.style===x?'selected':''}" onclick="setBuilder('style','${x}',this)">${x}</button>`).join('')}</div></div><div class="formgroup"><label class="fieldlabel">主要材料</label><select class="field" onchange="builder.material=this.value;updatePreview()"><option ${builder.material==='玻璃 + 白色石材'?'selected':''}>玻璃 + 白色石材</option><option ${builder.material==='钢材 + 玻璃'?'selected':''}>钢材 + 玻璃</option><option ${builder.material==='木材 + 石材'?'selected':''}>木材 + 石材</option><option ${builder.material==='混凝土 + 金属'?'selected':''}>混凝土 + 金属</option><option ${builder.material==='再生材料 + 植被'?'selected':''}>再生材料 + 植被</option></select></div><div class="formrow"><div class="formgroup"><label class="fieldlabel">建筑规模</label><select class="field" onchange="builder.scale=this.value;updatePreview()"><option ${builder.scale==='大型'?'selected':''}>大型</option><option ${builder.scale==='中型'?'selected':''}>中型</option><option ${builder.scale==='小型'?'selected':''}>小型</option><option ${builder.scale==='巨型地标'?'selected':''}>巨型地标</option></select></div><div class="formgroup"><label class="fieldlabel">楼层数量</label><input class="field" type="number" min="1" max="100" value="${escapeHtml(builder.floors)}" oninput="builder.floors=this.value;updatePreview()"></div></div><div class="formgroup"><label class="fieldlabel">主色调</label><div class="choice">${['冰川白','深海蓝','古文明金','生态绿','星云紫','赤陶色'].map(x=>`<button class="${builder.color===x?'selected':''}" onclick="setBuilder('color','${x}',this)">${x}</button>`).join('')}</div></div><div class="formgroup"><label class="fieldlabel">自由描述 / DESIGN BRIEF</label><textarea class="field" rows="4" placeholder="描述建筑的灵感、空间、环境与细节……" oninput="builder.description=this.value">${escapeHtml(builder.description)}</textarea></div><div class="formgroup"><label class="fieldlabel">建筑名称</label><input class="field" id="buildingName" value="${escapeHtml(builder.name)}" placeholder="例如：THE LAST SANCTUARY" oninput="builder.name=this.value"></div><div class="notice">当前测试期基础个人造物建造价：1,000 NEC（类别价格表待确认）。需要先建立个人基地。每件造物独立升级，费用按 30% 递增；每实际支出 25 NEC 获得 1 点影响力。</div><button class="btn" id="saveBuildingButton" onclick="createBuilding()" ${!state.baseExists||state.nec<1000?'disabled':''}>${!state.baseExists?'请先建立个人基地':state.nec<1000?'NEC 不足 · 需要 1,000':'支付 1,000 NEC · 建造个人造物 →'}</button></div><div><div class="preview builder-preview" id="builderPreview"><div class="orb"></div><div class="tower"></div><div class="preview-label">实时建筑概念预览 · LIVE DESIGN PREVIEW</div></div><div class="panel" style="margin-top:15px"><div class="eyebrow">02 / VISUAL OUTPUT</div><h3>建筑概念效果图</h3><p class="muted small" style="line-height:1.8">当前原型提供参数预览和设计档案保存。免费 AI 生成服务并无稳定、无限的零成本保证，因此暂不接入付费 API。未来可在确认免费额度与授权后增加 AI 图片生成。</p><div class="grid two"><div class="tag">NO PAID API</div><div class="tag">PLAYER DESIGN DATA</div></div></div></div></div><div class="panel" style="margin-top:16px"><div class="tablehead"><h3>我的个人造物作品库 · MY CREATIONS</h3><div style="display:flex;gap:8px;align-items:center"><span class="tag cyan">${state.created.length} DESIGNS</span><button class="btn secondary" onclick="refreshMyCreations()">刷新 ↻</button></div></div><div id="myCreationCollection">${renderMyCreations()}</div></div>`}
 function renderMyCreations(){if(state.creationLoadError&&!state.created.length)return '<div class="notice">作品库读取失败：'+escapeHtml(state.creationLoadError)+'</div>';if(!state.createdLoaded&&!state.created.length)return '<div class="muted small">正在连接服务器并读取你的个人造物…</div>';return state.created.length?state.created.map(x=>`<div class="leader"><div class="rank">✳</div><div><strong>${escapeHtml(x.name)}</strong><small>${escapeHtml(x.style)} · ${escapeHtml(x.scale)} · ${Number(x.floors||0)}层 · ${Number(x.level||1)}级 · 累计支出 ${Number(x.total_spent||0).toLocaleString()} NEC</small><small>影响力 ${Number(x.influence_points||0).toLocaleString()}</small></div><button class="btn secondary" onclick="upgradeBuilding('${x.id}')">升级 · ${Math.ceil(1000*Math.pow(1.3,Number(x.level||1))).toLocaleString()} NEC</button></div>`).join(''):'<div class="muted small">服务器确认：当前探索者尚无个人造物记录。</div>'}
