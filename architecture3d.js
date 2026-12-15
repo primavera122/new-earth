@@ -19,7 +19,7 @@
   if(opts.alpha!==undefined){m.alpha=opts.alpha;m.transparencyMode=B().PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false}
   if(opts.emissive){m.emissiveColor=C(opts.emissive)}
   if(opts.bump){m.bumpTexture=noiseTexture(scene,name+'_grain');m.bumpTexture.level=.22}
-  if(opts.fresnel){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.65;m.clearCoat.roughness=.12}
+  if(opts.fresnel&&m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.65;m.clearCoat.roughness=.12}
   return m;
  }
  function mount(canvas,design){
@@ -41,7 +41,8 @@
    glass:material(scene,'architectural-glass','#73c9dc',.12,.12,{alpha:.38,fresnel:true}),
    green:material(scene,'living-green','#4d966e',.05,.9,{bump:true}),
    energy:material(scene,'energy-core','#5eeaff',.2,.18,{emissive:'#39dff5'}),
-   terracotta:material(scene,'terracotta','#b9785f',.05,.86,{bump:true})
+   terracotta:material(scene,'terracotta','#b9785f',.05,.86,{bump:true}),
+   wood:material(scene,'warm-wood','#79583f',.08,.78,{bump:true})
   };
   const all=[];
   const add=(mesh,mat)=>{mesh.material=mat;all.push(mesh);return mesh};
@@ -63,22 +64,24 @@
    const h=Math.max(2.4,Math.min(14,floors*.22))*scale;
    const w=2.1*scale,dep=1.7*scale;
    base(1.7*scale);
-   const roofMat=d.color==='赤陶色'?mats.terracotta:mats.stone;
+   const roofMat=d.color==='赤陶色'?mats.terracotta:bodyMat;
+   const bodyMat=d.material==='钢材 + 玻璃'||d.material==='混凝土 + 金属'?mats.metal:d.material==='木材 + 石材'?mats.wood:d.material==='再生材料 + 植被'?mats.green:bodyMat;
+   bodyMat.albedoColor=C(palette[d.color]||'#d6e0df');
    switch(d.template_type||'spire_ark'){
     case 'dome_temple':
-     box('temple-podium',w*2,.35,dep*1.8,0,.72,0,mats.stone);
+     box('temple-podium',w*2,.35,dep*1.8,0,.72,0,bodyMat);
      for(let i=0;i<8;i++){const a=i*Math.PI/4;const p=cyl('temple-column',.13,.16,h*.48,Math.cos(a)*w*.78,h*.48+0.9,Math.sin(a)*dep*.72,mats.gold,16)}
-     cyl('temple-cella',w*1.2,w*1.2,h*.46,0,h*.24+.85,0,mats.stone);
+     cyl('temple-cella',w*1.2,w*1.2,h*.46,0,h*.24+.85,0,bodyMat);
      const dome=sphere('temple-dome',0,h*.82+.9,0,w*1.18,h*.75,dep*1.18,roofMat);dome.scaling.y*=.72;
      cone('temple-finial',.22,.85,0,h*1.55+.7,0,mats.gold);break;
     case 'eco_megastructure':
-     for(let i=0;i<Math.min(8,Math.max(3,Math.ceil(floors/3)));i++){const y=.9+i*(h/Math.min(8,Math.max(3,Math.ceil(floors/3))));const factor=1+(i%2)*.2;box('eco-terrace-'+i,w*2.3*factor,.42,dep*2.1*factor,0,y,0,i%2?mats.stone:mats.green);box('eco-glass-core-'+i,w*1.15,.65,dep*1.05,0,y+.5,0,mats.glass);for(let k=0;k<5;k++)sphere('eco-canopy-'+i+'-'+k,-w*.9+k*w*.45,y+.55,dep*.72,.25,.14,.25,mats.green)}
+     for(let i=0;i<Math.min(8,Math.max(3,Math.ceil(floors/3)));i++){const y=.9+i*(h/Math.min(8,Math.max(3,Math.ceil(floors/3))));const factor=1+(i%2)*.2;box('eco-terrace-'+i,w*2.3*factor,.42,dep*2.1*factor,0,y,0,i%2?bodyMat:mats.green);box('eco-glass-core-'+i,w*1.15,.65,dep*1.05,0,y+.5,0,mats.glass);for(let k=0;k<5;k++)sphere('eco-canopy-'+i+'-'+k,-w*.9+k*w*.45,y+.55,dep*.72,.25,.14,.25,mats.green)}
      break;
     case 'twin_towers':
      for(const x of [-w*.65,w*.65]){box('twin-tower',w*.78,h,dep*.8,x,h/2+.65,0,mats.glass);floorBands(Math.min(floors,18),w*.78,dep*.8,h);cone('twin-crown',w*.5,.75,x,h+.95,0,mats.gold)}
      box('skybridge',w*1.5,.3,dep*.9,0,h*.58+.65,0,mats.metal);break;
     case 'eastern_palace':
-     box('palace-courtyard',w*2.4,.35,dep*2.1,0,.72,0,mats.stone);
+     box('palace-courtyard',w*2.4,.35,dep*2.1,0,.72,0,bodyMat);
      for(let i=0;i<3;i++){const y=.95+i*h/4,ww=w*(1.7-i*.32),dd=dep*(1.5-i*.25);box('palace-hall-'+i,ww,.75,dd,0,y,0,mats.terracotta);const roof=cone('palace-roof-'+i,ww*.78,.52,0,y+.55,0,roofMat);roof.scaling.z=dd/ww;roof.rotation.y=Math.PI/4}
      for(let i=0;i<6;i++)box('palace-pillar-'+i,.11,h*.48,.11,-w+i*w*.4,h*.24+.85,dep*.68,mats.gold);break;
     case 'orbital_citadel':
@@ -88,7 +91,7 @@
      for(let i=0;i<6;i++){const a=i*Math.PI/3;box('orbital-module-'+i,.65,.7,.75,Math.cos(a)*w*1.3,h*.55+.8,Math.sin(a)*w*1.3,mats.metal)}break;
     case 'spire_ark':
     default:
-     box('spire-lower',w*1.4,h*.55,dep*1.25,0,h*.275+.65,0,mats.stone);
+     box('spire-lower',w*1.4,h*.55,dep*1.25,0,h*.275+.65,0,bodyMat);
      box('spire-glass-core',w*.82,h*.86,dep*.78,0,h*.43+.85,0,mats.glass);
      for(let i=0;i<Math.min(20,floors);i++){const y=.95+(i+.5)*(h*.86/Math.min(20,floors));box('spire-floor-'+i,w*.95,.045,dep*.9,0,y,0,mats.gold)}
      cone('spire-crown',w*.55,1.6,0,h+.95,0,mats.gold);
