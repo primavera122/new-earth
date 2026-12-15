@@ -324,14 +324,7 @@ function safeHttpsUrl(value) {
   }
 }
 function normalizeHeritageImageUrl(value) {
-  const safe = safeHttpsUrl(value);
-  if (!safe) return '';
-  try {
-    const parsed = new URL(safe);
-    // Wikimedia's standard public image host is more widely compatible than the thumbnail edge host.
-    if (parsed.hostname === 'thumb.wikimedia.org') parsed.hostname = 'upload.wikimedia.org';
-    return parsed.href;
-  } catch (_) { return ''; }
+  return safeHttpsUrl(value);
 }
 function handleHeritageImageError(img) {
   if (!img || img.dataset.fallbackTried === 'yes') {
