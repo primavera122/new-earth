@@ -501,16 +501,27 @@ function retryWorldHeritageSites(){
 
 
 async function loadPlayerBuildings(){
-  if(!neSupabase||!currentAuthUser?.id){state.creationLoadError='身份或数据库连接尚未准备好。';return}
-  const columns='id,owner_id,explorer_id,name,style,material,scale,floors,color,description,level,total_spent,influence_points,is_active,created_at';
-  const [byOwner,byExplorer]=await Promise.all([
-    neSupabase.from('player_buildings').select(columns).eq('owner_id',currentAuthUser.id).order('created_at',{ascending:false}),
-    neSupabase.from('player_buildings').select(columns).eq('explorer_id',state.id).order('created_at',{ascending:false})
-  ]);
-  if(byOwner.error&&byExplorer.error){state.creationLoadError='按账号与探索者编号读取均失败：'+byOwner.error.message+' / '+byExplorer.error.message;state.createdLoaded=true;console.error('Player buildings load failed',byOwner.error,byExplorer.error);return}
-  const merged=new Map();for(const row of [...(byOwner.data||[]),...(byExplorer.data||[])])merged.set(row.id,row);
-  state.created=[...merged.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  state.creationLoadError=byOwner.error||byExplorer.error?'部分查询失败，已显示可读取记录。':null;state.createdLoaded=true;
+  if(!neSupabase||!currentAuthUser?.id||!state.id){
+    state.creationLoadError='身份或数据库连接尚未准备好。';
+    state.createdLoaded=true;
+    return;
+  }
+  // Read only public showcase fields. The private auth owner_id is deliberately not selected.
+  const columns='id,explorer_id,name,style,material,scale,floors,color,description,level,total_spent,influence_points,is_active,created_at';
+  try{
+    const {data,error}=await neSupabase.from('player_buildings')
+      .select(columns)
+      .eq('explorer_id',state.id)
+      .order('created_at',{ascending:false});
+    if(error)throw error;
+    state.created=data||[];
+    state.creationLoadError=null;
+  }catch(error){
+    state.created=[];
+    state.creationLoadError='个人作品库读取失败：'+(error?.message||'网络请求失败');
+    console.error('Player buildings load failed',error);
+  }
+  state.createdLoaded=true;
 }
 async function loadGlobalRankings(){
   if(!neSupabase)return;
