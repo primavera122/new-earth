@@ -233,6 +233,107 @@ create policy "Players manage their own favorites" on public.community_favorites
   with check (user_id=(select auth.uid()));
 grant select,insert,delete on public.community_favorites to authenticated;
 
+
+create table if not exists public.community_building_likes (
+  building_id uuid not null references public.player_buildings(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(building_id,user_id)
+);
+alter table public.community_building_likes enable row level security;
+drop policy if exists "Building likes are readable" on public.community_building_likes;
+create policy "Building likes are readable" on public.community_building_likes
+  for select to authenticated using (true);
+drop policy if exists "Players can like approved buildings once" on public.community_building_likes;
+create policy "Players can like approved buildings once" on public.community_building_likes
+  for insert to authenticated with check (
+    user_id=(select auth.uid()) and exists(
+      select 1 from public.player_buildings b where b.id=building_id
+        and b.review_status='approved' and b.is_active=true
+    )
+  );
+drop policy if exists "Players can unlike buildings" on public.community_building_likes;
+create policy "Players can unlike buildings" on public.community_building_likes
+  for delete to authenticated using (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_building_likes to authenticated;
+
+create or replace function private.apply_building_like_influence()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_owner uuid;
+begin
+  if tg_op='INSERT' then
+    select owner_id into v_owner from public.player_buildings where id=new.building_id;
+    if v_owner is not null and v_owner<>new.user_id then
+      update public.player_progress set community_influence_points=community_influence_points+5,updated_at=now()
+      where auth_user_id=v_owner;
+    end if;
+    return new;
+  elsif tg_op='DELETE' then
+    select owner_id into v_owner from public.player_buildings where id=old.building_id;
+    if v_owner is not null and v_owner<>old.user_id then
+      update public.player_progress set community_influence_points=greatest(0,community_influence_points-5),updated_at=now()
+      where auth_user_id=v_owner;
+    end if;
+    return old;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists community_building_like_influence_trigger on public.community_building_likes;
+create trigger community_building_like_influence_trigger
+after insert or delete on public.community_building_likes
+for each row execute function private.apply_building_like_influence();
+
+create table if not exists public.community_building_comments (
+  id uuid primary key default gen_random_uuid(),
+  building_id uuid not null references public.player_buildings(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  explorer_id text not null,
+  content text not null check(char_length(trim(content)) between 1 and 1000),
+  status text not null default 'published' check(status in ('published','hidden','removed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists community_building_comments_idx on public.community_building_comments(building_id,created_at);
+alter table public.community_building_comments enable row level security;
+drop policy if exists "Approved building comments are readable" on public.community_building_comments;
+create policy "Approved building comments are readable" on public.community_building_comments
+  for select to authenticated using (status='published');
+drop policy if exists "Players can comment on approved buildings" on public.community_building_comments;
+create policy "Players can comment on approved buildings" on public.community_building_comments
+  for insert to authenticated with check (
+    user_id=(select auth.uid()) and exists(
+      select 1 from public.explorer_profiles p where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
+    ) and exists(select 1 from public.player_buildings b where b.id=building_id and b.review_status='approved' and b.is_active=true)
+  );
+drop policy if exists "Players can remove their own building comments" on public.community_building_comments;
+create policy "Players can remove their own building comments" on public.community_building_comments
+  for delete to authenticated using (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_building_comments to authenticated;
+
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('community-media','community-media',true,8388608,array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict(id) do update set public=true,file_size_limit=8388608,
+  allowed_mime_types=array['image/jpeg','image/png','image/webp','image/gif'];
+
+drop policy if exists "Community media is publicly readable" on storage.objects;
+create policy "Community media is publicly readable" on storage.objects
+  for select to public using (bucket_id='community-media');
+drop policy if exists "Players upload their own community media" on storage.objects;
+create policy "Players upload their own community media" on storage.objects
+  for insert to authenticated with check (
+    bucket_id='community-media' and (storage.foldername(name))[1]=(select auth.uid())::text
+  );
+drop policy if exists "Players delete their own community media" on storage.objects;
+create policy "Players delete their own community media" on storage.objects
+  for delete to authenticated using (
+    bucket_id='community-media' and owner_id=(select auth.uid())::text
+  );
+
+
 create table if not exists public.community_friend_requests (
   id uuid primary key default gen_random_uuid(),
   sender_user_id uuid not null references auth.users(id) on delete cascade,
@@ -938,6 +1039,9 @@ begin
     end if;
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_comments') then
       alter publication supabase_realtime add table public.community_comments;
+    end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_building_comments') then
+      alter publication supabase_realtime add table public.community_building_comments;
     end if;
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='community_dm_messages') then
       alter publication supabase_realtime add table public.community_dm_messages;
