@@ -303,6 +303,8 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fvyv3wDItjbiOk89O2gpdw_mDXsXg_W
 let neSupabase = null;
 let currentAuthUser = null;
 let authReady = false;
+let authInitPromise = null;
+let introEntering = false;
 let currentProfile = null;
 let currentProgress = null;
 
@@ -407,16 +409,16 @@ async function initializeAuth() {
     if (!currentAuthUser) throw new Error('Could not establish an explorer identity.');
     currentProfile = await loadExplorerProfile();
     await loadPlayerProgress();
-    await loadWorldHeritageSites();
-    authReady = true;
     state.id = currentProfile.explorer_id;
     state.player = currentProfile.nickname || '新探索者';
     state.faction = currentProfile.faction_code || 'ASIA';
-    await Promise.all([loadPlayerBuildings(),loadGlobalRankings()]);
+    // Identity and essential player state are ready; optional world data must not block entry.
+    authReady = true;
     setNetworkStatus(currentAuthUser.is_anonymous ? 'CONNECTED · ANONYMOUS' : 'CONNECTED · ACCOUNT');
     sync();
+    Promise.allSettled([loadWorldHeritageSites(),loadPlayerBuildings(),loadGlobalRankings()])
+      .then(()=>{ if(authReady) sync(); });
     // Keep the cinematic prologue visible for returning explorers too.
-    // The player enters the app only after the final prologue action or Skip.
   } catch (error) {
     console.error('NEW EARTH authentication error:', error);
     setNetworkStatus('CONNECTION NEEDS ATTENTION');
@@ -435,7 +437,40 @@ let introIndex=0;
 function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE 0'+(introIndex+1)+' / 06';document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.querySelectorAll('#introProgress i').forEach((el,i)=>el.classList.toggle('active',i===introIndex));document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';void box.offsetWidth;box.classList.add('reveal')},260)}
 function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();return}enterAfterPrologue()}
 function skipIntro(){enterAfterPrologue()}
-function enterAfterPrologue(){if(!authReady){toast('正在建立安全连接，请稍候。');return}document.getElementById('intro').classList.add('hidden');document.getElementById('app').classList.remove('hidden');if(currentProfile?.nickname&&currentProfile?.faction_code){render('world')}else{showOnboarding()}}
+async function startAuthInitialization(){
+  authInitPromise=loadSupabaseSDK().then(()=>initializeAuth()).catch(error=>{
+    console.error('NEW EARTH startup error:',error);
+    setNetworkStatus('CONNECTION NEEDS ATTENTION');
+  });
+  return authInitPromise;
+}
+async function enterAfterPrologue(){
+  if(introEntering)return;
+  introEntering=true;
+  const next=document.getElementById('introNext');
+  if(next){next.disabled=true;next.textContent='正在连接…'}
+  try{
+    if(!authReady){
+      toast('正在连接 NEW EARTH，请稍候…');
+      if(!authInitPromise || !authReady) await startAuthInitialization();
+    }
+    if(!authReady){
+      // One bounded retry gives transient desktop/CDN/network failures a recovery path.
+      await Promise.race([startAuthInitialization(),new Promise(resolve=>setTimeout(resolve,15000))]);
+    }
+    if(!authReady){
+      toast('连接尚未成功。请检查网络后再次点击「重试连接」。');
+      if(next){next.disabled=false;next.textContent='重试连接并进入 →'}
+      return;
+    }
+    document.getElementById('intro').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    if(currentProfile?.nickname&&currentProfile?.faction_code){render('world')}else{showOnboarding()}
+  } finally {
+    introEntering=false;
+    if(next && !authReady){next.disabled=false;next.textContent='重试连接并进入 →'}
+  }
+}
 
 function showOnboarding(){document.getElementById('modalContent').innerHTML=`<div class="eyebrow">CREATE YOUR IDENTITY · 01</div><h2 style="font-size:28px;margin:9px 0">欢迎来到 NEW EARTH。</h2><p class="muted small" style="line-height:1.8">创建你的探索者身份。无需真实姓名或手机号，邮箱绑定可以以后再决定。</p><div class="formgroup"><label class="fieldlabel">探索者昵称（2–24 个字符）</label><input id="onboardName" class="field" placeholder="输入一个昵称" value="${escapeHtml(state.player==='新探索者'?'':state.player)}" maxlength="24"></div><div class="formgroup"><label class="fieldlabel">选择初始阵营</label><select id="onboardFaction" class="field">${['ASIA','EUROPE','AFRICA','AMERICAS','OCEANIA'].map(x=>`<option ${x===state.faction?'selected':''}>${x}</option>`).join('')}</select></div><div class="notice">你的探索者 ID 和阵营档案将保存到 NEW EARTH 数据库。匿名账号无法保证跨设备找回；请不要清除浏览器数据或退出账号，后续我们会加入安全绑定/恢复流程。</div><button class="btn" id="finishIdentityButton" style="margin-top:17px" onclick="finishOnboarding()">确认身份，进入新世界 →</button></div>`;document.getElementById('modal').classList.remove('hidden')}
 async function finishOnboarding(){
@@ -922,10 +957,6 @@ function render(page){state.page=page;document.querySelectorAll('.navbtn').forEa
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 setIntro();
 loadThreeSDK();
-loadSupabaseSDK().then(()=>initializeAuth()).catch(error=>{
-  console.error('NEW EARTH could not load the authentication library:',error);
-  setNetworkStatus('CONNECTION NEEDS ATTENTION');
-  toast('核心连接组件加载失败。请检查网络，点击刷新重试。');
-});
+startAuthInitialization();
 </script>
 </body></html>
