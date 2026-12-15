@@ -1172,7 +1172,7 @@ begin
   if p_question_no not between 1 and 20 or p_selected_option not between 0 and 3 then raise exception 'Invalid answer'; end if;
   select * into v_match from public.pk_matches where id=p_match_id
     and (challenger_user_id=v_user or opponent_user_id=v_user) for update;
-  if not found or v_match.status<>'in_progress' or v_match.challenge_type='ai' then raise exception 'Match unavailable'; end if;
+  if not found or v_match.status<>'in_progress' then raise exception 'Match unavailable'; end if;
   if now()>v_match.started_at+make_interval(secs=>v_match.time_limit_seconds) then raise exception '答题时间已结束。'; end if;
   select count(*) into v_answered from private.pk_match_answers where match_id=p_match_id and user_id=v_user;
   if p_question_no<>v_answered+1 then raise exception '请按顺序完成题目。'; end if;
