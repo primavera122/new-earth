@@ -73,6 +73,7 @@ async function communityLoadFeed(){
     jobs.push(postIds.length?neSupabase.from('community_post_likes').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[],error:null}));
     jobs.push(postIds.length?neSupabase.from('community_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}));
     jobs.push(buildingIds.length?neSupabase.from('player_buildings').select('id,name,explorer_id,template_type,creator_note,review_status').in('id',buildingIds):Promise.resolve({data:[],error:null}));
+    jobs.push(neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('owner_id',currentAuthUser.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false}));
     const all=await Promise.all(jobs);
     all.forEach(x=>{if(x.error)throw x.error;});
     const members=all[0].data||[], ai=all[1].data||[], likes=all[2].data||[], comments=all[3].data||[], buildings=all[4].data||[];
@@ -84,7 +85,7 @@ async function communityLoadFeed(){
     likes.forEach(x=>likeCount[x.post_id]=(likeCount[x.post_id]||0)+1);
     comments.forEach(x=>commentCount[x.post_id]=(commentCount[x.post_id]||0)+1);
     neCommunity.posts=posts;
-    communitySetBody(communityRenderComposer(buildings)+
+    communitySetBody(communityRenderComposer(all[5].data||[])+
       '<div class="ne-community-layout"><div class="ne-community-stack" id="neCommunityFeed">'+
       (posts.length?posts.map(p=>communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount)).join(''):'<div class="ne-community-empty">这里还没有动态。发布第一条消息，开启 NEW EARTH 的社区生活。</div>')+
       '</div><aside class="ne-community-stack"><div class="ne-community-panel"><h3>社区公约</h3><div class="ne-community-muted">尊重交流 · 不泄露个人隐私 · 不骚扰他人 · 不发布违法或有害内容。每位探索者都可以举报或屏蔽不适当的账号。</div></div><div class="ne-community-panel"><h3>官方 AI 竞技玩家</h3><div class="ne-community-person"><div class="ne-community-avatar">AI</div><div class="ne-community-person-main"><b>NEW EARTH AI</b><small>官方身份 · 10,000 词级别</small></div><button onclick="communitySetTab(\'arena\')">挑战</button></div><div class="ne-community-muted">AI 身份公开标注，不伪装真人。</div></div></aside></div>');
@@ -446,11 +447,18 @@ function communityWatchHumanPk(matchId){
   }).subscribe();
 }
 function communityRenderPkResult(result,type){
+  const challengerIsMe=type==='ai'?true:result.challenger_user_id===currentAuthUser.id;
+  const myCorrect=type==='ai'?result.human_correct:(challengerIsMe?result.challenger_correct:result.opponent_correct);
+  const otherCorrect=type==='ai'?result.ai_correct:(challengerIsMe?result.opponent_correct:result.challenger_correct);
+  const myScore=type==='ai'?result.human_score:(challengerIsMe?result.challenger_score:result.opponent_score);
+  const otherScore=type==='ai'?result.ai_score:(challengerIsMe?result.ai_score:result.challenger_score);
+  const myElapsed=type==='ai'?result.human_elapsed_ms:(challengerIsMe?result.challenger_elapsed_ms:result.opponent_elapsed_ms);
+  const otherElapsed=type==='ai'?result.ai_elapsed_ms:(challengerIsMe?result.opponent_elapsed_ms:result.challenger_elapsed_ms);
   const humanWon=type==='ai'?result.winner==='player':result.winner_user_id===currentAuthUser.id;
   const tie=type==='human'&&!result.winner_user_id;
   const title=tie?'平局':humanWon?'挑战成功':'对手胜出';
   const opponent=type==='ai'?'NEW EARTH AI':'对战探索者';
-  return '<section class="ne-community-result"><div class="ne-community-kicker">OFFICIAL MATCH RESULT</div><h3>'+title+'</h3><div class="ne-community-muted">对手：'+opponent+' · 最高难度：'+Number(result.max_vocab_level||0).toLocaleString()+'词级</div><div class="grid three" style="margin-top:16px"><div><div class="metric">'+(result.human_correct??result.challenger_correct??0)+'</div><div class="metric-label">你的正确题数</div></div><div><div class="metric">'+(result.ai_correct??result.opponent_correct??0)+'</div><div class="metric-label">对手正确题数</div></div><div><div class="metric">'+(result.nec_reward||0)+'</div><div class="metric-label">NEC 奖励</div></div></div><div class="divider"></div><div class="ne-community-muted">你的积分：'+(result.human_score??result.challenger_score??0)+' · 对手积分：'+(result.ai_score??result.opponent_score??0)+'<br>你的用时：'+Math.round((result.human_elapsed_ms??result.challenger_elapsed_ms??0)/1000)+' 秒 · 对手用时：'+Math.round((result.ai_elapsed_ms??result.opponent_elapsed_ms??0)/1000)+' 秒<br>NEC 奖励只发给胜者，失败者不扣币。</div><button class="btn" style="margin-top:14px" onclick="communityLoadArena()">返回竞技场</button></section>';
+  return '<section class="ne-community-result"><div class="ne-community-kicker">OFFICIAL MATCH RESULT</div><h3>'+title+'</h3><div class="ne-community-muted">对手：'+opponent+' · 最高难度：'+Number(result.max_vocab_level||0).toLocaleString()+'词级</div><div class="grid three" style="margin-top:16px"><div><div class="metric">'+(myCorrect||0)+'</div><div class="metric-label">你的正确题数</div></div><div><div class="metric">'+(otherCorrect||0)+'</div><div class="metric-label">对手正确题数</div></div><div><div class="metric">'+(result.nec_reward||0)+'</div><div class="metric-label">NEC 奖励</div></div></div><div class="divider"></div><div class="ne-community-muted">你的积分：'+(myScore||0)+' · 对手积分：'+(otherScore||0)+'<br>你的用时：'+Math.round((myElapsed||0)/1000)+' 秒 · 对手用时：'+Math.round((otherElapsed||0)/1000)+' 秒<br>NEC 奖励只发给胜者，失败者不扣币。</div><button class="btn" style="margin-top:14px" onclick="communityLoadArena()">返回竞技场</button></section>';
 }
 
 pages.community=communityPage;
