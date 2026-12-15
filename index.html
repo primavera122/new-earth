@@ -366,7 +366,8 @@ function updatePreview(){
  const floors=Math.max(1,Math.min(100,Number(builder.floors)||12));
  const height=Math.min(210,Math.max(105,Math.round(100+floors*2.4)));
  const width=Math.round(56+22*scale);
- const surface=materials[builder.material]||materials['玻璃 + 白色石材'];
+ const baseSurface=materials[builder.material]||materials['玻璃 + 白色石材'];
+ const surface=[baseSurface[0],colors[builder.color]||baseSurface[1],baseSurface[2]];
  tower.style.height=height+'px';
  tower.style.width=width+'px';
  tower.style.transform='scale('+scale+')';
