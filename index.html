@@ -780,10 +780,17 @@ function heritageMapSvg(){
  return '<div class="heritage-map-shell"><svg class="heritage-map" viewBox="0 0 960 480" role="img" aria-label="全球世界遗产坐标分布图"><defs><linearGradient id="mapGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7debe0" stop-opacity=".14"/><stop offset="1" stop-color="#6585ff" stop-opacity=".04"/></linearGradient></defs><rect width="960" height="480" fill="url(#mapGlow)"/>'+grid.join('')+land+markers+'</svg>'+(located.length?'':'<div class="heritage-map-empty"><span>COORDINATES PENDING</span><strong>遗产坐标正在接入</strong><small>坐标同步完成后，100 个档案将自动点亮地图。</small></div>')+'</div>';
 }
 let heritageGlobeFrame=0,heritageGlobeResize=null,heritageGlobeRenderer=null,heritageGlobeCamera=null,heritageGlobePlanet=null,heritageGlobeTextureState='loading',heritageGlobePins=[],heritageGlobeSelectedPin=null,heritageGlobeAuto=true,heritageGlobeTargetRotation=null;
+function stopHeritageGlobe(){
+ if(heritageGlobeFrame){cancelAnimationFrame(heritageGlobeFrame);heritageGlobeFrame=0}
+ if(heritageGlobeResize){window.removeEventListener('resize',heritageGlobeResize);heritageGlobeResize=null}
+ if(heritageGlobeRenderer){try{heritageGlobeRenderer.dispose();heritageGlobeRenderer.forceContextLoss?.()}catch(error){console.warn('Heritage globe cleanup warning',error)}heritageGlobeRenderer=null}
+ heritageGlobeCamera=null;heritageGlobePlanet=null;heritageGlobePins=[];heritageGlobeSelectedPin=null;heritageGlobeTargetRotation=null;
+}
 function heritageGlobeZoom(delta){if(!heritageGlobeCamera)return;heritageGlobeCamera.position.z=Math.max(3.45,Math.min(11,heritageGlobeCamera.position.z+delta));const label=document.getElementById('heritageGlobeTextureStatus');if(label){label.textContent=heritageGlobeTextureState==='loaded'?(heritageGlobeCamera.position.z<5.7?'NASA卫星底图 · 局部放大':'NASA全球卫星影像'):heritageGlobeTextureState==='failed'?'NASA影像暂不可用 · 坐标仍可交互':'NASA影像加载中 · 地球与坐标已就绪';}}
 function heritageGlobeReset(){if(!heritageGlobeCamera||!heritageGlobePlanet)return;heritageGlobeCamera.position.z=8.2;heritageGlobePlanet.rotation.set(0,0,0);heritageGlobeSelectedPin=null;}
 function heritageGlobeAutoRotate(){heritageGlobeAuto=!heritageGlobeAuto;const b=document.querySelector('.archive-globe-top .archive-live');if(b)b.innerHTML='<i></i> '+(heritageGlobeAuto?'AUTO ROTATION':'ROTATION PAUSED');}
 function initHeritageGlobe(){
+ stopHeritageGlobe();
  const host=document.getElementById('heritageGlobe');if(!host)return;
  if(!host.querySelector('.heritage-earth-fallback')){const temp=document.createElement('div');renderWorldGlobeFallback(temp);const earth=temp.firstElementChild;if(earth){earth.classList.add('heritage-earth-fallback');host.insertBefore(earth,host.firstChild)}}
  if(!window.THREE)return;
@@ -831,18 +838,19 @@ function initHeritageGlobe(){
   ];
   const loader=new T.TextureLoader();loader.setCrossOrigin('anonymous');heritageGlobeTextureState='loading';const readyLabel=document.getElementById('heritageGlobeTextureStatus');if(readyLabel)readyLabel.textContent='本地 3D 地球已就绪 · NASA 影像增强中';
   const applyNasaTexture=(index)=>{
+   if(!host.isConnected||state.page!=='encyclopedia')return;
    if(index>=nasaTextureUrls.length){heritageGlobeTextureState='failed';const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='NASA影像暂不可用 · 红色坐标仍可交互';return}
    let settled=false;
-   const timer=setTimeout(()=>{if(settled)return;settled=true;console.warn('NASA Earth texture timed out:',nasaTextureUrls[index]);applyNasaTexture(index+1)},10000);
+   const timer=setTimeout(()=>{if(settled)return;settled=true;console.warn('NASA Earth texture timed out:',nasaTextureUrls[index]);if(host.isConnected&&state.page==='encyclopedia')applyNasaTexture(index+1)},10000);
    loader.load(nasaTextureUrls[index],texture=>{
-    if(settled){texture.dispose();return}
+    if(settled||!host.isConnected||state.page!=='encyclopedia'){texture.dispose();return}
     settled=true;clearTimeout(timer);heritageGlobeTextureState='loaded';
-    texture.colorSpace=T.SRGBColorSpace;texture.wrapS=T.RepeatWrapping;texture.offset.x=.5;
+    if('colorSpace' in texture)texture.colorSpace=T.SRGBColorSpace;else if('encoding' in texture)texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;texture.offset.x=.5;
     texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     globeMaterial.map=texture;globeMaterial.needsUpdate=true;
     const label=document.getElementById('heritageGlobeTextureStatus');if(label)label.textContent='NASA Blue Marble 全球卫星影像';
    },undefined,err=>{
-    if(settled)return;settled=true;clearTimeout(timer);console.warn('NASA Earth texture source unavailable:',nasaTextureUrls[index],err);applyNasaTexture(index+1);
+    if(settled)return;settled=true;clearTimeout(timer);console.warn('NASA Earth texture source unavailable:',nasaTextureUrls[index],err);if(host.isConnected&&state.page==='encyclopedia')applyNasaTexture(index+1);
    });
   };
   applyNasaTexture(0);
@@ -870,7 +878,7 @@ function initHeritageGlobe(){
   canvas.addEventListener('touchstart',e=>{if(e.touches.length===2){touchDistance=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);dragging=false}},{passive:true});
   canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchDistance)heritageGlobeZoom((touchDistance-d)*.014);touchDistance=d}},{passive:false});
   canvas.addEventListener('touchend',e=>{if(e.touches.length<2)touchDistance=0},{passive:true});
-  const animate=()=>{heritageGlobeFrame=requestAnimationFrame(animate);if(!dragging&&heritageGlobeTargetRotation){let dy=((heritageGlobeTargetRotation.y-planet.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;planet.rotation.y+=dy*.045;planet.rotation.x+=(heritageGlobeTargetRotation.x-planet.rotation.x)*.045;if(Math.abs(dy)<.002&&Math.abs(heritageGlobeTargetRotation.x-planet.rotation.x)<.002){planet.rotation.y=heritageGlobeTargetRotation.y;planet.rotation.x=heritageGlobeTargetRotation.x;heritageGlobeTargetRotation=null;heritageGlobeAuto=true}}else if(!dragging&&heritageGlobeAuto){planet.rotation.y+=.00042+velocityY*.16;velocityY*=.94;velocityX*=.94;planet.rotation.x=Math.max(-1.38,Math.min(1.38,planet.rotation.x+velocityX*.1))}
+  const animate=()=>{if(!host.isConnected||state.page!=='encyclopedia'){stopHeritageGlobe();return}heritageGlobeFrame=requestAnimationFrame(animate);if(!dragging&&heritageGlobeTargetRotation){let dy=((heritageGlobeTargetRotation.y-planet.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;planet.rotation.y+=dy*.045;planet.rotation.x+=(heritageGlobeTargetRotation.x-planet.rotation.x)*.045;if(Math.abs(dy)<.002&&Math.abs(heritageGlobeTargetRotation.x-planet.rotation.x)<.002){planet.rotation.y=heritageGlobeTargetRotation.y;planet.rotation.x=heritageGlobeTargetRotation.x;heritageGlobeTargetRotation=null;heritageGlobeAuto=true}}else if(!dragging&&heritageGlobeAuto){planet.rotation.y+=.00042+velocityY*.16;velocityY*=.94;velocityX*=.94;planet.rotation.x=Math.max(-1.38,Math.min(1.38,planet.rotation.x+velocityX*.1))}
    const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion).normalize();
    pins.forEach(pin=>{const world=pin.getWorldPosition(new T.Vector3()).normalize(),visible=world.dot(front)>.02;pin.visible=visible;if(pin.userData.glow)pin.userData.glow.visible=visible;const scale=Math.max(.8,Math.min(2,8.2/camera.position.z));pin.scale.setScalar(scale);if(pin.userData.glow)pin.userData.glow.scale.setScalar(scale);if(pin===heritageGlobeSelectedPin){pin.material.color.setHex(0xfff0f2);if(pin.userData.glow)pin.userData.glow.material.opacity=.72}else{pin.material.color.setHex(0xff304d);if(pin.userData.glow)pin.userData.glow.material.opacity=.23}});
    const laser=document.getElementById('heritageLaserLine'),svg=document.getElementById('heritageLaserSvg');if(laser&&svg&&heritageGlobeSelectedPin&&heritageGlobeSelectedPin.visible){const p=heritageGlobeSelectedPin.getWorldPosition(new T.Vector3()).project(camera),rect=renderer.domElement.getBoundingClientRect(),x=(p.x*.5+.5)*rect.width,y=(-p.y*.5+.5)*rect.height;laser.setAttribute('x1',x.toFixed(1));laser.setAttribute('y1',y.toFixed(1));laser.setAttribute('x2',(rect.width-8).toFixed(1));laser.setAttribute('y2',Math.max(18,Math.min(rect.height-18,y-26)).toFixed(1));laser.style.opacity='1'}else if(laser)laser.style.opacity='0';
@@ -1206,7 +1214,12 @@ function profilePage(){return `${head('EXPLORER PROFILE / 008','探索者档案�
 async function saveProfile(){if(!authReady||!currentAuthUser){toast('身份连接尚未准备好。');return}const nickname=document.getElementById('playerName').value.trim();const faction=document.getElementById('faction').value;let avatar=document.getElementById('profileAvatarPicker')?.dataset.value||state.avatar||'✦';if(nickname.length<2||nickname.length>24){toast('昵称需要为 2–24 个字符。');return}try{avatar=await persistAvatarSelection(avatar)}catch(error){toast('头像上传失败：'+error.message);return}const {data,error}=await neSupabase.from('explorer_profiles').update({nickname,faction_code:faction,avatar_path:avatar}).eq('auth_user_id',currentAuthUser.id).select('explorer_id,nickname,faction_code,avatar_path').single();if(error){if(avatar!==state.avatar&&avatar.includes('/'))await neSupabase.storage.from('avatars').remove([avatar]);toast('保存失败：'+error.message);return}currentProfile={...currentProfile,...data};state.player=data.nickname;state.id=data.explorer_id;state.faction=data.faction_code;state.avatar=data.avatar_path||avatar;clearPendingAvatar();sync();render('profile');toast('探索者身份已同步到服务器。')}
 function sync(){document.getElementById('topCredits').textContent=state.nec.toLocaleString();const idNode=document.getElementById('sidebarExplorerId');const nameNode=document.getElementById('sidebarExplorerName');const miniAvatar=document.querySelector('.player-mini .avatar');if(miniAvatar){const html=avatarMarkup(state.avatar,34,'✦');miniAvatar.innerHTML=html.replace(/^<div[^>]*>|<\\/div>$/g,'')}if(idNode)idNode.textContent=state.id;if(nameNode)nameNode.textContent=state.player}
 function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.add('hidden'),2600)}
-let worldSceneFrame=0,worldSceneResize=null;
+let worldSceneFrame=0,worldSceneResize=null,worldSceneRenderer=null;
+function stopWorldScene(){
+ if(worldSceneFrame){cancelAnimationFrame(worldSceneFrame);worldSceneFrame=0}
+ if(worldSceneResize){window.removeEventListener('resize',worldSceneResize);worldSceneResize=null}
+ if(worldSceneRenderer){try{worldSceneRenderer.dispose();worldSceneRenderer.forceContextLoss?.()}catch(error){console.warn('World scene cleanup warning',error)}worldSceneRenderer=null}
+}
 function worldGlobeMarkup(){
  return `<div class="world-globe-fallback" aria-label="旋转中的 NEW EARTH 地球"><div class="wf-sphere"><svg class="wf-map" viewBox="0 0 2000 500" preserveAspectRatio="none" aria-hidden="true"><g><path d="M95 115l55-42 85 8 55 45-20 55-52 22-24 65-53 20-35-53-35-15-24-63zM260 265l65 15 35 65-35 90-38 35-27-70-18-68zM750 112l75-32 78 17 36 48-43 35-68-6-45 38-43-42zM820 220l65-28 92 31 45 75-42 105-62 57-48-72-31-93zM990 118l105-43 155 29 83 54-44 55-120-8-90-36zM1270 268l95-29 78 45-23 65-92 23-52-47zM1510 340l70-22 66 37-45 46-74-12z"/></g><g transform="translate(1000 0)"><path d="M95 115l55-42 85 8 55 45-20 55-52 22-24 65-53 20-35-53-35-15-24-63zM260 265l65 15 35 65-35 90-38 35-27-70-18-68zM750 112l75-32 78 17 36 48-43 35-68-6-45 38-43-42zM820 220l65-28 92 31 45 75-42 105-62 57-48-72-31-93zM990 118l105-43 155 29 83 54-44 55-120-8-90-36zM1270 268l95-29 78 45-23 65-92 23-52-47zM1510 340l70-22 66 37-45 46-74-12z"/></g></svg><div class="wf-grid"></div><div class="wf-atmosphere"></div></div><div class="wf-orbit"></div><div class="wf-orbit-two"></div></div>`;
 }
@@ -1217,6 +1230,7 @@ function worldGlobeMarkup(){
 function renderWorldGlobeFallback(host){host.innerHTML=worldGlobeMarkup();}
 
 function initWorldScene(){
+ stopWorldScene();
  const host=document.getElementById('worldScene');if(!host)return;
  renderWorldGlobeFallback(host);
  if(!window.THREE){renderWorldGlobeFallback(host);return;}
@@ -1224,7 +1238,7 @@ function initWorldScene(){
  try{
  const T=window.THREE,w=host.clientWidth||1000,h=host.clientHeight||520,scene=new T.Scene();
  const camera=new T.PerspectiveCamera(38,w/h,.1,160);camera.position.set(0,.15,14.5);
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});worldSceneRenderer=renderer;
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(w,h);if('outputColorSpace' in renderer)renderer.outputColorSpace=T.SRGBColorSpace;else renderer.outputEncoding=T.sRGBEncoding;host.innerHTML='';host.appendChild(renderer.domElement);
  scene.add(new T.AmbientLight(0x7899b8,.75));
  const sun=new T.DirectionalLight(0xffdfb0,2.4);sun.position.set(-5,6,8);scene.add(sun);
@@ -1238,7 +1252,7 @@ function initWorldScene(){
  land.forEach(poly=>{ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.stroke()});
  for(let y=45;y<512;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1024,y);ctx.strokeStyle='rgba(119,224,226,.13)';ctx.lineWidth=1;ctx.stroke()}
  for(let x=0;x<1024;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,512);ctx.stroke()}
- const tex=new T.CanvasTexture(map);tex.needsUpdate=true;
+ const tex=new T.CanvasTexture(map);if('colorSpace' in tex)tex.colorSpace=T.SRGBColorSpace;else if('encoding' in tex)tex.encoding=T.sRGBEncoding;tex.needsUpdate=true;
  const globe=new T.Mesh(new T.SphereGeometry(3.45,96,96),new T.MeshStandardMaterial({map:tex,metalness:.16,roughness:.82,emissive:0x0b2532,emissiveIntensity:.25}));planet.add(globe);
  const atmosphere=new T.Mesh(new T.SphereGeometry(3.58,64,64),new T.MeshBasicMaterial({color:0x4ce8f0,side:T.BackSide,transparent:true,opacity:.19,blending:T.AdditiveBlending}));planet.add(atmosphere);
  const halo=new T.Mesh(new T.SphereGeometry(3.72,64,64),new T.MeshBasicMaterial({color:0x537bff,side:T.BackSide,transparent:true,opacity:.075,blending:T.AdditiveBlending}));planet.add(halo);
@@ -1306,12 +1320,11 @@ function initWorldScene(){
  const positions=new Float32Array(4200);for(let i=0;i<1400;i++){positions[i*3]=(Math.random()-.5)*38;positions[i*3+1]=(Math.random()-.5)*22;positions[i*3+2]=(Math.random()-.5)*24-4}
  const starGeo=new T.BufferGeometry();starGeo.setAttribute('position',new T.BufferAttribute(positions,3));const stars=new T.Points(starGeo,new T.PointsMaterial({color:0xd9faff,size:.035,transparent:true,opacity:.9}));scene.add(stars);
  const resize=()=>{if(!host.isConnected)return;const nw=host.clientWidth||1000,nh=host.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh)};worldSceneResize=resize;window.addEventListener('resize',resize);
- const clock=new T.Clock();const animate=()=>{if(!host.isConnected){cancelAnimationFrame(worldSceneFrame);return}const t=clock.getElapsedTime();planet.rotation.y=t*.035;ring.rotation.z=-.3+Math.sin(t*.18)*.045;ring2.rotation.z=-.28+Math.sin(t*.14)*.035;orbit.rotation.y=t*.11;stars.rotation.y=t*.002;moon.position.x=-4.6+Math.sin(t*.08)*.16;renderer.render(scene,camera);worldSceneFrame=requestAnimationFrame(animate)};animate();
+ const clock=new T.Clock();const animate=()=>{if(!host.isConnected||state.page!=='world'){if(worldSceneFrame)cancelAnimationFrame(worldSceneFrame);worldSceneFrame=0;if(worldSceneResize){window.removeEventListener('resize',worldSceneResize);worldSceneResize=null}if(worldSceneRenderer){worldSceneRenderer.dispose();worldSceneRenderer.forceContextLoss?.();worldSceneRenderer=null}return}const t=clock.getElapsedTime();planet.rotation.y=t*.035;ring.rotation.z=-.3+Math.sin(t*.18)*.045;ring2.rotation.z=-.28+Math.sin(t*.14)*.035;orbit.rotation.y=t*.11;stars.rotation.y=t*.002;moon.position.x=-4.6+Math.sin(t*.08)*.16;renderer.render(scene,camera);worldSceneFrame=requestAnimationFrame(animate)};animate();
  }catch(err){console.error('Homepage Earth WebGL unavailable; keeping original animated globe fallback',err);renderWorldGlobeFallback(host)}
 }
-function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='encyclopedia'){const initial=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(initial){activeHeritageId=Number(initial.unescoId);updateArchiveDetail(initial);renderArchiveList()}}if(page==='workshop'){updatePreview();loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')loadThreeSDK().then(ok=>{if(ok&&state.page==='world')requestAnimationFrame(initWorldScene)});if(page==='encyclopedia'){
- loadThreeSDK().then(ok=>{if(state.page!=='encyclopedia')return;if(ok)requestAnimationFrame(()=>initHeritageGlobe());else{const status=document.getElementById('heritageGlobeTextureStatus');if(status)status.textContent='3D 引擎未能启动 · 正在使用备用地球'}});
- Promise.resolve(authInitPromise).catch(()=>null).then(()=>loadWorldHeritageSites()).then(loaded=>{if(state.page!=='encyclopedia')return;const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList()}if(!loaded&&heritageSitesLoadError){const list=document.getElementById('heritageArchiveList');if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>'}if(window.THREE?.WebGLRenderer)requestAnimationFrame(()=>{initHeritageGlobe();if(activeHeritageId)selectHeritageArchive(activeHeritageId)})})
+function render(page){stopHeritageGlobe();stopWorldScene();state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='encyclopedia'){const initial=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(initial){activeHeritageId=Number(initial.unescoId);updateArchiveDetail(initial);renderArchiveList()}}if(page==='workshop'){updatePreview();loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')loadThreeSDK().then(ok=>{if(ok&&state.page==='world')requestAnimationFrame(initWorldScene)});if(page==='encyclopedia'){
+ Promise.resolve(authInitPromise).catch(()=>null).then(()=>loadWorldHeritageSites()).then(loaded=>{if(state.page!=='encyclopedia')return;const main=document.getElementById('main');if(main)main.innerHTML=pages.encyclopedia();const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList()}if(!loaded&&heritageSitesLoadError){const list=document.getElementById('heritageArchiveList');if(list)list.innerHTML='<div class="archive-empty">遗产数据库暂时无法读取：'+escapeHtml(heritageSitesLoadError)+'<br><button class="btn" style="margin-top:12px" onclick="retryWorldHeritageSites()">重新加载 100 处遗产</button></div>'}loadThreeSDK().then(ok=>{if(state.page!=='encyclopedia')return;requestAnimationFrame(()=>{if(state.page!=='encyclopedia')return;initHeritageGlobe();if(activeHeritageId)selectHeritageArchive(activeHeritageId);if(!ok){const status=document.getElementById('heritageGlobeTextureStatus');if(status)status.textContent='3D 引擎未能启动 · 使用备用地球与档案列表'}})})})
 }}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 setIntro();
