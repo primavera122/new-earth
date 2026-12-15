@@ -692,7 +692,7 @@ async function finishOnboarding(){
   currentProfile={...currentProfile,...data};state.player=data.nickname;state.id=data.explorer_id;state.faction=data.faction_code;state.avatar=data.avatar_path||avatar;clearPendingAvatar();
   closeModal();sync();showVocabularyPrompt();toast('探索者身份已保存到 NEW EARTH。');
 }
-let state={page:'world',nec:0,player:'未命名探索者',id:'NE-001',faction:'ASIA',avatar:'✦',base:0,baseExists:false,baseLevel:0,baseIntegrity:0,vocabularyEstimate:0,latestAssessmentAt:null,initialRewardClaimed:false,baseSubsidyClaimed:false,preferredStartPage:'world',words:0,streak:0,created:[],createdLoaded:false,creationLoadError:null,quiz:0,quizCorrect:0,quizRunId:null,quizOrder:null,quizOptionOrders:null,quizAnswered:false,quizSubmitting:false,quizStarting:false,quizCompletedToday:false,quizDone:false,buildingSaving:false,dailyWords:[],dailyWordsLoaded:false,dailyLoading:false,dailySubmitting:false,dailyRewardedWords:0,dailyRemaining:100,dailyFeedback:null,rankings:{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]},rankingsError:null};
+let state={page:'world',nec:0,player:'未命名探索者',id:'NE-001',faction:'ASIA',avatar:'✦',base:0,baseExists:false,baseLevel:0,baseIntegrity:0,vocabularyEstimate:0,latestAssessmentAt:null,initialRewardClaimed:false,baseSubsidyClaimed:false,preferredStartPage:'world',words:0,streak:0,created:[],createdLoaded:false,creationLoadError:null,quiz:0,quizCorrect:0,quizRunId:null,quizOrder:null,quizOptionOrders:null,quizAnswered:false,quizSubmitting:false,quizStarting:false,quizCompletedToday:false,quizDone:false,buildingSaving:false,dailyWords:[],dailyWordsLoaded:false,dailyLoading:false,dailySubmitting:false,dailyRecordedWords:0,dailyRemaining:100,dailyFeedback:null,rankings:{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]},rankingsError:null};
 let buildings=[];
 
 function rulesPage(){
@@ -740,35 +740,107 @@ function buildingCard(b){
 }
 function learningPage(){
  const dailyWord=state.dailyWords&&state.dailyWords.length?state.dailyWords[0]:null;
- const dailyPanel=state.dailyWordsLoaded
-  ?(!dailyWord?'<div class="daily-word-card"><div class="eyebrow">WORD LIBRARY COMPLETE</div><h3>首批词汇已全部掌握</h3><p class="muted small">这批词汇已完成学习。新词库扩充后，你可以继续积累词汇与NEC。</p>':dailyWord?'<div class="daily-word-card"><div class="daily-word-top"><span class="tag cyan">TODAY’S WORD · '+Number(state.dailyRewardedWords||0)+'/100 REWARDED</span><span class="muted small">剩余奖励名额 '+Number(state.dailyRemaining||0)+'</span></div><h2>'+escapeHtml(dailyWord.word)+'</h2><p class="muted small">选择最准确的中文释义。首次答对掌握后，获得20 NEC；已经掌握过的词不会重复领奖。</p><div class="daily-options">'+dailyWord.options.map((o,i)=>'<button class="quiz-option" data-word="'+escapeHtml(dailyWord.word_id)+'" onclick="submitDailyWordAnswer(this.dataset.word,'+i+')" '+(state.dailySubmitting?'disabled':'')+'>'+String.fromCharCode(65+i)+'. '+escapeHtml(o)+'</button>').join('')+'</div>'+(state.dailyFeedback?'<div class="notice">'+escapeHtml(state.dailyFeedback)+'</div>':'')+'<button class="btn secondary" style="margin-top:12px" onclick="loadDailyWordChallenge()" '+(state.dailyLoading?'disabled':'')+'>换一组未掌握词汇 ↻</button></div>'
-   :'<div class="daily-word-card"><div class="eyebrow">DAILY WORD MASTERY</div><h3>今日新词挑战</h3><p class="muted small">从当前词库中选择未掌握词汇。答对后首次掌握，每个词获得20 NEC；每天最多奖励100个新词。</p><button class="btn" onclick="loadDailyWordChallenge()" '+(state.dailyLoading?'disabled':'')+'>'+(state.dailyLoading?'正在载入词汇…':'开始今日新词挑战 →')+'</button></div>')
-  :'<div class="daily-word-card"><div class="eyebrow">DAILY WORD MASTERY</div><h3>今日新词挑战</h3><p class="muted small">首次掌握一个新词可获得20 NEC，每日最多100个词、2,000 NEC。答题和奖励由服务器核验，重复掌握不会再次领奖。</p><button class="btn" onclick="loadDailyWordChallenge()" '+(state.dailyLoading?'disabled':'')+'>'+(state.dailyLoading?'正在载入词汇…':'开始今日新词挑战 →')+'</button></div>';
+ let dailyPanel=state.dailyWordsLoaded
+  ?(!dailyWord?'<div class="daily-word-card"><div class="eyebrow">WORD LIBRARY COMPLETE</div><h3>首批词汇已全部掌握</h3><p class="muted small">这批词汇已完成学习。新词库扩充后，你可以继续积累词汇与NEC。</p>':dailyWord?'<div class="daily-word-card"><div class="daily-word-top"><span class="tag cyan">TODAY’S WORD · '+Number(state.dailyRecordedWords||0)+'/100 RECORDED</span><span class="muted small">剩余记录名额 '+Number(state.dailyRemaining||0)+'</span></div><h2>'+escapeHtml(dailyWord.word)+'</h2><p class="muted small">选择最准确的中文释义。首次答对掌握后，获得20 NEC；已经掌握过的词不会重复领奖。</p><div class="daily-options">'+dailyWord.options.map((o,i)=>'<button class="quiz-option" data-word="'+escapeHtml(dailyWord.word_id)+'" onclick="submitDailyWordAnswer(this.dataset.word,'+i+')" '+(state.dailySubmitting?'disabled':'')+'>'+String.fromCharCode(65+i)+'. '+escapeHtml(o)+'</button>').join('')+'</div>'+(state.dailyFeedback?'<div class="notice">'+escapeHtml(state.dailyFeedback)+'</div>':'')+'<button class="btn secondary" style="margin-top:12px" onclick="loadDailyWordChallenge()" '+(state.dailyLoading?'disabled':'')+'>换一组未掌握词汇 ↻</button></div>'
+   :'<div class="daily-word-card"><div class="eyebrow">DAILY WORD MASTERY</div><h3>今日新词挑战</h3><p class="muted small">从当前词库中选择未掌握词汇。答对后首次掌握，每个词获得20 NEC；每天最多记录100个新词。</p><button class="btn" onclick="loadDailyWordChallenge()" '+(state.dailyLoading?'disabled':'')+'>'+(state.dailyLoading?'正在载入词汇…':'开始今日新词挑战 →')+'</button></div>')
+  :'<div class="daily-word-card"><div class="eyebrow">DAILY WORD MASTERY</div><h3>今日新词挑战</h3><p class="muted small">首次掌握一个新词可获得20 NEC，每日最多100个词、2,000 NEC。答题和奖励由服务器核验，重复掌握不会再次领奖。</p><button class="btn" onclick="loadDailyWordChallenge()" '+(state.dailyLoading?'disabled':'')+'>'+(state.dailyLoading?'正在载入词汇…':'开始今日新词挑战 →')+'</button></div>'; 
+ if(state.dailyWordsLoaded&&!dailyWord&&Number(state.dailyRemaining||0)===0){dailyPanel='<div class="daily-word-card"><div class="eyebrow">DAILY RECORD LIMIT REACHED</div><h3>今日新词记录已达上限</h3><p class="muted small">每天最多记录100个新词；明天可以继续积累。</p></div>';}
  return head('LEARNING CENTER / 002','把知识变成重建的力量。','完成首次词汇评估，获得初始 NEC；再通过每日新词掌握持续积累建设资源。')+sectionArt('learning')+
  '<div class="grid four learning-modules"><div class="panel"><div class="eyebrow">VOCABULARY</div><div class="metric">'+Number(state.vocabularyEstimate||0).toLocaleString()+'</div><div class="metric-label">词汇量估算 · WORD ESTIMATE</div></div><div class="panel"><div class="eyebrow">NEC BALANCE</div><div class="metric">'+Number(state.nec||0).toLocaleString()+'</div><div class="metric-label">当前可用 NEC</div></div><div class="panel"><div class="eyebrow">ASSESSMENT</div><div class="metric">'+(state.initialRewardClaimed?'已完成':'待完成')+'</div><div class="metric-label">首次词汇评估</div></div><div class="panel"><div class="eyebrow">LEARNING STREAK</div><div class="metric">'+Number(state.streak||0)+'</div><div class="metric-label">连续学习天数</div></div></div>'+
  '<div class="grid two" style="margin-top:16px"><div class="panel"><div class="eyebrow">WORD ASSESSMENT · 词汇评估</div><h3 style="font-size:20px;margin:10px 0">用真实答题建立词汇档案</h3><p class="muted small" style="line-height:1.9">完成40道服务器验证题。首次完成按估算词汇量档位领取一次性 NEC 奖励，并获得一次性500 NEC基地启动补助。之后可以随时重测更新最新排名，但不重复领取初始奖励。</p><div class="leader"><div><strong>首次评估</strong><small>500–20,000 NEC，按档位发放</small></div><span class="tag cyan">'+(state.initialRewardClaimed?'已领取':'待领取')+'</span></div><div class="leader"><div><strong>基地启动补助</strong><small>一次性500 NEC</small></div><span class="tag cyan">'+(state.baseSubsidyClaimed?'已领取':'待领取')+'</span></div><button class="btn" style="margin-top:16px" onclick="render(&quot;vocabulary&quot;)">'+(state.initialRewardClaimed?'重新测试并更新排名 →':'开始首次词汇评估 →')+'</button></div>'+
- '<div class="panel"><div class="eyebrow">DAILY WORD MASTERY · 日常新词积累</div><h3 style="font-size:20px;margin:10px 0">把每一个新词变成资源</h3><div class="metric">20 NEC</div><div class="metric-label">每个首次掌握的新词 · 规则奖励</div><div class="leader"><div><strong>每日奖励上限</strong><small>最多100个首次掌握的新词</small></div><span class="score">2,000 NEC</span></div><div class="notice">当前已开放首批30个词汇卡片，后续将扩充词库。超过每日奖励上限仍可继续学习，但当天不再获得 NEC。</div></div></div>'+
+ '<div class="panel"><div class="eyebrow">DAILY WORD MASTERY · 日常新词积累</div><h3 style="font-size:20px;margin:10px 0">把每一个新词变成资源</h3><div class="metric">20 NEC</div><div class="metric-label">每个首次掌握的新词 · 规则奖励</div><div class="leader"><div><strong>每日记录上限</strong><small>最多100个首次掌握的新词</small></div><span class="score">2,000 NEC</span></div><div class="notice">当前已开放首批词汇卡片，词库将持续扩充。达到每日记录上限后，当天不再新增记录；明天可以继续。</div></div></div>'+
  '<div class="grid two" style="margin-top:16px"><div class="panel">'+dailyPanel+'</div><div class="panel"><div class="eyebrow">YOUR NEXT STEP</div><h3>完成评估，建立基地</h3><p class="muted small" style="line-height:1.9">词汇评估奖励与基地补助可用于建立个人基地。建立后可在建筑工坊创建个人造物，并通过升级积累影响力。</p><button class="btn" onclick="render(&quot;base&quot;)">前往个人基地 →</button><button class="btn secondary" style="margin-top:10px" onclick="render(&quot;workshop&quot;)">进入建筑工坊 →</button></div></div>';
 }
-async function loadDailyWordChallenge(){
+async function loadDailyWordChallenge(preserveFeedback=false){
  if(!authReady||!neSupabase){toast('请先连接探索者账户。');return}
- state.dailyLoading=true;state.dailyFeedback=null;render('learning');
- try{const {data,error}=await neSupabase.rpc('get_daily_vocabulary_challenge');if(error)throw error;
-  state.dailyWords=data.words||[];state.dailyRewardedWords=data.daily_rewarded_words||0;state.dailyRemaining=data.daily_remaining||0;state.dailyWordsLoaded=true;state.dailyLoading=false;render('learning');
- }catch(error){state.dailyLoading=false;render('learning');toast('新词载入失败：'+(error.message||'请稍后重试。'))}
+ const previousFeedback=state.dailyFeedback;
+ state.dailyLoading=true;
+ if(!preserveFeedback)state.dailyFeedback=null;
+ render('learning');
+ try{
+  const {data,error}=await neSupabase.rpc('get_daily_vocabulary_challenge');
+  if(error)throw error;
+  state.dailyWords=data.words||[];
+  state.dailyRecordedWords=data.daily_recorded_words??data.daily_rewarded_words??0;
+  state.dailyRemaining=data.daily_remaining??0;
+  state.dailyFeedback=preserveFeedback?previousFeedback:null;
+  state.dailyWordsLoaded=true;
+  state.dailyLoading=false;
+  render('learning');
+ }catch(error){
+  state.dailyLoading=false;
+  if(preserveFeedback)state.dailyFeedback=previousFeedback;
+  render('learning');
+  toast('新词载入失败：'+(error.message||'请稍后重试。'));
+ }
 }
 async function submitDailyWordAnswer(wordId,option){
  if(state.dailySubmitting||!authReady||!neSupabase)return;
  state.dailySubmitting=true;render('learning');
- try{const {data,error}=await neSupabase.rpc('submit_daily_vocabulary_answer',{p_word_id:wordId,p_selected_option:option});if(error)throw error;
+ try{
+  const {data,error}=await neSupabase.rpc('submit_daily_vocabulary_answer',{p_word_id:wordId,p_selected_option:option});
+  if(error)throw error;
   state.dailySubmitting=false;
-  if(data.is_correct){state.dailyFeedback=data.message+' '+data.meaning_zh+' 例句：'+data.example_en+'（'+data.example_zh+'）';state.nec=data.nec_balance;
-   await Promise.all([loadPlayerProgress(),loadGlobalRankings()]);state.dailyWords=(state.dailyWords||[]).filter(x=>x.word_id!==wordId);
-   state.dailyRewardedWords=data.daily_rewarded_words??state.dailyRewardedWords;state.dailyRemaining=data.daily_remaining??state.dailyRemaining;sync();
-   toast(data.reward>0?'首次掌握成功，获得20 NEC。':'已掌握该词；今日奖励名额已用完。');
-   if(!state.dailyWords.length){await loadDailyWordChallenge();return;}render('learning');
-  }else{state.dailyFeedback=data.already_mastered?data.message:'还不正确。'+(data.meaning_zh||'')+' 再结合例句试一次。';render('learning')}
- }catch(error){state.dailySubmitting=false;render('learning');toast('答题提交失败：'+(error.message||'请稍后重试。'))}
+  if(data.already_mastered){
+   state.nec=Number(data.nec_balance??state.nec);
+   state.dailyRecordedWords=data.daily_recorded_words??state.dailyRecordedWords;
+   state.dailyRemaining=data.daily_remaining??state.dailyRemaining;
+   state.dailyWords=(state.dailyWords||[]).filter(x=>x.word_id!==wordId);
+   state.dailyFeedback=data.message||'这个词已经掌握过。';
+   await loadPlayerProgress();
+   sync();
+   if(!state.dailyWords.length){await loadDailyWordChallenge(true);return}
+   render('learning');
+   return;
+  }
+  if(data.cap_reached){
+   state.dailyRemaining=0;
+   state.dailyWords=[];
+   state.dailyFeedback=data.message||'今日新词记录上限已达成。';
+   render('learning');
+   return;
+  }
+  if(data.is_correct&&data.recorded){
+   state.dailyFeedback=data.message+' '+(data.meaning_zh||'')+' 例句：'+(data.example_en||'')+'（'+(data.example_zh||'')+'）';
+   state.nec=Number(data.nec_balance??state.nec);
+   await Promise.all([loadPlayerProgress(),loadGlobalRankings()]);
+   state.dailyWords=(state.dailyWords||[]).filter(x=>x.word_id!==wordId);
+   state.dailyRecordedWords=data.daily_recorded_words??state.dailyRecordedWords;
+   state.dailyRemaining=data.daily_remaining??state.dailyRemaining;
+   sync();
+   toast(data.reward>0?'首次掌握成功，获得20 NEC。':'首次掌握成功。');
+   if(!state.dailyWords.length){await loadDailyWordChallenge(true);return}
+   render('learning');
+   return;
+  }
+  if(data.is_correct&&!data.recorded){
+   state.dailyRemaining=0;
+   state.dailyWords=[];
+   state.dailyFeedback=data.message||'今日新词记录上限已达成。';
+   render('learning');
+   return;
+  }
+  state.dailyFeedback='还不正确。'+(data.meaning_zh||'')+' 例句：'+(data.example_en||'')+'（'+(data.example_zh||'')+'）再试一次。';
+  render('learning');
+ }catch(error){
+  state.dailySubmitting=false;
+  try{
+   await loadPlayerProgress();
+   const {data:challenge,error:challengeError}=await neSupabase.rpc('get_daily_vocabulary_challenge');
+   if(challengeError)throw challengeError;
+   state.dailyWords=challenge.words||[];
+   state.dailyRecordedWords=challenge.daily_recorded_words??challenge.daily_rewarded_words??0;
+   state.dailyRemaining=challenge.daily_remaining??0;
+   state.dailyWordsLoaded=true;
+   state.dailyFeedback='网络中断后已重新同步服务器记录；请核对当前词汇列表与 NEC 余额。';
+   await loadGlobalRankings();
+   sync();
+  }catch(syncError){
+   state.dailyFeedback='提交结果暂时无法确认，请刷新页面后核对服务器记录。';
+  }
+  render('learning');
+  toast('提交结果未能即时确认，已尝试重新同步。');
+ }
 }
 function heritageMapSvg(){
  const located=buildings.filter(b=>b.latitude!==null&&b.latitude!==undefined&&b.longitude!==null&&b.longitude!==undefined&&Number.isFinite(Number(b.latitude))&&Number.isFinite(Number(b.longitude)));
