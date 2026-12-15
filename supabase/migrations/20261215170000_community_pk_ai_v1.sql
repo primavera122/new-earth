@@ -747,6 +747,26 @@ alter table private.pk_match_answers enable row level security;
 revoke all on private.pk_match_answers from anon,authenticated;
 
 
+
+insert into private.player_event_milestones(auth_user_id,vocabulary_milestone,influence_milestone)
+select pp.auth_user_id,
+  case when pp.vocabulary_estimate>=10000 then (pp.vocabulary_estimate/1000)*1000 else 0 end,
+  case when (coalesce((select sum(b.influence_points) from public.player_buildings b where b.owner_id=pp.auth_user_id and b.is_active=true),0)
+      +coalesce(pp.community_influence_points,0)
+      +coalesce((select sum(s.game_influence) from public.heritage_site_registrations r
+        join public.explorer_profiles ep on ep.explorer_id=r.explorer_id
+        join public.world_heritage_sites s on s.id=r.site_id
+        where ep.auth_user_id=pp.auth_user_id and r.status='approved'),0))>=10000
+    then ((coalesce((select sum(b.influence_points) from public.player_buildings b where b.owner_id=pp.auth_user_id and b.is_active=true),0)
+      +coalesce(pp.community_influence_points,0)
+      +coalesce((select sum(s.game_influence) from public.heritage_site_registrations r
+        join public.explorer_profiles ep on ep.explorer_id=r.explorer_id
+        join public.world_heritage_sites s on s.id=r.site_id
+        where ep.auth_user_id=pp.auth_user_id and r.status='approved'),0))/1000)*1000
+    else 0 end
+from public.player_progress pp
+on conflict(auth_user_id) do nothing;
+
 create or replace function private.publish_world_event(
   p_event_key text,p_event_type text,p_title text,p_body text,
   p_user_id uuid,p_explorer_id text,p_threshold integer,p_duration_hours integer,p_metadata jsonb default '{}'::jsonb
@@ -845,22 +865,6 @@ create trigger player_progress_milestone_event_trigger
 after update of vocabulary_estimate,community_influence_points on public.player_progress
 for each row execute function private.player_progress_milestone_trigger();
 
-create or replace function private.player_building_milestone_trigger()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  perform private.check_player_world_milestones(new.owner_id);
-  return new;
-end;
-$$;
-drop trigger if exists player_building_milestone_event_trigger on public.player_buildings;
-create trigger player_building_milestone_event_trigger
-after insert or update of influence_points,is_active on public.player_buildings
-for each row execute function private.player_building_milestone_trigger();
-
 create or replace function private.player_building_approval_event_trigger()
 returns trigger
 language plpgsql
@@ -869,7 +873,7 @@ set search_path = ''
 as $$
 declare v_profile public.explorer_profiles%rowtype;
 begin
-  if new.review_status='approved' and (tg_op='INSERT' or old.review_status is distinct from 'approved') then
+  if tg_op='UPDATE' and new.review_status='approved' and old.review_status is distinct from 'approved' then
     select * into v_profile from public.explorer_profiles where auth_user_id=new.owner_id;
     perform private.publish_world_event(
       'building-approved:'||new.id::text,'building_approved',
