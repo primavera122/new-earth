@@ -73,11 +73,11 @@ async function communityLoadFeed(){
     jobs.push(postIds.length?neSupabase.from('community_post_likes').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[],error:null}));
     jobs.push(postIds.length?neSupabase.from('community_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}));
     jobs.push(buildingIds.length?neSupabase.from('player_buildings').select('id,name,explorer_id,template_type,creator_note,review_status').in('id',buildingIds):Promise.resolve({data:[],error:null}));
-    jobs.push(neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('owner_id',currentAuthUser.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false}));
+    jobs.push(neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('explorer_id',state.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false}));
     jobs.push(neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,started_at,ends_at,created_at').order('created_at',{ascending:false}).limit(12));
     jobs.push(neSupabase.from('player_progress').select('community_influence_points').eq('auth_user_id',currentAuthUser.id).maybeSingle());
     const all=await Promise.all(jobs);
-    all.forEach(x=>{if(x.error)throw x.error;});
+    all.forEach((x,i)=>{if(x.error){if(i===4||i===5){console.warn('Community building attachment unavailable',x.error);all[i]={data:[],error:null};}else throw x.error;}});
     const members=all[0].data||[], ai=all[1].data||[], likes=all[2].data||[], comments=all[3].data||[], buildings=all[4].data||[], worldEvents=all[6].data||[], myInfluence=all[7].data?.community_influence_points||0;
     const memberMap=Object.fromEntries(members.map(x=>[x.explorer_id,x]));
     const aiMap=Object.fromEntries(ai.map(x=>[x.id,x]));
@@ -124,7 +124,7 @@ function communityTime(value){
   try{return new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}
 }
 async function communityLoadMyBuildings(){
-  const {data,error}=await neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('owner_id',currentAuthUser.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false});
+  const {data,error}=await neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('explorer_id',state.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false});
   if(error)throw error;
   neCommunity.myBuildings=data||[];
   return neCommunity.myBuildings;
