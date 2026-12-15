@@ -44,7 +44,8 @@
    terracotta:material(scene,'terracotta','#b9785f',.05,.86,{bump:true}),
    wood:material(scene,'warm-wood','#79583f',.08,.78,{bump:true})
   };
-  const all=[];
+  const all=[];let environmentMeshes=[];
+  const envAdd=(mesh,mat)=>{mesh.material=mat;environmentMeshes.push(mesh);return mesh};
   const add=(mesh,mat)=>{mesh.material=mat;all.push(mesh);return mesh};
   const box=(n,w,h,d,x,y,z,mat)=>{const m=bab.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);m.position=V(x,y,z);return add(m,mat)};
   const cyl=(n,top,bottom,h,x,y,z,mat,tes=32)=>{const m=bab.MeshBuilder.CreateCylinder(n,{diameterTop:top,diameterBottom:bottom,height:h,tessellation:tes},scene);m.position=V(x,y,z);return add(m,mat)};
@@ -57,6 +58,38 @@
   }
   function addWindows(count,width,height,depth){
    const rows=Math.min(18,count),cols=6;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const y=.85+(r+.5)*(height/rows),x=(c-(cols-1)/2)*(width/(cols+1));box('window-'+r+'-'+c,.075,.19,.018,x,y,depth/2+.012,mats.glass)}
+  }
+
+  function buildEnvironment(type){
+   environmentMeshes.splice(0).forEach(m=>m.dispose(false,false));
+   const groundMat=(hex,name)=>material(scene,name,hex,0,.96,{bump:true});
+   const plane=(name,w,d,y,mat)=>{const m=bab.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:2},scene);m.position.y=y;return envAdd(m,mat)};
+   const sphereEnv=(name,x,y,z,sx,sy,sz,mat)=>{const m=bab.MeshBuilder.CreateSphere(name,{diameter:1,segments:16},scene);m.position=V(x,y,z);m.scaling=V(sx,sy,sz);return envAdd(m,mat)};
+   const cylEnv=(name,x,y,z,diam,h,mat)=>{const m=bab.MeshBuilder.CreateCylinder(name,{diameter:diam,height:h,tessellation:8},scene);m.position=V(x,y,z);return envAdd(m,mat)};
+   const sand=groundMat('#c6a36d','environment-sand'),grass=groundMat('#426f50','environment-grass'),forest=groundMat('#244c3b','environment-forest-floor'),rock=groundMat('#667b78','environment-rock'),water=material(scene,'environment-water','#287f9b',.18,.12,{alpha:.84,fresnel:true}),wood=material(scene,'environment-wood','#60452f',.05,.9),leaf=material(scene,'environment-leaves','#347b50',0,.92,{bump:true}),cloud=material(scene,'environment-cloud','#d9edf1',0,.95,{alpha:.82});
+   const tree=(x,z,k)=>{cylEnv('forest-trunk',x,.7*k,z,.22*k,1.4*k,wood);sphereEnv('forest-crown',x,1.65*k,z,.9*k,1.4*k,.9*k,leaf)};
+   const env=type||'grassland';
+   if(env==='desert'){
+    plane('desert-ground',100,100,-.08,sand);
+    for(let i=0;i<18;i++){const x=((i*17)%43)-21,z=((i*29)%47)-23;sphereEnv('desert-dune-'+i,x,-.12,z,8+(i%4)*2,.55,5+(i%5),sand)}
+   }else if(env==='forest'){
+    plane('forest-floor',100,100,-.08,forest);
+    for(let i=0;i<34;i++){const x=((i*13)%42)-21,z=((i*19)%44)-22;if(Math.abs(x)+Math.abs(z)>5)tree(x,z,.8+(i%4)*.12)}
+   }else if(env==='sky'){
+    const island=groundMat('#758e91','floating-island');
+    for(let i=0;i<5;i++){const x=(i-2)*7,z=(i%2?5:-5);sphereEnv('floating-island-'+i,x,-1.6+(i%3)*.35,z,5.8,1.2,4.8,island);sphereEnv('island-grass-'+i,x,-.95+(i%3)*.35,z,4.8,.25,3.9,grass)}
+    for(let i=0;i<9;i++)sphereEnv('sky-cloud-'+i,((i*11)%34)-17,5+(i%3)*1.2,((i*7)%28)-14,3.5,1.1,1.8,cloud);
+   }else if(env==='lake'){
+    plane('lake-bed',100,100,-.55,rock);
+    const lake=bab.MeshBuilder.CreateGround('lake-water',{width:100,height:100,subdivisions:48},scene);lake.position.y=-.16;envAdd(lake,water);
+    for(let i=0;i<10;i++)sphereEnv('lake-shore-rock-'+i,Math.cos(i*.63)*10,-.05,Math.sin(i*.63)*10,1.2,.35,.8,rock);
+   }else if(env==='land'){
+    plane('land-ground',100,100,-.08,grass);
+    for(let i=0;i<9;i++)sphereEnv('land-hill-'+i,((i*13)%40)-20,-.18,((i*17)%42)-21,5,.65+(i%3)*.25,4,grass);
+   }else{
+    plane('grassland-ground',100,100,-.08,grass);
+    for(let i=0;i<24;i++)sphereEnv('grassland-shrub-'+i,((i*13)%42)-21,-.03,((i*19)%42)-21,.28,.18,.28,leaf);
+   }
   }
   function buildTemplate(d){
    const floors=Math.max(1,Math.min(100,Number(d.floors)||12));
@@ -108,7 +141,7 @@
   }
   function rebuild(d){
    all.splice(0).forEach(m=>m.dispose(false,false));
-   const design=d||{};const h=buildTemplate(design);buildFreeParts(design.components);
+   const design=d||{};buildEnvironment(design.environment||'grassland');const h=buildTemplate(design);buildFreeParts(design.components);
    camera.target=V(0,h*.48+.5,0);camera.radius=Math.max(7,Math.min(30,h*1.65));
   }
   const state={canvas,engine,scene,camera,applyDesign:rebuild,renderFn:()=>scene.render(),resize:()=>engine.resize()};
