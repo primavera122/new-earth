@@ -1120,7 +1120,9 @@ async function loadPlayerProgress() {
 const heritageDiagEnabled=new URLSearchParams(window.location.search).get('diag')==='heritage';
 let heritageDiag={db:'未检查',query:'未开始',rows:'—',transformed:'—',engine:'未检查',webgl:'未检查',pins:'—',error:''};
 function renderHeritageDiagnosticInner(){
- const rows=[['数据库客户端',heritageDiag.db],['遗产查询',heritageDiag.query],['数据库返回',heritageDiag.rows],['前端转换',heritageDiag.transformed],['Babylon.js',heritageDiag.engine],['WebGL',heritageDiag.webgl],['地球红点',heritageDiag.pins],['错误信息',heritageDiag.error||'无']];
+ const host=document.getElementById('heritageGlobe'),canvas=host?.querySelector('canvas.heritage-babylon-canvas');
+ const live=!!(canvas&&heritageGlobeRenderer?.getRenderingCanvas()===canvas&&host.classList.contains('webgl-ready'));
+ const rows=[['当前画布',live?'已挂载 · 当前引擎匹配':canvas?'画布存在 · 引擎待确认':'未挂载'],['实时遗产数量',String(buildings.length)],['数据库客户端',heritageDiag.db],['遗产查询',heritageDiag.query],['数据库返回',heritageDiag.rows],['前端转换',heritageDiag.transformed],['Babylon.js',heritageDiag.engine],['WebGL',heritageDiag.webgl],['地球红点',heritageDiag.pins],['错误信息',heritageDiag.error||'无']];
  return '<div style="font:11px/1.7 ui-monospace,monospace;color:#c9e7f4;display:grid;grid-template-columns:110px minmax(0,1fr);gap:3px 10px">'+rows.map(([k,v])=>'<span style="color:#70b9d5">'+escapeHtml(k)+'</span><span style="overflow-wrap:anywhere">'+escapeHtml(v)+'</span>').join('')+'</div>';
 }
 function updateHeritageDiagnostic(patch){
@@ -1574,7 +1576,7 @@ function stopHeritageGlobe(){
 }
 function heritageGlobeZoom(d){if(heritageGlobeCamera)heritageGlobeCamera.radius=Math.max(3.55,Math.min(11,heritageGlobeCamera.radius+d))}
 function heritageGlobeReset(){
- if(!heritageGlobeCamera||!heritageGlobePlanet)return;
+ if(!heritageGlobeCamera||!heritageGlobePlanet){ensureHeritageGlobeEngine();return;}
  heritageGlobeCamera.alpha=Math.PI/2;heritageGlobeCamera.beta=Math.PI/2.18;heritageGlobeCamera.radius=9.2;heritageGlobePlanet.rotation.set(0,0,0);heritageGlobeSelectedPin=null;heritageGlobePins.forEach(p=>{p.material=p.metadata.baseMaterial;if(p.metadata.halo)p.metadata.halo.scaling.setAll(1)});heritageGlobeAuto=true;
  const b=document.querySelector('.archive-globe-top .archive-live');if(b)b.innerHTML='<i></i> INTERACTIVE 3D';
 }
@@ -1587,7 +1589,7 @@ function initHeritageGlobe(){
  try{
   host.classList.remove('webgl-ready');
   const canvas=document.createElement('canvas');canvas.className='heritage-babylon-canvas';canvas.setAttribute('touch-action','none');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;z-index:1';
-  host.querySelectorAll('canvas').forEach(c=>c.remove());host.insertBefore(canvas,host.firstChild);host.querySelector('.world-globe-fallback')?.remove();
+  host.querySelectorAll('canvas').forEach(c=>c.remove());host.insertBefore(canvas,host.firstChild);
   const empty=host.querySelector('.heritage-globe-empty');if(empty)empty.style.display='none';
   const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,(devicePixelRatio||1)/1.5));heritageGlobeRenderer=engine;
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(0,0,0,0);
@@ -1660,13 +1662,19 @@ function initHeritageGlobe(){
 function ensureHeritageGlobeEngine(){
  const host=document.getElementById('heritageGlobe');
  if(state.page!=='encyclopedia'||!host||!buildings.length)return Promise.resolve(false);
+ const mount=()=>{
+  if(state.page!=='encyclopedia'||document.getElementById('heritageGlobe')!==host||!host.isConnected)return false;
+  const canvas=heritageGlobeRenderer?.getRenderingCanvas();
+  if(canvas&&host.contains(canvas)&&host.classList.contains('webgl-ready'))return true;
+  initHeritageGlobe();return !!heritageGlobeRenderer;
+ };
+ // Cached SDK: mount the current DOM immediately, not through an old promise or animation frame.
+ if(window.BABYLON?.Engine)return Promise.resolve(mount());
  updateHeritageDiagnostic({engine:'正在加载 Babylon.js CDN',webgl:'等待引擎初始化'});
  return loadBabylonSDK().then(ok=>{
   updateHeritageDiagnostic({engine:ok?'Babylon.js 已加载':'Babylon.js 加载失败'});
   if(state.page==='encyclopedia'){
-   requestAnimationFrame(()=>{
-    if(state.page==='encyclopedia'&&document.getElementById('heritageGlobe')===host&&host.isConnected&&!heritageGlobeRenderer)initHeritageGlobe();
-   });
+   mount();
   }
   return ok;
  }).catch(error=>{
@@ -2124,7 +2132,7 @@ function initWorldScene(){
  }catch(e){console.error('Homepage Babylon scene failed; retaining CSS fallback',e);stopWorldScene();renderWorldGlobeFallback(host)}
 }
 
-function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window.NEArchitecture3D?.dispose('rankedArchitectureCanvas');stopHeritageGlobe();stopWorldScene();state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='encyclopedia'){const initial=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(initial){activeHeritageId=Number(initial.unescoId);updateArchiveDetail(initial);renderArchiveList()}}if(page==='workshop'){updatePreview();loadBabylonSDK().then(ok=>{if(state.page!=='workshop')return;if(ok)requestAnimationFrame(mountBuilderArchitecture3D);else setBuilder3DStatus('Babylon.js 引擎加载失败：'+(babylonSDKLoadError||'网络或 WebGL 不可用'),true)});loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')loadBabylonSDK().then(ok=>{if(ok&&state.page==='world')requestAnimationFrame(initWorldScene)});if(page==='encyclopedia'){
+function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window.NEArchitecture3D?.dispose('rankedArchitectureCanvas');stopHeritageGlobe();stopWorldScene();state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();if(page==='encyclopedia'){updateHeritageDiagnostic({webgl:'当前页面：等待初始化',pins:'等待当前画布',error:''});ensureHeritageGlobeEngine();}window.scrollTo(0,0);sync();if(page==='encyclopedia'){const initial=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];if(initial){activeHeritageId=Number(initial.unescoId);updateArchiveDetail(initial);renderArchiveList()}}if(page==='workshop'){updatePreview();loadBabylonSDK().then(ok=>{if(state.page!=='workshop')return;if(ok)requestAnimationFrame(mountBuilderArchitecture3D);else setBuilder3DStatus('Babylon.js 引擎加载失败：'+(babylonSDKLoadError||'网络或 WebGL 不可用'),true)});loadPlayerBuildings().then(()=>{if(state.page==='workshop'){const root=document.getElementById('myCreationCollection');if(root)root.innerHTML=renderMyCreations()}})}if(page==='world')loadBabylonSDK().then(ok=>{if(ok&&state.page==='world')requestAnimationFrame(initWorldScene)});if(page==='encyclopedia'){
   // Load the 3D engine and archive data in parallel, then initialize the globe exactly once.
   const archiveHost=document.getElementById('heritageGlobe');
   const archiveReady=Promise.resolve(authReady?true:authInitPromise).then(authenticated=>{
