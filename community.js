@@ -194,7 +194,7 @@ async function communityToggleBuildingLike(buildingId){
   const res=existing.data?await neSupabase.from('community_building_likes').delete().eq('building_id',buildingId).eq('user_id',currentAuthUser.id)
     :await neSupabase.from('community_building_likes').insert({building_id:buildingId,user_id:currentAuthUser.id});
   if(res.error){toast('建筑点赞失败：'+res.error.message);return;}
-  toast(existing.data?'已取消建筑点赞。':'已点赞建筑，作者获得5点影响力。');
+  toast(existing.data?'已取消建筑点赞。':'已点赞建筑，作者获得5点影响力。');if(state.page==='rankings')communityEnhanceRankings();
 }
 async function communityToggleBuildingComments(buildingId){
   const root=document.getElementById('neBuildingComments-'+buildingId);if(!root)return;
@@ -469,15 +469,26 @@ render=function(page){
   if(page==='rankings')setTimeout(communityEnhanceRankings,0);
   return result;
 };
-function communityEnhanceRankings(){
-  /* Shared building reactions are attached to the same building IDs used by the ranking records. */
-  const main=document.getElementById('main');if(!main||state.page!=='rankings')return;
-  const cards=main.querySelectorAll('[data-building-id]');
+async function communityEnhanceRankings(){
+  /* Rankings and community share one building_id-based reaction ledger. */
+  const main=document.getElementById('main');if(!main||state.page!=='rankings'||!neSupabase||!authReady)return;
+  const cards=Array.from(main.querySelectorAll('[data-building-id]'));
+  const ids=cards.map(card=>card.getAttribute('data-building-id')).filter(Boolean);
+  if(!ids.length)return;
+  const [likes,comments]=await Promise.all([
+    neSupabase.from('community_building_likes').select('building_id,user_id').in('building_id',ids),
+    neSupabase.from('community_building_comments').select('building_id').in('building_id',ids).eq('status','published')
+  ]);
+  if(likes.error||comments.error){console.warn('Building interaction stats unavailable',likes.error||comments.error);return;}
+  const counts={},commentCounts={},mine=new Set();
+  (likes.data||[]).forEach(x=>{counts[x.building_id]=(counts[x.building_id]||0)+1;if(x.user_id===currentAuthUser.id)mine.add(x.building_id);});
+  (comments.data||[]).forEach(x=>commentCounts[x.building_id]=(commentCounts[x.building_id]||0)+1);
   cards.forEach(card=>{
-    if(card.querySelector('.ne-building-community-actions'))return;
     const id=card.getAttribute('data-building-id');if(!id)return;
-    const box=document.createElement('div');box.className='ne-building-community-actions ne-community-actions';
-    box.innerHTML='<button onclick="communityToggleBuildingLike(\''+id+'\')">♡ 建筑点赞</button><button onclick="communityToggleBuildingComments(\''+id+'\')">评论</button><div id="neBuildingComments-'+id+'"></div>';
+    const old=card.querySelector('.ne-building-community-actions');if(old)old.remove();
+    const box=document.createElement('div');box.className='ne-building-community-actions ne-community-actions';box.style.gridColumn='1/-1';
+    box.innerHTML='<button class="'+(mine.has(id)?'active':'')+'" onclick="event.stopPropagation();communityToggleBuildingLike(\''+id+'\')">♡ '+(counts[id]||0)+' 点赞</button><button onclick="event.stopPropagation();communityToggleBuildingComments(\''+id+'\')">评论 '+(commentCounts[id]||0)+'</button><div id="neBuildingComments-'+id+'" style="grid-column:1/-1"></div>';
+    box.addEventListener('click',function(e){e.stopPropagation();});
     card.appendChild(box);
   });
 }
