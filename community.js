@@ -67,6 +67,7 @@ async function communityLoadFeed(){
     const aiIds=posts.map(p=>p.ai_player_id).filter(Boolean);
     const postIds=posts.map(p=>p.id);
     const buildingIds=posts.map(p=>p.building_id).filter(Boolean);
+    const ownBuildings=await communityLoadMyBuildings().catch(function(err){console.warn('Own building list unavailable',err);return [];});
     const jobs=[];
     jobs.push(ids.length?neSupabase.from('community_member_directory').select('auth_user_id,explorer_id,nickname,faction_code,avatar_path').in('explorer_id',ids):Promise.resolve({data:[],error:null}));
     jobs.push(aiIds.length?neSupabase.from('ai_players').select('id,display_name,tagline').in('id',aiIds):Promise.resolve({data:[],error:null}));
