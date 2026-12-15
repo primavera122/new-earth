@@ -260,7 +260,7 @@ body{
  <div class="intro-box" id="introBox"><div class="intro-kicker" id="introKicker">NEW EARTH · PROLOGUE 01 / 06</div>
  <h1 id="introTitle">THE LAST LIGHT.</h1><p class="intro-cn" id="introCN">当最后的黎明降临，地球文明走到了崩塌边缘。</p><p class="intro-en" id="introEN">When the final dawn arrived, Earth’s civilization stood at the edge of collapse.</p>
  <div class="intro-progress" id="introProgress"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="intro-note" id="introNote">A WORLD ON THE EDGE · 一个世界的终章</div>
- <div class="intro-bottom"><div class="intro-step" id="introStep">01 — THE IMPACT</div><div class="intro-actions"><button class="btn secondary" onclick="skipIntro()">跳过序章</button><button class="btn" onclick="nextIntro()" id="introNext">继续 →</button></div></div></div>
+ <div class="intro-bottom"><div class="intro-step" id="introStep">01 — THE IMPACT</div><div class="intro-actions"><button class="btn secondary" onclick="skipIntro()">跳过序章</button><button class="btn secondary" id="introVocabulary" style="display:none" onclick="enterVocabularyFromIntro()">建议先做词汇测试</button><button class="btn" onclick="nextIntro()" id="introNext">继续 →</button></div></div></div>
 </div>
 <div id="app" class="hidden">
 <header class="topbar"><div class="brand"><div class="brandmark"><span>✧</span></div><div><div class="brandname">NEW EARTH</div><div class="brandtag">REBUILD WHAT WE LOST</div></div></div><div class="topright"><div class="status" id="networkStatus">CONNECTING TO NEW EARTH</div><div class="credits">◈ <span id="topCredits">2,450</span> NEC</div></div></header>
@@ -388,13 +388,14 @@ async function loadExplorerProfile() {
 async function loadPlayerProgress() {
   const { data, error } = await neSupabase
     .from('player_progress')
-    .select('nec_balance, base_durability, verified_word_families, learning_streak, last_learning_date')
+    .select('nec_balance, base_durability, base_exists, base_level, base_integrity, vocabulary_estimate, latest_vocab_correct_answers, latest_assessment_at, initial_vocab_reward_claimed, base_subsidy_claimed, verified_word_families, learning_streak, last_learning_date')
     .eq('auth_user_id', currentAuthUser.id)
     .single();
   if (error) throw error;
   currentProgress = data;
   state.nec = data.nec_balance;
-  state.base = data.base_durability;
+  state.base = data.base_exists ? Math.round(data.base_integrity/10) : 0;
+  state.baseExists=data.base_exists;state.baseLevel=data.base_level;state.baseIntegrity=data.base_integrity;state.vocabularyEstimate=data.vocabulary_estimate;state.latestAssessmentAt=data.latest_assessment_at;state.initialRewardClaimed=data.initial_vocab_reward_claimed;state.baseSubsidyClaimed=data.base_subsidy_claimed;
   state.words = data.verified_word_families;
   state.streak = data.learning_streak;
   return data;
@@ -414,7 +415,7 @@ async function loadPlayerBuildings(){
   if(!neSupabase||!state.id)return;
   const {data,error}=await neSupabase
     .from('player_buildings')
-    .select('id,explorer_id,name,style,material,scale,floors,color,description,created_at')
+    .select('id,explorer_id,name,style,material,scale,floors,color,description,level,total_spent,influence_points,is_active,created_at')
     .eq('explorer_id',state.id)
     .order('created_at',{ascending:false});
   if(error){console.warn('Player buildings load failed',error);return}
@@ -478,9 +479,10 @@ const introSlides=[
 {scene:'rankings',image:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90',title:'YOUR LEGACY, RECORDED.',cn:'你的成长将被四种方式记录：词汇能力、个人造物、世界遗产重建，以及个人总影响力。',en:'Your progress is recorded across four independent rankings: vocabulary, personal creations, heritage reconstruction, and total personal influence.',step:'08 — FOUR GLOBAL RANKINGS',note:'KNOWLEDGE · CREATION · HERITAGE · INFLUENCE'},
 {scene:'rebirth',image:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=90',title:'BUILD THE NEXT WORLD.',cn:'从词汇开始，积累 NEC，守护基地，创造个人造物，重建人类共同的文明记忆。完整计算方式可随时在「世界法则」中查阅。',en:'Begin with words. Earn NEC, protect your base, create, and restore our shared heritage. Every published formula is available in the World Laws archive.',step:'09 — YOUR JOURNEY BEGINS',note:'LEARN · EARN · BUILD · RESTORE'}];
 let introIndex=0;
-function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE '+String(introIndex+1).padStart(2,'0')+' / '+String(introSlides.length).padStart(2,'0');document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.getElementById('introProgress').innerHTML=introSlides.map((_,i)=>'<i class="'+(i===introIndex?'active':'')+'"></i>').join('');document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';void box.offsetWidth;box.classList.add('reveal')},260)}
+function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE '+String(introIndex+1).padStart(2,'0')+' / '+String(introSlides.length).padStart(2,'0');document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.getElementById('introProgress').innerHTML=introSlides.map((_,i)=>'<i class="'+(i===introIndex?'active':'')+'"></i>').join('');document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';const vocabCta=document.getElementById('introVocabulary');if(vocabCta)vocabCta.style.display=(introIndex===4||introIndex===introSlides.length-1)?'inline-flex':'none';void box.offsetWidth;box.classList.add('reveal')},260)}
 function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();return}enterAfterPrologue()}
-function skipIntro(){enterAfterPrologue()}
+function skipIntro(){enterAfterPrologue('world')}
+function enterVocabularyFromIntro(){enterAfterPrologue('vocabulary')}
 async function startAuthInitialization(forceRetry=false){
   if(authInitPromise && !forceRetry)return authInitPromise;
   authInitPromise=loadSupabaseSDK().then(()=>initializeAuth()).catch(error=>{
@@ -489,7 +491,8 @@ async function startAuthInitialization(forceRetry=false){
   });
   return authInitPromise;
 }
-async function enterAfterPrologue(){
+async function enterAfterPrologue(targetPage='world'){
+  state.preferredStartPage=targetPage;
   if(introEntering)return;
   introEntering=true;
   const next=document.getElementById('introNext');
@@ -510,7 +513,7 @@ async function enterAfterPrologue(){
     }
     document.getElementById('intro').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
-    if(currentProfile?.nickname&&currentProfile?.faction_code){render('world')}else{showOnboarding()}
+    if(currentProfile?.nickname&&currentProfile?.faction_code){render(targetPage)}else{showOnboarding()}
   } finally {
     introEntering=false;
     if(next && !authReady){next.disabled=false;next.textContent='重试连接并进入 →'}
@@ -531,9 +534,9 @@ async function finishOnboarding(){
     .select('explorer_id,nickname,faction_code').single();
   if(error){console.error(error);button.disabled=false;button.textContent='确认身份，进入新世界 →';toast('保存失败：'+error.message);return}
   currentProfile={...currentProfile,...data};state.player=data.nickname;state.id=data.explorer_id;state.faction=data.faction_code;
-  closeModal();sync();render('world');toast('探索者身份已保存到 NEW EARTH。');
+  closeModal();sync();render(state.preferredStartPage||'world');toast('探索者身份已保存到 NEW EARTH。');
 }
-let state={page:'world',nec:0,player:'未命名探索者',id:'NE-001',faction:'ASIA',base:100,words:0,streak:0,created:[],quiz:0,quizCorrect:0,quizRunId:null,quizOrder:null,quizOptionOrders:null,quizAnswered:false,quizSubmitting:false,quizStarting:false,quizCompletedToday:false,quizDone:false,buildingSaving:false,rankings:{buildings:[],vocabulary:[],streaks:[]}};
+let state={page:'world',nec:0,player:'未命名探索者',id:'NE-001',faction:'ASIA',base:0,baseExists:false,baseLevel:0,baseIntegrity:0,vocabularyEstimate:0,latestAssessmentAt:null,initialRewardClaimed:false,baseSubsidyClaimed:false,preferredStartPage:'world',words:0,streak:0,created:[],quiz:0,quizCorrect:0,quizRunId:null,quizOrder:null,quizOptionOrders:null,quizAnswered:false,quizSubmitting:false,quizStarting:false,quizCompletedToday:false,quizDone:false,buildingSaving:false,rankings:{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]}};
 let buildings=[{name:'TAJ MAHAL',cn:'泰姬陵',tier:'TIER V',region:'ASIA',desc:'以白色大理石与精密镶嵌工艺闻名的莫卧儿建筑杰作。',img:'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',score:8100},{name:'COLOSSEUM',cn:'罗马斗兽场',tier:'TIER V',region:'EUROPE',desc:'古罗马公共建筑与工程技术的代表性遗产。',img:'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=900&q=80',score:8100},{name:'GREAT WALL',cn:'中国长城',tier:'TIER V',region:'ASIA',desc:'跨越山脉与地貌的历史防御工程体系。',img:'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=900&q=80',score:8100},{name:'SYDNEY OPERA HOUSE',cn:'悉尼歌剧院',tier:'TIER IV',region:'OCEANIA',desc:'以独特壳体结构与海港景观著称的现代建筑。',img:'https://images.unsplash.com/photo-1506973035872-a4ystee6b2f?auto=format&fit=crop&w=900&q=80',score:2700},{name:'PYRAMIDS OF GIZA',cn:'吉萨金字塔',tier:'TIER V',region:'AFRICA',desc:'古埃及文明的重要纪念性建筑群。',img:'https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?auto=format&fit=crop&w=900&q=80',score:8100},{name:'MACHU PICCHU',cn:'马丘比丘',tier:'TIER IV',region:'AMERICAS',desc:'安第斯山脉中的印加文明遗址。',img:'https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=900&q=80',score:2700}];
 
 function rulesPage(){
@@ -906,10 +909,8 @@ async function nextQuestion(){
   if(error)throw error;
   if(data.already_completed){state.quizCompletedToday=true;toast('今天的词汇测试已经记录过。')}
   else{
-   state.nec=data.nec_balance;
-   state.streak=data.learning_streak;
-   state.quizCompletedToday=true;
-   toast('测试结果已由服务器核验。答对 '+data.correct_answers+'/40，获得 '+data.reward+' NEC。');
+   state.nec=data.nec_balance;state.streak=data.learning_streak;state.vocabularyEstimate=data.vocabulary_estimate;state.quizCompletedToday=true;
+   toast('测试已核验：'+data.correct_answers+'/40，估算词汇量 '+Number(data.vocabulary_estimate).toLocaleString()+'。获得 '+data.assessment_reward+' NEC 评估奖励 + '+data.base_subsidy+' NEC 基地补助，共 '+data.reward+' NEC。');
   }
   state.quiz=0;state.quizCorrect=0;state.quizRunId=null;state.quizOrder=null;state.quizOptionOrders=null;state.quizAnswered=false;
   await loadPlayerProgress();
