@@ -1054,7 +1054,7 @@ function renderWorldGlobeFallback(host){host.innerHTML=worldGlobeMarkup();}
 function initWorldScene(){
  const host=document.getElementById('worldScene');if(!host)return;
  renderWorldGlobeFallback(host);
- if(!window.THREE){host.innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:#9af5ee;font:12px monospace">3D ENGINE NOT LOADED</div>';return;}
+ if(!window.THREE){renderWorldGlobeFallback(host);return;}
  if(worldSceneFrame)cancelAnimationFrame(worldSceneFrame);if(worldSceneResize)window.removeEventListener('resize',worldSceneResize);
  try{
  const T=window.THREE,w=host.clientWidth||1000,h=host.clientHeight||520,scene=new T.Scene();
@@ -1063,20 +1063,20 @@ function initWorldScene(){
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(w,h);if('outputColorSpace' in renderer)renderer.outputColorSpace=T.SRGBColorSpace;else renderer.outputEncoding=T.sRGBEncoding;host.innerHTML='';host.appendChild(renderer.domElement);
  scene.add(new T.AmbientLight(0x7899b8,.75));
  const sun=new T.DirectionalLight(0xffdfb0,2.4);sun.position.set(-5,6,8);scene.add(sun);
- const cyan=new T.PointLight(0x35dce4,85,35);cyan.position.set(4,1,5);scene.add(cyan);
+ const cyan=new T.PointLight(0x21cfff,125,42);cyan.position.set(4,1,5);scene.add(cyan);
  const violet=new T.PointLight(0x755cff,65,30);violet.position.set(-5,-2,-3);scene.add(violet);
  const planet=new T.Group();planet.position.set(3.05,.1,-1.5);planet.rotation.z=-.18;scene.add(planet);
  const map=document.createElement('canvas');map.width=1024;map.height=512;const ctx=map.getContext('2d');
- const grad=ctx.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#123e59');grad.addColorStop(.5,'#071e35');grad.addColorStop(1,'#153e50');ctx.fillStyle=grad;ctx.fillRect(0,0,1024,512);
- ctx.fillStyle='#4c9b83';ctx.strokeStyle='rgba(164,244,206,.55)';ctx.lineWidth=3;
+ const grad=ctx.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#1686bd');grad.addColorStop(.34,'#07538f');grad.addColorStop(.68,'#062b62');grad.addColorStop(1,'#03162f');ctx.fillStyle=grad;ctx.fillRect(0,0,1024,512);
+ ctx.fillStyle='#54e8df';ctx.strokeStyle='rgba(183,255,251,.92)';ctx.lineWidth=3;
  const land=[[[110,130],[160,90],[220,110],[245,155],[210,190],[185,245],[150,220],[130,175]],[[250,255],[300,280],[320,340],[295,405],[270,370],[255,315]],[[440,125],[485,95],[540,105],[560,145],[525,175],[490,165]],[[485,195],[540,180],[580,225],[565,300],[525,355],[495,310],[470,245]],[[560,115],[635,90],[720,115],[770,155],[730,195],[665,185],[620,155]],[[680,250],[740,235],[800,270],[780,315],[720,320],[690,290]],[[835,350],[890,335],[925,365],[900,395],[850,390]]];
  land.forEach(poly=>{ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.stroke()});
  for(let y=45;y<512;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1024,y);ctx.strokeStyle='rgba(119,224,226,.13)';ctx.lineWidth=1;ctx.stroke()}
  for(let x=0;x<1024;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,512);ctx.stroke()}
  const tex=new T.CanvasTexture(map);tex.needsUpdate=true;
- const globe=new T.Mesh(new T.SphereGeometry(3.45,96,96),new T.MeshStandardMaterial({map:tex,metalness:.16,roughness:.82,emissive:0x0b2532,emissiveIntensity:.25}));planet.add(globe);
- const atmosphere=new T.Mesh(new T.SphereGeometry(3.58,64,64),new T.MeshBasicMaterial({color:0x4ce8f0,side:T.BackSide,transparent:true,opacity:.19,blending:T.AdditiveBlending}));planet.add(atmosphere);
- const halo=new T.Mesh(new T.SphereGeometry(3.72,64,64),new T.MeshBasicMaterial({color:0x537bff,side:T.BackSide,transparent:true,opacity:.075,blending:T.AdditiveBlending}));planet.add(halo);
+ const globe=new T.Mesh(new T.SphereGeometry(3.45,96,96),new T.MeshStandardMaterial({map:tex,metalness:.12,roughness:.72,emissive:0x075a91,emissiveIntensity:.78}));planet.add(globe);
+ const atmosphere=new T.Mesh(new T.SphereGeometry(3.58,64,64),new T.MeshBasicMaterial({color:0x19cfff,side:T.BackSide,transparent:true,opacity:.31,blending:T.AdditiveBlending}));planet.add(atmosphere);
+ const halo=new T.Mesh(new T.SphereGeometry(3.72,64,64),new T.MeshBasicMaterial({color:0x367dff,side:T.BackSide,transparent:true,opacity:.15,blending:T.AdditiveBlending}));planet.add(halo);
  const ring=new T.Mesh(new T.TorusGeometry(4.45,.018,8,220),new T.MeshBasicMaterial({color:0x8bf7ec,transparent:true,opacity:.8}));ring.rotation.set(1.18,.2,-.3);planet.add(ring);
  const ring2=new T.Mesh(new T.TorusGeometry(4.72,.009,6,220),new T.MeshBasicMaterial({color:0xe6c58a,transparent:true,opacity:.62}));ring2.rotation.set(1.12,.18,-.28);planet.add(ring2);
  const orbit=new T.Group();planet.add(orbit);
