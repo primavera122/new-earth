@@ -1946,6 +1946,8 @@ async function createBuilding(){
   const button=document.getElementById('saveBuildingButton');
   if(button){button.disabled=true;button.textContent='正在保存…'}
   try{
+    builder._uploadedPaths=[];
+    for(const file of builder.files){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=currentAuthUser.id+'/'+crypto.randomUUID()+'.'+ext;const up=await neSupabase.storage.from('building-images').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;builder._uploadedPaths.push(up.data.path)}
     const {data,error}=await neSupabase.rpc('save_player_building',{
       p_name:name,
       p_style:builder.style,
@@ -1957,10 +1959,10 @@ async function createBuilding(){
     });
     if(error)throw error;
     state.buildingSaving=false;
-    state.nec=data.nec_balance;builder.name='';
+    state.nec=data.nec_balance;builder.name='';builder.creatorNote='';builder.files=[];builder._uploadedPaths=[];
     await Promise.all([loadPlayerProgress(),loadPlayerBuildings(),loadGlobalRankings()]);
     render('workshop');
-    toast('个人造物已建成，扣除 '+Number(data.cost).toLocaleString()+' NEC，获得 '+Number(data.influence_points).toLocaleString()+' 点影响力。');
+    toast(data.review_status==='pending'?'作品已保存，图片进入逐张审核；通过后公开展示。':'个人造物已建成，扣除 '+Number(data.cost).toLocaleString()+' NEC，获得 '+Number(data.influence_points).toLocaleString()+' 点影响力。');
   }catch(error){
     state.buildingSaving=false;
     if(button){button.disabled=false;button.textContent='重试保存 →'}
