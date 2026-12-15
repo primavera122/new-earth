@@ -31,10 +31,10 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
           if not scripts:
               raise SystemExit("No inline scripts found")
-          Path("/tmp/new-earth-inline.js").write_text("\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/new-earth-inline.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/new-earth-inline.js
       - name: Configure Pages
