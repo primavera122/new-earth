@@ -265,8 +265,38 @@ body{
 <div class="sidebottom"><div class="player-mini"><div class="avatar">NE</div><div><b id="sidebarExplorerId" style="color:#d9e9ed">连接中…</b><br><span id="sidebarExplorerName">正在载入探索者</span></div></div>V1.0 · SUPABASE CONNECTED PROTOTYPE<br>NO PAID AI SERVICES</div></aside>
 <main class="main" id="main"></main></div></div>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="modalbox" id="modalContent"></div></div><div id="toast" class="toast hidden"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
+<script>
+function loadExternalScript(urls, timeoutMs=12000) {
+  return new Promise((resolve,reject)=>{
+    let index=0, lastError=null;
+    const attempt=()=>{
+      if(index>=urls.length){reject(lastError||new Error('External library unavailable'));return;}
+      const url=urls[index++], script=document.createElement('script');
+      let settled=false;
+      const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();lastError=new Error('Timed out loading '+url);attempt();},timeoutMs);
+      script.src=url;script.async=true;
+      script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);resolve(true)};
+      script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();lastError=new Error('Failed to load '+url);attempt()};
+      document.head.appendChild(script);
+    };
+    attempt();
+  });
+}
+function loadSupabaseSDK(){
+  if(window.supabase?.createClient)return Promise.resolve(true);
+  return loadExternalScript([
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
+    'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'
+  ]);
+}
+function loadThreeSDK(){
+  if(window.THREE)return Promise.resolve(true);
+  return loadExternalScript([
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'
+  ],8000).catch(error=>{console.warn('3D enhancement unavailable; continuing without it.',error);return false});
+}
+</script>
 <script>
 const SUPABASE_URL = 'https://euzzenxtkzqxjuxrutuq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fvyv3wDItjbiOk89O2gpdw_mDXsXg_W';
@@ -891,6 +921,11 @@ function initWorldScene(){
 function render(page){state.page=page;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('main').innerHTML=pages[page]();window.scrollTo(0,0);sync();if(page==='workshop')updatePreview();if(page==='world')requestAnimationFrame(initWorldScene);if(page==='encyclopedia')requestAnimationFrame(initHeritageGlobe)}
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 setIntro();
-initializeAuth();
+loadThreeSDK();
+loadSupabaseSDK().then(()=>initializeAuth()).catch(error=>{
+  console.error('NEW EARTH could not load the authentication library:',error);
+  setNetworkStatus('CONNECTION NEEDS ATTENTION');
+  toast('核心连接组件加载失败。请检查网络，点击刷新重试。');
+});
 </script>
 </body></html>
