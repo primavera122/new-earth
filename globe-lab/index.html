@@ -51,8 +51,25 @@ land.forEach(poly=>{ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(...p):ctx.m
 ctx.globalAlpha=.16;ctx.strokeStyle='#a2e6e4';ctx.lineWidth=1;
 for(let y=0;y<1024;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(2048,y);ctx.stroke()}
 for(let x=0;x<2048;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1024);ctx.stroke()}ctx.globalAlpha=1;
-const tex=new T.CanvasTexture(textureCanvas);tex.colorSpace=T.SRGBColorSpace;
-const globe=new T.Mesh(new T.SphereGeometry(2.7,128,96),new T.MeshStandardMaterial({map:tex,roughness:.92,metalness:.08}));group.add(globe);
+const fallbackTex=new T.CanvasTexture(textureCanvas);fallbackTex.colorSpace=T.SRGBColorSpace;
+const globeMaterial=new T.MeshStandardMaterial({map:fallbackTex,roughness:.94,metalness:.025});
+const globe=new T.Mesh(new T.SphereGeometry(2.7,160,128),globeMaterial);group.add(globe);
+const textureStatus=document.createElement('div');textureStatus.style.cssText='position:absolute;left:28px;top:116px;z-index:5;font:9px ui-monospace,monospace;letter-spacing:.12em;color:#82b9c9';textureStatus.textContent='EARTH SURFACE / LOADING BLUE MARBLE';document.body.appendChild(textureStatus);
+const earthTextureUrl='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/january/world.200401.3x5400x2700.jpg';
+const earthLoader=new T.TextureLoader();earthLoader.setCrossOrigin('anonymous');
+let textureSettled=false;
+const textureTimer=setTimeout(()=>{if(!textureSettled){textureSettled=true;textureStatus.textContent='BLUE MARBLE UNAVAILABLE · PROCEDURAL SURFACE ACTIVE'}},12000);
+earthLoader.load(earthTextureUrl,loaded=>{
+ if(textureSettled){loaded.dispose();return}
+ textureSettled=true;clearTimeout(textureTimer);loaded.colorSpace=T.SRGBColorSpace;loaded.wrapS=T.RepeatWrapping;loaded.offset.x=.5;loaded.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());globeMaterial.map=loaded;globeMaterial.needsUpdate=true;textureStatus.textContent='NASA BLUE MARBLE · GLOBAL SATELLITE IMAGERY';
+},undefined,()=>{
+ if(textureSettled)return;textureSettled=true;clearTimeout(textureTimer);textureStatus.textContent='BLUE MARBLE UNAVAILABLE · PROCEDURAL SURFACE ACTIVE';
+});
+const cloudCanvas=document.createElement('canvas');cloudCanvas.width=2048;cloudCanvas.height=1024;
+const cloudCtx=cloudCanvas.getContext('2d');cloudCtx.clearRect(0,0,2048,1024);
+for(let i=0;i<520;i++){const x=Math.random()*2048,y=Math.random()*1024,r=8+Math.random()*48;const g=cloudCtx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(210,235,245,'+(0.025+Math.random()*.08)+')');g.addColorStop(1,'rgba(210,235,245,0)');cloudCtx.fillStyle=g;cloudCtx.beginPath();cloudCtx.arc(x,y,r,0,Math.PI*2);cloudCtx.fill()}
+const cloudTex=new T.CanvasTexture(cloudCanvas);
+const clouds=new T.Mesh(new T.SphereGeometry(2.725,128,96),new T.MeshStandardMaterial({map:cloudTex,transparent:true,opacity:.34,depthWrite:false,roughness:1}));group.add(clouds);
 const atmosphere=new T.Mesh(new T.SphereGeometry(2.79,96,96),new T.MeshBasicMaterial({color:0x39c8ff,side:T.BackSide,transparent:true,opacity:.18,blending:T.AdditiveBlending}));group.add(atmosphere);
 const shell=new T.Mesh(new T.SphereGeometry(2.92,96,96),new T.MeshBasicMaterial({color:0x1d6bff,side:T.BackSide,transparent:true,opacity:.055,blending:T.AdditiveBlending}));group.add(shell);
 const starsGeo=new T.BufferGeometry(),starPos=[];for(let i=0;i<1100;i++){const r=12+Math.random()*18,a=Math.random()*Math.PI*2,z=Math.random()*2-1,q=Math.sqrt(1-z*z);starPos.push(r*q*Math.cos(a),r*z,r*q*Math.sin(a))}starsGeo.setAttribute('position',new T.Float32BufferAttribute(starPos,3));scene.add(new T.Points(starsGeo,new T.PointsMaterial({color:0x9dc9e8,size:.035,transparent:true,opacity:.65})));
@@ -83,7 +100,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=
 renderer.domElement.addEventListener('pointerup',e=>{drag=false;if(moved)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(pins,false);if(hits.length)choose(hits[0].object.userData.index)});
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?.45:-.45)},{passive:false});
 let touchGap=0;renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchGap)zoom((touchGap-d)*.012);touchGap=d}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchGap=0);
-function animate(){requestAnimationFrame(animate);if(auto&&!drag)group.rotation.y+=.00055;const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion);let count=0;const labelsOn=camera.position.z<6.7;const rect=renderer.domElement.getBoundingClientRect();pins.forEach(pin=>{const w=pin.getWorldPosition(new T.Vector3()).normalize(),visible=w.dot(front)>.02;pin.visible=visible;pin.userData.halo.visible=visible;const tag=pin.userData.tag;const show=visible&&(pin.userData.index===selected||(labelsOn&&count<8));if(show){const p=pin.getWorldPosition(new T.Vector3()).project(camera);tag.style.left=((p.x*.5+.5)*rect.width)+'px';tag.style.top=((-p.y*.5+.5)*rect.height)+'px';tag.style.opacity='1';if(pin.userData.index!==selected)count++}else tag.style.opacity='0'});renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);if(auto&&!drag){group.rotation.y+=.00042;clouds.rotation.y+=.00052;}const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion);let count=0;const labelsOn=camera.position.z<6.7;const rect=renderer.domElement.getBoundingClientRect();pins.forEach(pin=>{const w=pin.getWorldPosition(new T.Vector3()).normalize(),visible=w.dot(front)>.02;pin.visible=visible;pin.userData.halo.visible=visible;const tag=pin.userData.tag;const show=visible&&(pin.userData.index===selected||(labelsOn&&count<8));if(show){const p=pin.getWorldPosition(new T.Vector3()).project(camera);tag.style.left=((p.x*.5+.5)*rect.width)+'px';tag.style.top=((-p.y*.5+.5)*rect.height)+'px';tag.style.opacity='1';if(pin.userData.index!==selected)count++}else tag.style.opacity='0'});renderer.render(scene,camera)}
 animate();
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))}addEventListener('resize',resize);
 })();
