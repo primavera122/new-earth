@@ -926,7 +926,7 @@ begin
       values(v_winner,v_reward,'pk_victory',p_match_id,'词汇PK胜利奖励',
         jsonb_build_object('challenger_correct',v_c_correct,'opponent_correct',v_o_correct));
   end if;
-  v_result:=jsonb_build_object('match_id',p_match_id,'challenger_correct',v_c_correct,'opponent_correct',v_o_correct,
+  v_result:=jsonb_build_object('match_id',p_match_id,'challenger_user_id',v_match.challenger_user_id,'opponent_user_id',v_match.opponent_user_id,'challenger_correct',v_c_correct,'opponent_correct',v_o_correct,
     'challenger_score',v_c_score,'opponent_score',v_o_score,'challenger_elapsed_ms',v_c_elapsed,
     'opponent_elapsed_ms',v_o_elapsed,'max_vocab_level',v_match.max_vocab_level,
     'winner_user_id',v_winner,'nec_reward',case when v_winner is null then 0 else v_reward end);
