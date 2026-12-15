@@ -408,6 +408,7 @@ function loadSupabaseSDK(){
   }).catch(error=>{supabaseSDKPromise=null;throw error});
   return supabaseSDKPromise;
 }
+// Official 3D renderer for NEW EARTH scenes: Babylon.js (Three.js removed).
 let babylonSDKPromise=null,babylonSDKLoadError='';
 function loadBabylonSDK(){
  if(window.BABYLON?.Engine)return Promise.resolve(true);
