@@ -524,7 +524,16 @@ async function initializeAuth() {
     setNetworkStatus(currentAuthUser.is_anonymous ? 'CONNECTED · ANONYMOUS' : 'CONNECTED · ACCOUNT');
     sync();
     Promise.allSettled([loadWorldHeritageSites(),loadPlayerBuildings(),loadGlobalRankings()])
-      .then(()=>{ if(authReady) sync(); if(state.page==='encyclopedia')requestAnimationFrame(initHeritageGlobe); });
+      .then(()=>{
+        if(authReady) sync();
+        if(state.page==='encyclopedia'){
+          const main=document.getElementById('main');
+          if(main) main.innerHTML=pages.encyclopedia();
+          const chosen=buildings.find(b=>Number(b.unescoId)===Number(activeHeritageId))||buildings.find(archiveSiteValid)||buildings[0];
+          if(chosen){activeHeritageId=Number(chosen.unescoId);updateArchiveDetail(chosen);renderArchiveList();}
+          requestAnimationFrame(()=>{if(state.page==='encyclopedia')initHeritageGlobe();});
+        }
+      });
     // Keep the cinematic prologue visible for returning explorers too.
   } catch (error) {
     console.error('NEW EARTH authentication error:', error);
