@@ -520,55 +520,7 @@ create policy "Friends can read their own friendship rows" on public.community_f
   );
 grant select on public.community_friendships to authenticated;
 
-create or replace function public.accept_community_friend_request(p_request_id uuid)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare v_user uuid:=auth.uid(); v_req public.community_friend_requests%rowtype; v_low uuid; v_high uuid;
-begin
-  if v_user is null then raise exception 'Authentication required'; end if;
-  select * into v_req from public.community_friend_requests where id=p_request_id for update;
-  if not found or v_req.receiver_user_id<>v_user or v_req.status<>'pending' then
-    raise exception 'Friend request unavailable';
-  end if;
-  v_low:=least(v_req.sender_user_id,v_req.receiver_user_id);
-  v_high:=greatest(v_req.sender_user_id,v_req.receiver_user_id);
-  insert into public.community_friendships(user_low,user_high) values(v_low,v_high) on conflict do nothing;
-  update public.community_friend_requests set status='accepted',responded_at=now() where id=p_request_id;
-  return jsonb_build_object('success',true);
-end;
-$$;
-revoke all on function public.accept_community_friend_request(uuid) from public;
-grant execute on function public.accept_community_friend_request(uuid) to authenticated;
-
-
-create or replace function public.respond_community_friend_request(p_request_id uuid,p_accept boolean)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare v_user uuid:=auth.uid(); v_req public.community_friend_requests%rowtype;
-begin
-  if v_user is null then raise exception 'Authentication required'; end if;
-  select * into v_req from public.community_friend_requests where id=p_request_id for update;
-  if not found or v_req.receiver_user_id<>v_user or v_req.status<>'pending' then
-    raise exception 'Friend request unavailable';
-  end if;
-  if p_accept then
-    insert into public.community_friendships(user_low,user_high)
-    values(least(v_req.sender_user_id,v_req.receiver_user_id),greatest(v_req.sender_user_id,v_req.receiver_user_id))
-    on conflict do nothing;
-  end if;
-  update public.community_friend_requests set status=case when p_accept then 'accepted' else 'rejected' end,
-    responded_at=now() where id=p_request_id;
-  return jsonb_build_object('success',true,'accepted',p_accept);
-end;
-$$;
-revoke all on function public.respond_community_friend_request(uuid,boolean) from public;
-grant execute on function public.respond_community_friend_request(uuid,boolean) to authenticated;
+drop function if exists public.accept_community_friend_request(uuid);
 
 create or replace function public.remove_community_friend(p_friend_user_id uuid)
 returns jsonb
@@ -1338,15 +1290,7 @@ revoke all on function public.cancel_community_pk_challenge(uuid) from public;
 grant execute on function public.cancel_community_pk_challenge(uuid) to authenticated;
 
 
-create table if not exists public.community_pk_notifications (
-  id uuid primary key default gen_random_uuid(),
-  match_id uuid not null references public.pk_matches(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  unique(match_id)
-);
-alter table public.community_pk_notifications enable row level security;
-revoke all on public.community_pk_notifications from anon,authenticated;
-
+drop table if exists public.community_pk_notifications;
 
 create unique index if not exists community_posts_pk_result_unique
   on public.community_posts(pk_match_id) where pk_match_id is not null and post_type='system';
