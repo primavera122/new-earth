@@ -1,0 +1,660 @@
+-- NEW EARTH Community + PK + Official AI v1
+-- Additive only. Existing world, heritage, base, workshop and vocabulary systems are untouched.
+
+create schema if not exists private;
+
+alter table public.player_progress
+  add column if not exists community_influence_points bigint not null default 0
+  check (community_influence_points >= 0);
+
+create table if not exists public.ai_players (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  display_name text not null,
+  tagline text not null default '',
+  description text not null default '',
+  vocabulary_level integer not null default 10000 check (vocabulary_level between 0 and 10000),
+  is_official boolean not null default true,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.ai_players enable row level security;
+drop policy if exists "Active AI players are publicly readable" on public.ai_players;
+create policy "Active AI players are publicly readable" on public.ai_players
+  for select to anon, authenticated using (is_active = true);
+grant select on public.ai_players to anon, authenticated;
+
+insert into public.ai_players(code,display_name,tagline,description,vocabulary_level,is_official,is_active)
+values ('NEW_EARTH_AI','NEW EARTH AI','官方 AI 竞技玩家 · 10,000 词级别',
+'由 NEW EARTH 官方运营的公开标识 AI 对手。词汇等级是游戏内设定，不代表真人测评结果。第一版使用固定题库与可复现的服务端答题策略。',10000,true,true)
+on conflict (code) do update set
+  display_name=excluded.display_name,tagline=excluded.tagline,description=excluded.description,
+  vocabulary_level=excluded.vocabulary_level,is_official=true,is_active=true;
+
+create table if not exists public.community_posts (
+  id uuid primary key default gen_random_uuid(),
+  author_type text not null default 'player' check (author_type in ('player','ai')),
+  author_user_id uuid references auth.users(id) on delete cascade,
+  author_explorer_id text,
+  ai_player_id uuid references public.ai_players(id),
+  post_type text not null default 'post' check (post_type in ('post','building','pk_invite','system')),
+  content text not null default '' check (char_length(content) <= 2000),
+  image_urls text[] not null default '{}',
+  building_id uuid references public.player_buildings(id) on delete set null,
+  pk_match_id uuid,
+  status text not null default 'published' check (status in ('published','hidden','removed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint community_post_author_shape check (
+    (author_type='player' and author_user_id is not null and author_explorer_id is not null and ai_player_id is null)
+    or
+    (author_type='ai' and author_user_id is null and author_explorer_id is null and ai_player_id is not null)
+  ),
+  constraint community_post_payload check (
+    char_length(trim(content)) > 0 or cardinality(image_urls) > 0 or building_id is not null or pk_match_id is not null
+  )
+);
+create index if not exists community_posts_feed_idx on public.community_posts(status,created_at desc);
+create index if not exists community_posts_author_idx on public.community_posts(author_user_id,created_at desc);
+alter table public.community_posts enable row level security;
+drop policy if exists "Published community posts are readable" on public.community_posts;
+create policy "Published community posts are readable" on public.community_posts
+  for select to authenticated using (
+    status='published' or author_user_id=(select auth.uid())
+  );
+drop policy if exists "Players can create their own community posts" on public.community_posts;
+create policy "Players can create their own community posts" on public.community_posts
+  for insert to authenticated with check (
+    author_type='player'
+    and author_user_id=(select auth.uid())
+    and exists (
+      select 1 from public.explorer_profiles p
+      where p.auth_user_id=(select auth.uid())
+        and p.explorer_id=author_explorer_id
+        and p.nickname is not null
+    )
+  );
+drop policy if exists "Players can edit their own community posts" on public.community_posts;
+create policy "Players can edit their own community posts" on public.community_posts
+  for update to authenticated using (author_user_id=(select auth.uid()))
+  with check (author_user_id=(select auth.uid()) and author_type='player');
+drop policy if exists "Players can remove their own community posts" on public.community_posts;
+create policy "Players can remove their own community posts" on public.community_posts
+  for delete to authenticated using (author_user_id=(select auth.uid()));
+grant select,insert,update,delete on public.community_posts to authenticated;
+
+create table if not exists public.community_post_likes (
+  post_id uuid not null references public.community_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  explorer_id text not null,
+  created_at timestamptz not null default now(),
+  primary key(post_id,user_id)
+);
+create index if not exists community_post_likes_user_idx on public.community_post_likes(user_id,created_at desc);
+alter table public.community_post_likes enable row level security;
+drop policy if exists "Community likes are readable" on public.community_post_likes;
+create policy "Community likes are readable" on public.community_post_likes
+  for select to authenticated using (true);
+drop policy if exists "Players can like as themselves" on public.community_post_likes;
+create policy "Players can like as themselves" on public.community_post_likes
+  for insert to authenticated with check (
+    user_id=(select auth.uid()) and exists (
+      select 1 from public.explorer_profiles p
+      where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
+    )
+  );
+drop policy if exists "Players can unlike as themselves" on public.community_post_likes;
+create policy "Players can unlike as themselves" on public.community_post_likes
+  for delete to authenticated using (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_post_likes to authenticated;
+
+create or replace function private.apply_community_like_influence()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_author uuid;
+begin
+  if tg_op='INSERT' then
+    select author_user_id into v_author from public.community_posts where id=new.post_id and author_type='player';
+    if v_author is not null and v_author<>new.user_id then
+      update public.player_progress
+      set community_influence_points=community_influence_points+5,updated_at=now()
+      where auth_user_id=v_author;
+    end if;
+    return new;
+  elsif tg_op='DELETE' then
+    select author_user_id into v_author from public.community_posts where id=old.post_id and author_type='player';
+    if v_author is not null and v_author<>old.user_id then
+      update public.player_progress
+      set community_influence_points=greatest(0,community_influence_points-5),updated_at=now()
+      where auth_user_id=v_author;
+    end if;
+    return old;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists community_like_influence_trigger on public.community_post_likes;
+create trigger community_like_influence_trigger
+after insert or delete on public.community_post_likes
+for each row execute function private.apply_community_like_influence();
+
+create table if not exists public.community_comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.community_posts(id) on delete cascade,
+  parent_comment_id uuid references public.community_comments(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  explorer_id text not null,
+  content text not null check (char_length(trim(content)) between 1 and 1000),
+  status text not null default 'published' check (status in ('published','hidden','removed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists community_comments_post_idx on public.community_comments(post_id,created_at);
+alter table public.community_comments enable row level security;
+drop policy if exists "Published comments are readable" on public.community_comments;
+create policy "Published comments are readable" on public.community_comments
+  for select to authenticated using (
+    status='published' or user_id=(select auth.uid())
+  );
+drop policy if exists "Players can comment as themselves" on public.community_comments;
+create policy "Players can comment as themselves" on public.community_comments
+  for insert to authenticated with check (
+    user_id=(select auth.uid()) and exists (
+      select 1 from public.explorer_profiles p
+      where p.auth_user_id=(select auth.uid()) and p.explorer_id=explorer_id
+    )
+  );
+drop policy if exists "Players can remove their own comments" on public.community_comments;
+create policy "Players can remove their own comments" on public.community_comments
+  for delete to authenticated using (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_comments to authenticated;
+
+create table if not exists public.community_favorites (
+  post_id uuid not null references public.community_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(post_id,user_id)
+);
+alter table public.community_favorites enable row level security;
+drop policy if exists "Players manage their own favorites" on public.community_favorites;
+create policy "Players manage their own favorites" on public.community_favorites
+  for all to authenticated using (user_id=(select auth.uid()))
+  with check (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_favorites to authenticated;
+
+create table if not exists public.community_friend_requests (
+  id uuid primary key default gen_random_uuid(),
+  sender_user_id uuid not null references auth.users(id) on delete cascade,
+  receiver_user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','rejected','cancelled')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  check(sender_user_id<>receiver_user_id)
+);
+create unique index if not exists community_friend_request_pending_idx
+  on public.community_friend_requests(sender_user_id,receiver_user_id) where status='pending';
+create index if not exists community_friend_request_receiver_idx
+  on public.community_friend_requests(receiver_user_id,status,created_at desc);
+alter table public.community_friend_requests enable row level security;
+drop policy if exists "Participants can read friend requests" on public.community_friend_requests;
+create policy "Participants can read friend requests" on public.community_friend_requests
+  for select to authenticated using (
+    sender_user_id=(select auth.uid()) or receiver_user_id=(select auth.uid())
+  );
+drop policy if exists "Players can send friend requests" on public.community_friend_requests;
+create policy "Players can send friend requests" on public.community_friend_requests
+  for insert to authenticated with check (sender_user_id=(select auth.uid()) and status='pending');
+drop policy if exists "Receivers can respond to friend requests" on public.community_friend_requests;
+create policy "Receivers can respond to friend requests" on public.community_friend_requests
+  for update to authenticated using (receiver_user_id=(select auth.uid()) and status='pending')
+  with check (receiver_user_id=(select auth.uid()) and status in ('accepted','rejected'));
+grant select,insert,update on public.community_friend_requests to authenticated;
+
+create table if not exists public.community_friendships (
+  user_low uuid not null references auth.users(id) on delete cascade,
+  user_high uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(user_low,user_high),
+  check(user_low<user_high)
+);
+alter table public.community_friendships enable row level security;
+drop policy if exists "Friends can read their own friendship rows" on public.community_friendships;
+create policy "Friends can read their own friendship rows" on public.community_friendships
+  for select to authenticated using (
+    user_low=(select auth.uid()) or user_high=(select auth.uid())
+  );
+grant select on public.community_friendships to authenticated;
+
+create or replace function public.accept_community_friend_request(p_request_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid(); v_req public.community_friend_requests%rowtype; v_low uuid; v_high uuid;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_req from public.community_friend_requests where id=p_request_id for update;
+  if not found or v_req.receiver_user_id<>v_user or v_req.status<>'pending' then
+    raise exception 'Friend request unavailable';
+  end if;
+  v_low:=least(v_req.sender_user_id,v_req.receiver_user_id);
+  v_high:=greatest(v_req.sender_user_id,v_req.receiver_user_id);
+  insert into public.community_friendships(user_low,user_high) values(v_low,v_high) on conflict do nothing;
+  update public.community_friend_requests set status='accepted',responded_at=now() where id=p_request_id;
+  return jsonb_build_object('success',true);
+end;
+$$;
+revoke all on function public.accept_community_friend_request(uuid) from public;
+grant execute on function public.accept_community_friend_request(uuid) to authenticated;
+
+create or replace function public.remove_community_friend(p_friend_user_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null or p_friend_user_id is null or p_friend_user_id=v_user then raise exception 'Invalid friend'; end if;
+  delete from public.community_friendships
+  where user_low=least(v_user,p_friend_user_id) and user_high=greatest(v_user,p_friend_user_id);
+  return jsonb_build_object('success',true);
+end;
+$$;
+revoke all on function public.remove_community_friend(uuid) from public;
+grant execute on function public.remove_community_friend(uuid) to authenticated;
+
+create table if not exists public.community_dm_threads (
+  id uuid primary key default gen_random_uuid(),
+  user_low uuid not null references auth.users(id) on delete cascade,
+  user_high uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique(user_low,user_high),
+  check(user_low<user_high)
+);
+alter table public.community_dm_threads enable row level security;
+drop policy if exists "DM thread members can read" on public.community_dm_threads;
+create policy "DM thread members can read" on public.community_dm_threads
+  for select to authenticated using (
+    user_low=(select auth.uid()) or user_high=(select auth.uid())
+  );
+drop policy if exists "Friends can create DM threads" on public.community_dm_threads;
+create policy "Friends can create DM threads" on public.community_dm_threads
+  for insert to authenticated with check (
+    (user_low=(select auth.uid()) or user_high=(select auth.uid()))
+    and exists(select 1 from public.community_friendships f
+      where f.user_low=community_dm_threads.user_low and f.user_high=community_dm_threads.user_high)
+  );
+grant select,insert on public.community_dm_threads to authenticated;
+
+create table if not exists public.community_dm_messages (
+  id uuid primary key default gen_random_uuid(),
+  thread_id uuid not null references public.community_dm_threads(id) on delete cascade,
+  sender_user_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(trim(content)) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists community_dm_messages_thread_idx on public.community_dm_messages(thread_id,created_at);
+alter table public.community_dm_messages enable row level security;
+drop policy if exists "DM members can read messages" on public.community_dm_messages;
+create policy "DM members can read messages" on public.community_dm_messages
+  for select to authenticated using (
+    exists(select 1 from public.community_dm_threads t where t.id=thread_id
+      and ((t.user_low=(select auth.uid()) and t.user_high not in
+        (select blocked_user_id from public.community_user_blocks where user_id=t.user_low))
+       or (t.user_high=(select auth.uid()) and t.user_low not in
+        (select blocked_user_id from public.community_user_blocks where user_id=t.user_high))))
+  );
+drop policy if exists "DM members can send messages" on public.community_dm_messages;
+create policy "DM members can send messages" on public.community_dm_messages
+  for insert to authenticated with check (
+    sender_user_id=(select auth.uid()) and exists(
+      select 1 from public.community_dm_threads t
+      where t.id=thread_id and (t.user_low=(select auth.uid()) or t.user_high=(select auth.uid()))
+    )
+  );
+grant select,insert on public.community_dm_messages to authenticated;
+
+create table if not exists public.community_user_blocks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  blocked_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(user_id,blocked_user_id),
+  check(user_id<>blocked_user_id)
+);
+alter table public.community_user_blocks enable row level security;
+drop policy if exists "Players manage their own blocks" on public.community_user_blocks;
+create policy "Players manage their own blocks" on public.community_user_blocks
+  for all to authenticated using (user_id=(select auth.uid()))
+  with check (user_id=(select auth.uid()));
+grant select,insert,delete on public.community_user_blocks to authenticated;
+
+create table if not exists public.community_user_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_user_id uuid not null references auth.users(id) on delete cascade,
+  target_user_id uuid references auth.users(id) on delete set null,
+  post_id uuid references public.community_posts(id) on delete set null,
+  comment_id uuid references public.community_comments(id) on delete set null,
+  message_id uuid references public.community_dm_messages(id) on delete set null,
+  reason text not null check (reason in ('spam','harassment','inappropriate','impersonation','other')),
+  details text not null default '' check (char_length(details)<=1000),
+  status text not null default 'pending' check (status in ('pending','reviewing','resolved','dismissed')),
+  created_at timestamptz not null default now()
+);
+alter table public.community_user_reports enable row level security;
+drop policy if exists "Players can submit reports" on public.community_user_reports;
+create policy "Players can submit reports" on public.community_user_reports
+  for insert to authenticated with check (reporter_user_id=(select auth.uid()));
+drop policy if exists "Players can read their own reports" on public.community_user_reports;
+create policy "Players can read their own reports" on public.community_user_reports
+  for select to authenticated using (reporter_user_id=(select auth.uid()));
+grant select,insert on public.community_user_reports to authenticated;
+
+create table if not exists private.pk_question_bank (
+  id uuid primary key default gen_random_uuid(),
+  source_word_id text not null,
+  question_type text not null check(question_type in ('meaning','reading')),
+  vocab_level integer not null check(vocab_level between 1 and 10000),
+  prompt text not null,
+  options jsonb not null check(jsonb_typeof(options)='array' and jsonb_array_length(options)=4),
+  correct_option smallint not null check(correct_option between 0 and 3),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  unique(source_word_id,question_type)
+);
+alter table private.pk_question_bank enable row level security;
+revoke all on private.pk_question_bank from anon,authenticated;
+
+insert into private.pk_question_bank(source_word_id,question_type,vocab_level,prompt,options,correct_option)
+select w.word_id,'meaning',
+  case when w.difficulty=1 then 2000 when w.difficulty=2 then 5000 else 8000 end,
+  w.word,w.options,w.correct_option
+from private.vocabulary_word_bank w
+where w.active=true and nullif(trim(w.word),'') is not null and jsonb_array_length(w.options)=4
+on conflict(source_word_id,question_type) do update set
+  vocab_level=excluded.vocab_level,prompt=excluded.prompt,options=excluded.options,correct_option=excluded.correct_option,active=true;
+
+insert into private.pk_question_bank(source_word_id,question_type,vocab_level,prompt,options,correct_option)
+select w.word_id,'reading',
+  case when w.difficulty=1 then 2000 when w.difficulty=2 then 5000 else 8000 end,
+  regexp_replace(w.example_en,'\m'||w.word||'\M','_____','gi'),
+  to_jsonb(p.opts),
+  array_position(p.opts,w.word)::smallint-1
+from private.vocabulary_word_bank w
+cross join lateral (
+  select array_agg(x.word order by x.rn) as opts
+  from (
+    select c.word,row_number() over(order by (c.word=w.word) desc,random()) rn
+    from (
+      select w.word as word
+      union
+      (select b.word from private.vocabulary_word_bank b
+       where b.active=true and b.word<>w.word and b.word_type is not null
+       order by random() limit 3)
+    ) c
+  ) x
+) p
+where w.active=true and nullif(trim(w.example_en),'') is not null
+  and position(lower(w.word) in lower(w.example_en))>0
+  and cardinality(p.opts)=4
+on conflict(source_word_id,question_type) do update set
+  vocab_level=excluded.vocab_level,prompt=excluded.prompt,options=excluded.options,correct_option=excluded.correct_option,active=true;
+
+create table if not exists public.pk_matches (
+  id uuid primary key default gen_random_uuid(),
+  challenger_user_id uuid not null references auth.users(id) on delete cascade,
+  opponent_user_id uuid references auth.users(id) on delete cascade,
+  opponent_ai_id uuid references public.ai_players(id),
+  challenge_type text not null check(challenge_type in ('public','friend','ai')),
+  status text not null default 'open' check(status in ('open','ready','in_progress','completed','cancelled','invalid')),
+  max_vocab_level integer not null default 2000 check(max_vocab_level between 1 and 10000),
+  question_count smallint not null default 20 check(question_count=20),
+  time_limit_seconds smallint not null default 150 check(time_limit_seconds=150),
+  started_at timestamptz,
+  completed_at timestamptz,
+  winner_user_id uuid references auth.users(id) on delete set null,
+  challenger_score integer,
+  opponent_score integer,
+  result_card jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  check(opponent_user_id is null or opponent_ai_id is null),
+  check(opponent_user_id is null or opponent_user_id<>challenger_user_id)
+);
+create index if not exists pk_matches_challenger_day_idx on public.pk_matches(challenger_user_id,completed_at desc);
+create index if not exists pk_matches_opponent_day_idx on public.pk_matches(opponent_user_id,completed_at desc);
+alter table public.pk_matches enable row level security;
+drop policy if exists "Players can read their own matches and public challenges" on public.pk_matches;
+create policy "Players can read their own matches and public challenges" on public.pk_matches
+  for select to authenticated using (
+    challenger_user_id=(select auth.uid()) or opponent_user_id=(select auth.uid())
+    or (challenge_type='public' and status='open')
+  );
+grant select on public.pk_matches to authenticated;
+
+create table if not exists private.pk_match_questions (
+  match_id uuid not null references public.pk_matches(id) on delete cascade,
+  question_no smallint not null check(question_no between 1 and 20),
+  question_type text not null,
+  vocab_level integer not null,
+  prompt text not null,
+  options jsonb not null,
+  correct_option smallint not null check(correct_option between 0 and 3),
+  primary key(match_id,question_no)
+);
+alter table private.pk_match_questions enable row level security;
+revoke all on private.pk_match_questions from anon,authenticated;
+
+create table if not exists private.pk_match_answers (
+  match_id uuid not null references public.pk_matches(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade,
+  ai_player_id uuid references public.ai_players(id),
+  question_no smallint not null,
+  selected_option smallint not null,
+  is_correct boolean not null,
+  elapsed_ms integer not null default 0,
+  answered_at timestamptz not null default now(),
+  check ((user_id is not null and ai_player_id is null) or (user_id is null and ai_player_id is not null)),
+  primary key(match_id,user_id,question_no),
+  unique(match_id,ai_player_id,question_no)
+);
+alter table private.pk_match_answers enable row level security;
+revoke all on private.pk_match_answers from anon,authenticated;
+
+create or replace function private.pk_fill_questions(p_match_id uuid,p_level integer)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_count integer;
+begin
+  delete from private.pk_match_questions where match_id=p_match_id;
+  with selected as (
+    (select * from private.pk_question_bank where active and question_type='meaning' and vocab_level<=p_level order by random() limit 12)
+    union all
+    (select * from private.pk_question_bank where active and question_type='reading' and vocab_level<=p_level order by random() limit 8)
+  ), ordered as (
+    select row_number() over(order by vocab_level,random())::smallint as n,* from selected
+  )
+  insert into private.pk_match_questions(match_id,question_no,question_type,vocab_level,prompt,options,correct_option)
+  select p_match_id,n,question_type,vocab_level,prompt,options,correct_option from ordered;
+  get diagnostics v_count=row_count;
+  return v_count;
+end;
+$$;
+
+create or replace function public.create_ai_pk_match()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid:=auth.uid();
+  v_ai uuid;
+  v_level integer;
+  v_match public.pk_matches%rowtype;
+  v_count integer;
+  q record;
+  v_ai_choice integer;
+  v_ai_elapsed integer;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  if exists(select 1 from public.pk_matches where status in ('open','ready','in_progress') and
+      (challenger_user_id=v_user or opponent_user_id=v_user)) then
+    raise exception '请先完成或取消当前进行中的比赛。';
+  end if;
+  if (select count(*) from public.pk_matches where completed_at>=date_trunc('day',timezone('utc',now())) at time zone 'utc'
+      and (challenger_user_id=v_user or opponent_user_id=v_user))>=5 then
+    raise exception '今日已完成5局PK，明天再来挑战。';
+  end if;
+  select id into v_ai from public.ai_players where code='NEW_EARTH_AI' and is_active=true;
+  if v_ai is null then raise exception 'Official AI player is unavailable'; end if;
+  select least(10000,greatest(2000,coalesce(vocabulary_estimate,0),10000))
+    into v_level from public.player_progress where auth_user_id=v_user;
+  insert into public.pk_matches(challenger_user_id,opponent_ai_id,challenge_type,status,max_vocab_level,started_at)
+  values(v_user,v_ai,'ai','in_progress',v_level,now()) returning * into v_match;
+  v_count:=private.pk_fill_questions(v_match.id,v_level);
+  if v_count<>20 then
+    delete from public.pk_matches where id=v_match.id;
+    raise exception '当前固定题库不足20题（需要12道词义题与8道阅读题）。';
+  end if;
+  for q in select * from private.pk_match_questions where match_id=v_match.id order by question_no loop
+    if random()<0.90 then
+      v_ai_choice:=q.correct_option;
+    else
+      v_ai_choice:=floor(random()*3)::integer;
+      if v_ai_choice>=q.correct_option then v_ai_choice:=v_ai_choice+1; end if;
+    end if;
+    v_ai_elapsed:=900+floor(random()*1500)::integer;
+    insert into private.pk_match_answers(match_id,ai_player_id,question_no,selected_option,is_correct,elapsed_ms)
+    values(v_match.id,v_ai,q.question_no,v_ai_choice,v_ai_choice=q.correct_option,v_ai_elapsed);
+  end loop;
+  return jsonb_build_object('match_id',v_match.id,'status',v_match.status,'max_vocab_level',v_level,
+    'question_count',20,'time_limit_seconds',150,'ai_name','NEW EARTH AI');
+end;
+$$;
+revoke all on function public.create_ai_pk_match() from public;
+grant execute on function public.create_ai_pk_match() to authenticated;
+
+create or replace function public.get_pk_match_questions(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_match from public.pk_matches where id=p_match_id
+    and (challenger_user_id=v_user or opponent_user_id=v_user);
+  if not found then raise exception 'Match not found'; end if;
+  return jsonb_build_object('match_id',p_match_id,'max_vocab_level',v_match.max_vocab_level,
+    'time_limit_seconds',v_match.time_limit_seconds,
+    'questions',(select jsonb_agg(jsonb_build_object('question_no',q.question_no,'question_type',q.question_type,
+      'vocab_level',q.vocab_level,'prompt',q.prompt,'options',q.options) order by q.question_no)
+      from private.pk_match_questions q where q.match_id=p_match_id));
+end;
+$$;
+revoke all on function public.get_pk_match_questions(uuid) from public;
+grant execute on function public.get_pk_match_questions(uuid) to authenticated;
+
+create or replace function public.submit_pk_answer(p_match_id uuid,p_question_no integer,p_selected_option integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype; v_q private.pk_match_questions%rowtype;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  if p_question_no not between 1 and 20 or p_selected_option not between 0 and 3 then raise exception 'Invalid answer'; end if;
+  select * into v_match from public.pk_matches where id=p_match_id and challenger_user_id=v_user for update;
+  if not found or v_match.status<>'in_progress' then raise exception 'Match unavailable'; end if;
+  if now()>v_match.started_at+make_interval(secs=>v_match.time_limit_seconds) then raise exception '答题时间已结束。'; end if;
+  if exists(select 1 from private.pk_match_answers where match_id=p_match_id and user_id=v_user and question_no=p_question_no) then
+    raise exception '该题已经提交，不能重复作答。';
+  end if;
+  select * into v_q from private.pk_match_questions where match_id=p_match_id and question_no=p_question_no;
+  if not found then raise exception 'Question unavailable'; end if;
+  insert into private.pk_match_answers(match_id,user_id,question_no,selected_option,is_correct,elapsed_ms)
+  values(p_match_id,v_user,p_question_no,p_selected_option,p_selected_option=v_q.correct_option,
+    greatest(0,least(150000,extract(epoch from (now()-v_match.started_at))*1000)::integer));
+  return jsonb_build_object('accepted',true,'question_no',p_question_no);
+end;
+$$;
+revoke all on function public.submit_pk_answer(uuid,integer,integer) from public;
+grant execute on function public.submit_pk_answer(uuid,integer,integer) to authenticated;
+
+create or replace function public.finish_ai_pk_match(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid:=auth.uid(); v_match public.pk_matches%rowtype; v_ai uuid;
+  v_human_correct integer; v_ai_correct integer; v_human_elapsed integer; v_ai_elapsed integer;
+  v_human_score integer; v_ai_score integer; v_won boolean; v_reward integer:=0; v_balance bigint;
+  v_total integer;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  select * into v_match from public.pk_matches where id=p_match_id and challenger_user_id=v_user for update;
+  if not found or v_match.challenge_type<>'ai' then raise exception 'AI match not found'; end if;
+  if v_match.status='completed' then return v_match.result_card; end if;
+  select count(*),count(*) filter(where is_correct),
+    coalesce(max(elapsed_ms),150000)
+    into v_total,v_human_correct,v_human_elapsed
+    from private.pk_match_answers where match_id=p_match_id and user_id=v_user;
+  if v_total<20 and now()<v_match.started_at+make_interval(secs=>v_match.time_limit_seconds) then
+    raise exception '尚未完成20题，或比赛时间尚未结束。';
+  end if;
+  select id into v_ai from public.ai_players where code='NEW_EARTH_AI';
+  select count(*) filter(where is_correct),coalesce(max(elapsed_ms),0)
+    into v_ai_correct,v_ai_elapsed
+    from private.pk_match_answers where match_id=p_match_id and ai_player_id=v_ai;
+  v_human_score:=v_human_correct*100+greatest(0,150-floor(v_human_elapsed/1000.0))*2;
+  v_ai_score:=v_ai_correct*100+greatest(0,150-floor(v_ai_elapsed/1000.0))*2;
+  v_won:=v_human_correct>v_ai_correct or (v_human_correct=v_ai_correct and
+    (v_human_elapsed<v_ai_elapsed or (v_human_elapsed=v_ai_elapsed and v_human_score>v_ai_score)));
+  if v_won then
+    v_reward:=100;
+    update public.player_progress set nec_balance=nec_balance+v_reward,updated_at=now()
+    where auth_user_id=v_user returning nec_balance into v_balance;
+    insert into private.nec_transactions(auth_user_id,amount,transaction_type,reference_id,description,metadata)
+    values(v_user,v_reward,'pk_ai_victory',p_match_id,'战胜 NEW EARTH AI 的竞技奖励',
+      jsonb_build_object('opponent','NEW EARTH AI','human_score',v_human_score,'ai_score',v_ai_score));
+  else
+    select nec_balance into v_balance from public.player_progress where auth_user_id=v_user;
+  end if;
+  update public.pk_matches set status='completed',completed_at=now(),
+    challenger_score=v_human_score,opponent_score=v_ai_score,
+    result_card=jsonb_build_object('match_id',p_match_id,'opponent','NEW EARTH AI',
+      'human_correct',v_human_correct,'ai_correct',v_ai_correct,'human_score',v_human_score,
+      'ai_score',v_ai_score,'human_elapsed_ms',v_human_elapsed,'ai_elapsed_ms',v_ai_elapsed,
+      'max_vocab_level',v_match.max_vocab_level,'nec_reward',v_reward,'nec_balance',v_balance,
+      'winner',case when v_won then 'player' else 'NEW EARTH AI' end)
+  where id=p_match_id returning * into v_match;
+  return v_match.result_card;
+end;
+$$;
+revoke all on function public.finish_ai_pk_match(uuid) from public;
+grant execute on function public.finish_ai_pk_match(uuid) to authenticated;
+
+create table if not exists public.community_pk_notifications (
+  id uuid primary key default gen_random_uuid(),
+  match_id uuid not null references public.pk_matches(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique(match_id)
+);
+
+insert into public.community_posts(author_type,ai_player_id,post_type,content,status)
+select 'ai',id,'system',
+'NEW EARTH AI 已正式加入文明竞技场。我是官方 AI 竞技玩家，公开标注身份，当前设定等级为 10,000 词。欢迎来挑战。','published'
+from public.ai_players where code='NEW_EARTH_AI'
+and not exists(select 1 from public.community_posts p where p.ai_player_id=public.ai_players.id and p.content like 'NEW EARTH AI 已正式加入%');
+
