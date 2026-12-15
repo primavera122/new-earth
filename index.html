@@ -102,7 +102,7 @@
 
 .heritage-map-panel{margin:0 0 22px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(41,110,133,.18),transparent 68%),rgba(5,20,31,.86)}
 .heritage-globe-shell{position:relative;width:100%;height:clamp(320px,48vw,560px);overflow:hidden;border:1px solid rgba(115,227,223,.18);border-radius:6px;background:radial-gradient(ellipse at 50% 45%,rgba(15,67,91,.58),rgba(3,12,27,.98) 70%);touch-action:none;cursor:grab}
-.heritage-globe-shell:active{cursor:grabbing}.heritage-globe-shell canvas{display:block;width:100%;height:100%}
+.heritage-globe-shell:active{cursor:grabbing}.heritage-globe-shell canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1}.heritage-globe-shell .heritage-earth-fallback{left:50%;right:auto;top:50%;width:min(68vw,420px);height:min(68vw,420px);transform:translate(-50%,-50%);z-index:0;opacity:.96}.heritage-globe-shell .heritage-globe-hud,.heritage-globe-shell .heritage-globe-controls,.heritage-globe-shell .heritage-globe-selected,.heritage-globe-shell .heritage-globe-help{z-index:4}
 .heritage-globe-hud{display:flex;flex-direction:column;gap:5px}.heritage-globe-hud small{font:8px var(--mono);letter-spacing:.12em;color:#7bbacb}.heritage-globe-controls{position:absolute;right:14px;top:14px;z-index:4;display:flex;flex-direction:column;gap:6px}.heritage-globe-controls button{width:34px;height:34px;border:1px solid rgba(110,226,235,.38);border-radius:4px;background:rgba(4,18,34,.78);color:#c9fbff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px)}.heritage-globe-controls button:active{background:rgba(36,120,145,.75)}.heritage-globe-selected{position:absolute;left:16px;bottom:13px;z-index:2;color:#ffd5dc;font:9px var(--mono);letter-spacing:.1em;pointer-events:none}@media(max-width:700px){.heritage-globe-shell{height:390px}.heritage-globe-controls{right:9px;top:52px}.heritage-globe-controls button{width:32px;height:32px}.heritage-globe-selected{max-width:65%;font-size:8px}}
 .heritage-globe-hud{position:absolute;left:16px;top:14px;z-index:2;pointer-events:none;color:#9cebe7;font:10px var(--mono);letter-spacing:.13em;text-shadow:0 0 12px #2dd5df}
 .heritage-globe-help{position:absolute;right:14px;bottom:12px;z-index:2;color:#9db8c7;font-size:10px;background:rgba(4,15,29,.65);padding:7px 10px;border:1px solid rgba(115,227,223,.15);border-radius:3px;pointer-events:none}
@@ -714,7 +714,9 @@ let heritageGlobeFrame=0,heritageGlobeResize=null,heritageGlobeRenderer=null,her
 function heritageGlobeZoom(delta){if(!heritageGlobeCamera)return;heritageGlobeCamera.position.z=Math.max(3.45,Math.min(11,heritageGlobeCamera.position.z+delta));const label=document.getElementById('heritageGlobeTextureStatus');if(label){label.textContent=heritageGlobeCamera.position.z<5.7?'局部高清影像：待填充':'全球卫星影像底图';}}
 function heritageGlobeReset(){if(!heritageGlobeCamera||!heritageGlobePlanet)return;heritageGlobeCamera.position.z=8.2;heritageGlobePlanet.rotation.set(0,0,0);}
 function initHeritageGlobe(){
- const host=document.getElementById('heritageGlobe');if(!host||!window.THREE)return;
+ const host=document.getElementById('heritageGlobe');if(!host)return;
+ if(!host.querySelector('.heritage-earth-fallback')){const temp=document.createElement('div');renderWorldGlobeFallback(temp);const earth=temp.firstElementChild;if(earth){earth.classList.add('heritage-earth-fallback');host.insertBefore(earth,host.firstChild)}}
+ if(!window.THREE)return;
  if(heritageGlobeFrame)cancelAnimationFrame(heritageGlobeFrame);
  if(heritageGlobeResize)window.removeEventListener('resize',heritageGlobeResize);
  try{
