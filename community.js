@@ -118,7 +118,7 @@ function communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,comme
     (building?'<div class="ne-community-panel" style="margin-top:10px;padding:12px"><div class="ne-community-kicker">ATTACHED CREATION</div><b style="font-size:11px">'+escapeHtml(building.name)+'</b><div class="ne-community-muted">'+escapeHtml(building.template_type||'玩家建筑')+' · '+escapeHtml(building.creator_note||'')+'</div><div class="ne-community-actions"><button onclick="communityToggleBuildingLike(\''+building.id+'\')">建筑点赞</button><button onclick="communityToggleBuildingComments(\''+building.id+'\')">建筑评论</button></div><div id="neBuildingComments-'+building.id+'"></div></div>':'')+
     (p.pk_match_id?'<div class="ne-community-actions"><button onclick="communitySetTab(\'arena\')">前往竞技场查看挑战 →</button></div>':'')+
     '<div class="ne-community-actions"><button class="'+(liked.has(p.id)?'active':'')+'" onclick="communityTogglePostLike(\''+p.id+'\')">♡ '+(likeCount[p.id]||0)+' 点赞</button><button onclick="communityToggleComments(\''+p.id+'\')">评论 '+(commentCount[p.id]||0)+'</button>'+(p.author_user_id&&p.author_user_id!==currentAuthUser.id?'<button onclick="communityBlockUser(\''+p.author_user_id+'\')">屏蔽作者</button>':'')+'</div>'+
-    '<div id="neComments-'+p.id+'" class="hidden"><div id="neCommentsList-'+p.id+'" class="ne-community-comment-list"></div><div class="ne-community-comment"><input id="neCommentInput-'+p.id+'" class="ne-community-field" maxlength="1000" placeholder="写下友善的评论…"><button class="btn" onclick="communityAddComment(\''+p.id+'\')">发送</button></div></div></article>';
+    '<div id="neComments-'+p.id+'" class="hidden"><div id="neCommentsList-'+p.id+'" class="ne-community-comment-list"></div><div id="neCommentReply-'+p.id+'" class="ne-comment-reply-target" aria-live="polite"></div><div class="ne-community-comment"><input id="neCommentInput-'+p.id+'" class="ne-community-field" maxlength="1000" placeholder="写下友善的评论…"><button class="btn" id="neCommentSend-'+p.id+'" onclick="communityAddComment(\''+p.id+'\')">发送</button></div></div></article>';
 }
 function communityTime(value){
   try{return new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}
@@ -175,22 +175,57 @@ async function communityToggleComments(postId){
   panel.classList.toggle('hidden');
   if(!panel.classList.contains('hidden'))communityLoadComments(postId);
 }
+
+const neCommentBusy=new Set();
+function communityCommentTree(rows,names,postId){
+ const byId=new Map(rows.map(x=>[x.id,x])),children=new Map(),roots=[],seen=new Set();
+ for(const row of rows){const parent=row.parent_comment_id;if(parent&&parent!==row.id&&byId.has(parent)){if(!children.has(parent))children.set(parent,[]);children.get(parent).push(row);}else roots.push(row);}
+ const renderRow=(x,depth)=>{
+  if(seen.has(x.id))return '';seen.add(x.id);
+  const name=names[x.explorer_id]||x.explorer_id||'探索者';
+  const parent=byId.get(x.parent_comment_id),parentName=parent?(names[parent.explorer_id]||parent.explorer_id):'';
+  return '<div class="ne-comment-thread" style="--reply-depth:'+Math.min(depth,3)+'"><div class="ne-community-comment-item"><div class="ne-comment-meta"><b>'+escapeHtml(name)+'</b><small>'+escapeHtml(communityTime(x.created_at))+'</small></div>'+
+   (x.parent_comment_id?'<div class="ne-comment-parent">'+escapeHtml(parent?'回复 '+parentName:'回复原评论（暂不可见）')+'</div>':'')+
+   '<div class="ne-comment-content">'+escapeHtml(x.content)+'</div><button type="button" class="ne-comment-reply" data-post="'+escapeHtml(postId)+'" data-parent="'+escapeHtml(x.id)+'" data-name="'+escapeHtml(name)+'" onclick="communitySelectCommentReply(this.dataset.post,this.dataset.parent,this.dataset.name)">回复</button></div></div>'+
+   (children.get(x.id)||[]).map(c=>renderRow(c,depth+1)).join('');
+ };
+ let result=roots.map(x=>renderRow(x,0)).join('');for(const x of rows)if(!seen.has(x.id))result+=renderRow(x,0);
+ return result||'<div class="ne-community-muted">还没有评论。</div>';
+}
+function communitySelectCommentReply(postId,parentId,name){
+ const input=document.getElementById('neCommentInput-'+postId);if(!input||neCommentBusy.has(postId))return;
+ input.dataset.parent=parentId||'';input.placeholder=parentId?'回复 '+String(name||'探索者')+'…':'写下友善的评论…';
+ const label=document.getElementById('neCommentReply-'+postId);
+ if(label){label.replaceChildren();if(parentId){const span=document.createElement('span');span.textContent='正在回复 '+String(name||'探索者');const b=document.createElement('button');b.type='button';b.textContent='取消回复';b.addEventListener('click',()=>communitySelectCommentReply(postId,'',''));label.append(span,b);}}
+ if(parentId)input.focus();
+}
 async function communityLoadComments(postId){
-  const root=document.getElementById('neCommentsList-'+postId);if(!root)return;
-  root.innerHTML='<div class="ne-community-muted">正在读取评论…</div>';
-  const {data,error}=await neSupabase.from('community_comments').select('id,user_id,explorer_id,content,created_at').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(50);
-  if(error){root.textContent='评论暂时无法读取。';return;}
-  const ids=[...new Set((data||[]).map(x=>x.explorer_id))];
+ const root=document.getElementById('neCommentsList-'+postId);if(!root)return;
+ root.innerHTML='<div class="ne-community-muted">正在读取评论…</div>';
+ try{
+  const {data,error}=await neSupabase.from('community_comments').select('id,user_id,explorer_id,parent_comment_id,content,created_at').eq('post_id',postId).eq('status','published').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=(data||[]).slice().reverse(),ids=[...new Set(rows.map(x=>x.explorer_id))];
   const people=ids.length?await neSupabase.from('community_member_directory').select('explorer_id,nickname').in('explorer_id',ids):{data:[]};
+  if(document.getElementById('neCommentsList-'+postId)!==root)return;
   const names=Object.fromEntries((people.data||[]).map(x=>[x.explorer_id,x.nickname]));
-  root.innerHTML=(data||[]).map(x=>'<div class="ne-community-comment-item"><b>'+escapeHtml(names[x.explorer_id]||x.explorer_id)+'</b>'+escapeHtml(x.content)+'</div>').join('')||'<div class="ne-community-muted">还没有评论。</div>';
+  root.innerHTML=communityCommentTree(rows,names,postId)+(rows.length===100?'<div class="ne-community-muted">显示最近100条可见评论。</div>':'');
+ }catch(e){if(document.getElementById('neCommentsList-'+postId)===root)root.textContent='评论暂时无法读取，请关闭后重新展开。';console.warn('Comment read failed',e);}
 }
 async function communityAddComment(postId){
-  const input=document.getElementById('neCommentInput-'+postId);const content=input?.value.trim();
-  if(!content)return;
-  const {error}=await neSupabase.from('community_comments').insert({post_id:postId,user_id:currentAuthUser.id,explorer_id:state.id,content});
-  if(error){toast('评论失败：'+error.message);return;}
-  input.value='';communityLoadComments(postId);
+ if(!communityRequireAuth()||neCommentBusy.has(postId))return;
+ const input=document.getElementById('neCommentInput-'+postId),content=input?.value.trim();
+ if(!content)return;
+ if(content.length>1000){toast('评论最多1000字。');return;}
+ const button=document.getElementById('neCommentSend-'+postId),parent=input.dataset.parent||null;
+ neCommentBusy.add(postId);input.disabled=true;if(button)button.disabled=true;
+ try{
+  const {error}=await neSupabase.from('community_comments').insert({post_id:postId,parent_comment_id:parent,user_id:currentAuthUser.id,explorer_id:state.id,content});
+  if(error)throw error;
+  input.value='';toast('评论已发布。');
+ }catch(e){toast('评论失败：'+(e.message||'请稍后重试'));return;}
+ finally{neCommentBusy.delete(postId);input.disabled=false;if(button)button.disabled=false;}
+ if(document.getElementById('neCommentInput-'+postId)===input){communitySelectCommentReply(postId,'','');await communityLoadComments(postId);}
 }
 async function communityToggleBuildingLike(buildingId){
   const existing=await neSupabase.from('community_building_likes').select('building_id').eq('building_id',buildingId).eq('user_id',currentAuthUser.id).maybeSingle();
