@@ -999,7 +999,7 @@ body{
 </style></style>
 <link rel="stylesheet" href="./community.css?v=20261217-broadcastart1">
 <link rel="stylesheet" href="./ui-shell.css?v=20261217-earth">
-<link rel="stylesheet" href="./honors.css?v=20261217-profilehonors1">
+<link rel="stylesheet" href="./honors.css?v=20261218-pending1">
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
@@ -1833,7 +1833,10 @@ async function refreshRestorationOverview(){
   root.innerHTML='<div>当前复兴进度 <b>'+done+' / '+total+' · '+percent+'%</b></div><div class="ne-restoration-bar"><i style="width:'+percent+'%"></i></div>';
  }catch(e){if(root.isConnected)root.textContent='复兴进度暂不可用';}
 }
+let neRestorationTab='done';
+let neRestorationCatalog=null;
 function restorationArchivePage(){
+ neRestorationTab='done';
  queueMicrotask(loadRestorationArchivePage);
  return head('CIVILIZATION LEGACY ARCHIVE','文明收录档案','铭记每一座被收复的文明遗产与它的贡献者。','<button class="btn secondary" onclick="render(&quot;encyclopedia&quot;)">← 返回全球遗产</button>')+'<div id="neRestorationArchive" class="ne-restoration-archive"><div class="notice">正在同步文明复兴记录…</div></div>';
 }
@@ -1843,6 +1846,8 @@ async function loadRestorationArchivePage(){
   if(!buildings.length)await loadWorldHeritageSites();
   if(!buildings.length)throw Error('遗产资料暂不可用');
   const records=await fetchRestorationRecords(),ids=[...new Set(records.map(x=>x.explorer_id))];
+  const uid=currentAuthUser?.id;
+  const quoted=uid?await neSupabase.rpc('get_ne_pending_restoration_quotes').catch(e=>({error:e})): {error:new Error('请先登录')};
   let people={};
   if(ids.length){const {data}=await neSupabase.from('community_member_directory').select('explorer_id,nickname,avatar_path').in('explorer_id',ids);people=Object.fromEntries((data||[]).map(p=>[p.explorer_id,p]));}
   if(document.getElementById('neRestorationArchive')!==root)return;
@@ -1851,8 +1856,38 @@ async function loadRestorationArchivePage(){
    const e={metadata:{site_id:r.site_id},related_explorer_id:r.explorer_id,created_at:r.reviewed_at||r.created_at,title:b.cn};
    return neHeritageCard(e,{...people,['site:'+r.site_id]:{name_zh:b.cn,name_en:b.name,image_url:b.img,game_tier:b.gameTier,game_influence:b.score}});
   });
-  root.innerHTML='<div class="panel ne-restoration-summary"><b>已复兴 '+new Set(records.map(r=>r.site_id)).size+' / '+buildings.length+' 处世界遗产</b></div><div class="ne-restoration-grid">'+(cards.join('')||'<div class="notice">尚无收录记录。</div>')+'</div>';
+  if(currentAuthUser?.id!==uid)return;
+  const quotes=Array.isArray(quoted.data)&&!quoted.error?quoted.data:null;
+  neRestorationCatalog={root,done:new Set(records.map(r=>r.site_id)).size,total:buildings.length,cards:cards.join(''),quotes,uid};
+  neRenderRestorationCatalog();
  }catch(e){if(root.isConnected)root.innerHTML='<div class="notice">文明收录档案暂不可用。<button class="btn secondary" onclick="loadRestorationArchivePage()">重试</button></div>';}
+}
+
+function neRenderRestorationCatalog(){
+ const c=neRestorationCatalog;if(!c||!c.root.isConnected||c.uid!==currentAuthUser?.id)return;
+ const pending=c.quotes?.length;
+ c.root.innerHTML='<div class="panel ne-restoration-summary"><b>已复兴 '+c.done+' / '+c.total+' 处世界遗产</b></div>'+
+ '<nav class="ne-restoration-tabs" aria-label="文明档案分类"><button type="button" data-tab="done" aria-pressed="'+(neRestorationTab==='done')+'" onclick="neSetRestorationTab(this.dataset.tab)"><span>已复兴<small>RESTORED</small></span><b>'+c.done+'</b></button><button type="button" data-tab="pending" aria-pressed="'+(neRestorationTab==='pending')+'" onclick="neSetRestorationTab(this.dataset.tab)"><span>待复兴<small>AWAITING RESTORATION</small></span><b>'+(pending??'—')+'</b></button></nav>'+
+ (neRestorationTab==='done'?'<div class="ne-restoration-grid">'+(c.cards||'<div class="notice">尚无收录记录。</div>')+'</div>':c.quotes===null?'<div class="notice">待复兴遗产及实时价格暂不可用。<button class="btn secondary" onclick="loadRestorationArchivePage()">重新读取</button></div>':
+ '<div class="ne-pending-tools"><span class="ne-pending-balance">余额 '+Number(c.quotes[0]?.balance??state.nec??0).toLocaleString()+' NEC</span><label><input id="nePendingAffordable" type="checkbox" onchange="neRenderPendingCards()">仅显示可登记</label><select id="nePendingSort" aria-label="遗产排序" onchange="neRenderPendingCards()"><option value="influence">影响力从高到低</option><option value="price">价格从低到高</option></select><input type="search" id="nePendingSearch" placeholder="搜索遗产名称或国家" aria-label="搜索待复兴遗产" oninput="neRenderPendingCards()"><button class="btn secondary" type="button" onclick="loadRestorationArchivePage()">刷新报价</button></div><div id="nePendingCards" class="ne-restoration-grid"></div>');
+ if(neRestorationTab==='pending'&&c.quotes!==null)neRenderPendingCards();
+}
+function neSetRestorationTab(tab){
+ if(!['done','pending'].includes(tab))return;
+ neRestorationTab=tab;neRenderRestorationCatalog();
+}
+function neRenderPendingCards(){
+ const root=document.getElementById('nePendingCards'),c=neRestorationCatalog;
+ if(!root||!c?.quotes||c.uid!==currentAuthUser?.id)return;
+ const query=(document.getElementById('nePendingSearch')?.value||'').trim().toLowerCase();
+ const only=document.getElementById('nePendingAffordable')?.checked,sort=document.getElementById('nePendingSort')?.value;
+ const num=v=>v==null?'—':Number(v).toLocaleString();
+ const rows=c.quotes.map(q=>({q,b:buildings.find(b=>b.siteUuid===q.site_id)})).filter(({q,b})=>b&&(!only||q.can_purchase===true)&&(!query||[b.cn,b.name,b.country,b.region].join(' ').toLowerCase().includes(query)));
+ rows.sort((a,b)=>sort==='price'?(a.q.cost==null?Infinity:Number(a.q.cost))-(b.q.cost==null?Infinity:Number(b.q.cost))||Number(b.q.influence)-Number(a.q.influence):Number(b.q.influence)-Number(a.q.influence)||Number(a.q.cost)-Number(b.q.cost));
+ root.innerHTML=rows.map(({q,b})=>{
+ const photo=normalizeHeritageImageUrl(b.img);
+ return '<article class="ne-pending-card '+(q.can_purchase?'is-eligible':'')+'"><div class="ne-pending-photo">'+(photo?'<img loading="lazy" src="'+escapeHtml(photo)+'" alt="'+escapeHtml(b.cn)+'" referrerpolicy="no-referrer" onerror="handleHeritageImageError(this)">':'✧ IMAGE PENDING')+'</div><div class="ne-pending-label">✧ '+(q.can_purchase?'可登记 / AVAILABLE':'待复兴 / UNRESTORED')+'</div><h3>'+escapeHtml(b.cn)+'</h3><em lang="en">'+escapeHtml(b.name)+'</em><div class="ne-pending-stats"><span>当前登记费用<b>'+num(q.cost)+' NEC</b></span><span>文明影响力<b>+'+num(q.influence)+'</b></span></div><p class="ne-pending-reason">'+escapeHtml(q.can_purchase?'已满足当前登记条件':q.reason||'请查看详情')+'</p><button class="btn secondary" type="button" data-site="'+escapeHtml(b.siteUuid)+'" onclick="neOpenHonorSite(this.dataset.site)">'+(q.can_purchase?'查看并登记':'查看遗产档案')+' ↗</button></article>';
+ }).join('')||'<div class="notice">'+(only?'暂无满足当前登记条件的遗产。':'没有符合条件的待复兴遗产。')+'</div>';
 }
 
 function encyclopediaPage(){
@@ -1966,6 +2001,7 @@ async function submitHeritageRegistration(siteUuid,expectedCost){
   const credit=document.getElementById('topCredits');if(credit)credit.textContent=state.nec.toLocaleString();
   toast('登记成功，已支付 '+Number(data.cost).toLocaleString()+' NEC。');
   window.neHeritageRegistered?.(b,data);
+   if(state.page==='restorationArchive')loadRestorationArchivePage();
    if(state.page==='encyclopedia'){refreshRestorationOverview();const chosen=buildings.find(x=>Number(x.unescoId)===Number(activeHeritageId));if(chosen)loadRestorationPreview(chosen);}
   loadGlobalRankings().catch(console.warn);
  }catch(error){toast('登记未确认：'+(error.message||'请重新读取报价。'));}
