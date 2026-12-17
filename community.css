@@ -471,3 +471,75 @@ html:has(.ne-community-dialog[open]){overflow:hidden;scroll-behavior:auto}
 .ne-atlas-stats>div:has(.ne-restoration-progress),.ne-atlas-stats>div:has(.ne-restoration-entry){flex-direction:column;gap:3px;padding:0 6px;text-align:center;align-items:center}
 .ne-atlas-stats .ne-restoration-progress{width:100%;margin:4px 0;font-size:10px}.ne-atlas-stats .ne-restoration-progress b{font-size:12px}.ne-atlas-stats .ne-restoration-entry{width:auto;padding:5px 7px;margin:4px 0;font-size:11px}
 @media(max-width:520px){.ne-atlas-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ne-atlas-stats>div:nth-child(3){border-left:0}.ne-atlas-stats>div:nth-child(-n+2){border-bottom:1px solid #73b8ed38;padding-bottom:6px}}
+
+/* Public explorer collection */
+.ne-public-profile{grid-template-columns:minmax(0,1fr);gap:22px;max-width:1220px;margin:auto;--paper:#fff1cf;--gold:#f6cd8a}
+.ne-passport{border-radius:18px;border:1px solid #729abe66;overflow:hidden;background:#091d35}
+.ne-cover{background:linear-gradient(90deg,#091d35 0%,#091d35 19%,#091d35cc 35%,transparent 67%),url(assets/explorer-sky.svg) right center/auto 100% no-repeat;min-height:225px;padding:18px 3.4% 23px;display:flex;flex-direction:column;justify-content:center;align-items:start}
+.ne-pass-id{display:flex;gap:22px;align-items:center;margin:26px 0;max-width:68%;overflow-wrap:anywhere}
+.ne-pass-id .ne-profile-avatar{cursor:default;width:84px;height:84px;flex:0 0 84px;background:radial-gradient(ellipse at top,#367690,#10263c);color:#ffebbd;font:600 32px Georgia,serif;text-transform:uppercase;border:2px solid #ffdfa1;box-shadow:0 0 0 4px #08192b,0 0 0 5px #c1e6e694,0 0 28px #41cac344}
+.ne-pass-id h1{font-size:clamp(27px,3.6vw,44px);font-weight:750;letter-spacing:-.025em;line-height:1.13;margin:6px 0 8px;color:white;text-shadow:0 2px 12px #041831}
+.ne-pass-id code,.ne-pass-id small{font:12px var(--mono);color:#bcd7e7;letter-spacing:.06em}
+.ne-pass-id small{font-size:10px;color:var(--gold);letter-spacing:.18em}
+.ne-cover button{border:0;color:#d1e5f4;background:none;font:500 13px system-ui;padding:0;cursor:pointer}
+.ne-cover button:hover{color:white;text-decoration:underline}
+.ne-pass-actions{display:flex;gap:10px}
+.ne-pass-actions button{display:flex;align-items:center;gap:7px;border-radius:9px;min-height:39px;padding:0 18px;border:1px solid #83e4ee77;background:#102c45df}
+.ne-pass-actions button:first-child{background:linear-gradient(120deg,#b4fff3,#71d6e0);color:#06263e;font-weight:700}
+.ne-pass-actions button:last-child{background:#091a3199;color:#c2cedd;border:none}
+.ne-pass-actions button:disabled{cursor:default;opacity:.8}
+.ne-pass-scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(102deg,#0d2943,#102338 55%,#0b1c32);border-top:1px solid #c4e9ff33;margin:0;padding:18px 0}
+.ne-pass-scores>div{display:flex;align-items:center;justify-content:center;gap:14px;color:#a1f3ee}
+.ne-pass-scores>div+div{border-left:1px solid #bed4fa33;color:var(--gold)}
+.ne-pass-scores>div:last-child{color:#ccbaff}
+.ne-pass-scores dd{font:650 clamp(19px,2.2vw,30px)/1.2 system-ui;font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere}
+.ne-pass-scores dt{color:#c1d4e6;font-size:13px}
+.ne-gallery h2{display:flex;align-items:center;gap:13px;font-size:21px;margin:0 0 13px;letter-spacing:.06em;color:var(--paper)}
+.ne-gallery h2:before{content:'✦';color:var(--gold);font-size:16px}
+.ne-gallery h2:after{content:'';background:linear-gradient(90deg,#efcc865c,transparent);height:1px;flex:1}
+.ne-gallery h2 small{font:10px var(--mono);letter-spacing:.18em;color:#c1b69e}
+.ne-shelves{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.ne-collectible{display:grid;grid-template-columns:33% minmax(0,1fr);border:1px solid #c9a87370;overflow:hidden;border-radius:13px;background:linear-gradient(120deg,#332a3a,#131e31 86%);align-items:stretch}
+.ne-collectible>div:last-child{padding:19px 17px;overflow-wrap:anywhere;align-self:center}
+.ne-collectible h3{font:700 19px/1.4 system-ui;color:#fff2d3;margin:0}
+.ne-collectible em{font:italic 15px/1.3 Georgia,serif;display:block;color:#d8c8b6;margin:4px 0 13px}
+.ne-collectible span{color:var(--gold);font-size:12px}
+.ne-collectible b{font-size:16px;margin-left:3px}
+.ne-plate{display:grid;align-items:end;position:relative;background:linear-gradient(#523e65,#fb956a 52%,#ffda94);overflow:hidden}
+.ne-plate.dusk{background:linear-gradient(#1c3d70,#b088ae 47%,#ffb580)}
+.ne-plate svg{width:100%;transform:scale(1.22);transform-origin:50% 100%;max-height:150px}
+.ne-plate.landscape{background:url(assets/explorer-sky.svg) 76% center/cover}
+.ne-plate img{position:absolute;width:100%;height:100%;object-fit:cover}
+.ne-project{background:linear-gradient(125deg,#233759,#141f36);border-color:#87bfe45c}
+.ne-blueprint{display:grid;place-items:center;background:repeating-linear-gradient(#80e4ff12 0 1px,transparent 1px 13px),#16314f;color:#95d9fb}
+.ne-blueprint svg{width:68%;filter:drop-shadow(0 0 7px #35cfff)}
+.ne-project :is(h3,span,em){color:#c6eaff}
+.ne-shelf-empty{color:#9bb1c4;display:flex;align-items:center;gap:18px;font-size:13px;border-top:1px solid #7fafd02e;padding:15px 0}
+.ne-shelf-empty b{color:#cfe4f1;font-size:15px}
+@media(max-width:1100px){
+ .ne-pass-scores>div{flex-direction:column-reverse;gap:5px}
+}
+@media(max-width:720px){
+ .ne-cover{padding:13px 16px 16px;background:linear-gradient(0deg,#091d35 1%,#091d35ec 19%,transparent 69%),linear-gradient(90deg,#091d35a1,transparent 65%),url(assets/explorer-sky.svg) 79% top/auto 174px no-repeat}
+ .ne-pass-id{max-width:100%;margin:68px 0 17px;gap:15px;text-shadow:0 1px 4px #091d35}
+ .ne-pass-id .ne-profile-avatar{width:57px;height:57px;flex-basis:57px;font-size:23px}
+ .ne-pass-id h1{font-size:25px;margin:3px 0}
+ .ne-pass-id code{font-size:10px}
+ .ne-pass-scores{padding:14px 0}
+ .ne-pass-scores dt{font-size:11px}
+ .ne-pass-actions button{padding:0 12px;font-size:12px}
+ .ne-collectible>div:last-child{padding:14px 12px}
+ .ne-collectible h3{font-size:17px}
+ .ne-collectible em{font-size:14px;margin-bottom:9px}
+}
+.ne-plate.dusk svg{transform:scale(1.1)}
+.ne-pass-id .ne-profile-avatar img,.ne-trophy .ne-profile-avatar img{display:block;min-height:0;min-width:0}
+.ne-visit{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#bdd3de}
+.ne-visit b{color:#ffe6ab;font:600 14px system-ui}
+.ne-pass-id{margin:19px 0}
+@media(max-width:720px){.ne-pass-id{margin:68px 0 14px}}
+.ne-global-broadcast :is(.ne-ticker-person,.ne-ticker-site) button, .ne-global-broadcast button.ne-ticker-site{pointer-events:auto}
+@media(max-width:720px){
+ .ne-pass-id small{letter-spacing:.08em;background:#07172de0;display:inline-block;padding:4px 8px;border-radius:5px}
+ .ne-pass-id{margin-top:77px}
+}

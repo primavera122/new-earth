@@ -1240,22 +1240,81 @@ async function communityEnhanceRankings(){
 }
 
 /* Player public pages and participant-only PK invitations. */
-function communityProfileAvatar(p){
+function communityProfileAvatar(p,portrait=false){
  const nick=String(p.nickname||'NE'), id=String(p.explorer_id||'');
  const raw=avatarImageUrl(String(p.avatar_path||''));
  const url=raw?safeHttpsUrl(raw):'';
  const body=url?'<img src="'+escapeHtml(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':escapeHtml(nick.slice(0,2));
+ if(portrait)return '<span class="ne-profile-avatar">'+body+'</span>';
  return '<button type="button" class="ne-profile-avatar" data-explorer="'+escapeHtml(id)+'" aria-label="查看 '+escapeHtml(nick)+' 的主页" title="查看玩家主页" onclick="event.stopPropagation();neOpenHonorProfile(this.dataset.explorer)" onkeydown="event.stopPropagation()">'+body+'</button>';
 }
 let neProfileData=null,neProfileBack='rankings',neProfileGeneration=0;
+function neCollectionArt(x){
+ const name=x.name_en||x.name_zh||'';
+ let skyline='',theme='dawn';
+ if(/Versailles|凡尔赛/i.test(name)){
+  skyline=`<path d="M4 90V55L9 45H151L156 55V90ZM51 87V45L58 32H102L109 45V87Z"/>
+  <path fill="#ffd698" d="M49 47L80 33 111 47ZM5 55H155V57H5ZM4 78H156V80H4Z"/>
+  <path stroke="#ffcf86" stroke-width="11" stroke-dasharray="4 5" d="M10 67H154"/>
+  <path stroke="#ffddab" stroke-width="13" stroke-dasharray="2 7" d="M54 48H107"/>
+  <path d="M14 91V34L6 78H22ZM144 91V30L135 79H153Z"/>`;
+ }else if(/Michel|米歇尔/i.test(name)){
+  theme='dusk';
+  skyline=`<path d="M0 96L30 77V68H43V57L50 49 57 57V44L66 36H74L77 26 80 3 83 26 87 36H93L101 45V56L110 50 117 57V66H125V77L160 96Z"/>
+  <path fill="#ffe8a3" d="M65 45L76 34 80 15 79 37ZM48 61L65 50 59 59ZM90 75L110 54 103 66Z"/>
+  <path stroke="#ffdd92" stroke-width="5" stroke-dasharray="2 5" d="M64 49H95M43 70H84M90 78H123"/>
+  <path fill="#15243e" d="M0 95L48 75 90 85 123 72 160 95Z"/>`;
+ }else if(/Stonehenge|巨石阵/i.test(name)){
+  skyline='<path d="M8 90L11 53H22L27 90ZM39 90V36H55L53 90ZM67 90L69 34H82V90ZM34 24H88V38H35ZM97 90L94 45H109L113 90ZM126 90V43H140V90ZM91 34H144V45H91ZM0 85L87 80 160 88V96H0Z"/>';
+ }else{
+  const site=buildings.find(b=>(x.site_id&&b.siteUuid===x.site_id)||(x.name_zh&&b.cn===x.name_zh)||(x.name_en&&b.name===x.name_en));
+  const photo=site?.img&&safeHttpsUrl(site.img);
+  return `<div class="ne-plate landscape">${photo?`<img loading="lazy" referrerpolicy="no-referrer" src="${escapeHtml(photo)}" alt="" onerror="this.hidden=true">`:''}</div>`;
+ }
+ return `<div class="ne-plate ${theme}"><svg viewBox="0 0 160 105" aria-hidden="true"><circle cx="106" cy="45" r="31" fill="#fff1c0"/><circle cx="106" cy="45" r="36" fill="none" stroke="#ffebba" stroke-width=".6"/>
+ <path fill="#735876" d="M0 72L21 46 68 76 113 65 160 47V96H0Z"/>
+ <g fill="#26213c">${skyline}</g><path fill="#13203a" d="M0 89H160V105H0Z"/><path fill="#ffce89" d="M46 89H139L101 91ZM70 95H118L96 96Z"/></svg></div>`;
+}
 function communityPublicProfilePage(){
  const p=neProfileData;
  if(!p)return '<section class="ne-community-panel"><button class="btn secondary" onclick="communityLeavePlayerProfile()">← 返回</button><h2>正在读取探索者主页…</h2></section>';
  if(p.error)return '<section class="ne-community-panel"><button class="btn secondary" onclick="communityLeavePlayerProfile()">← 返回</button><h2>档案暂不可用</h2><p>'+escapeHtml(p.error)+'</p></section>';
  const n=v=>Number(v||0).toLocaleString();
- const items=(arr,fn)=>arr?.length?arr.map(fn).join(''):'<p class="ne-community-muted">暂无公开记录。</p>';
- const actions=p.is_self?'':p.is_friend?'<button class="btn" data-user="'+escapeHtml(p.user_id)+'" onclick="communityOpenDm(this.dataset.user)">私信</button><button class="btn secondary" data-user="'+escapeHtml(p.user_id)+'" onclick="communityCreateFriendChallenge(this.dataset.user)">发起 PK</button>':'<button class="btn" data-user="'+escapeHtml(p.user_id)+'" onclick="communitySendFriendRequest(this.dataset.user,this)"'+(neInbox.sent.has(p.user_id)?' disabled>申请已发送':' >加好友')+'</button>';
- return '<div class="ne-public-profile"><button class="btn secondary" onclick="communityLeavePlayerProfile()">← 返回上一页</button><section class="ne-profile-hero"><div class="ne-community-kicker">EXPLORER DOSSIER / 玩家主页</div><div class="ne-profile-identity">'+communityProfileAvatar(p)+'<div><h2>'+escapeHtml(p.nickname)+'</h2><p>'+escapeHtml(p.explorer_id)+' · '+escapeHtml(p.faction_code||'')+'</p></div></div><div class="ne-profile-views">◉ 主页浏览量 <b>'+(p.profile_views==null?'—':n(p.profile_views))+'</b></div><div class="ne-community-row">'+actions+(!p.is_self?'<button class="btn secondary" data-user="'+escapeHtml(p.user_id)+'" onclick="communityBlockUser(this.dataset.user)">屏蔽</button>':'')+'</div></section><div class="grid three ne-profile-metrics"><div class="panel"><div class="eyebrow">词汇估算</div><div class="metric">'+(p.assessment_completed?n(p.vocabulary_estimate):'未测评')+'</div></div><div class="panel"><div class="eyebrow">个人造物影响力</div><div class="metric">'+n(p.creation_influence)+'</div></div><div class="panel"><div class="eyebrow">世界遗产影响力</div><div class="metric">'+n(p.heritage_influence)+'</div></div></div><div class="grid two"><section class="ne-community-panel"><h3>个人造物</h3>'+items(p.creations,x=>'<div class="leader"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.style||'')+' · '+n(x.level)+'级</small></div><span class="score">'+n(x.influence_points)+'</span></div>')+'</section><section class="ne-community-panel"><h3>已重建世界遗产</h3>'+items(p.heritage,x=>'<div class="leader"><div><strong>'+escapeHtml(x.name_zh||x.name_en)+'</strong></div><span class="score">'+n(x.game_influence)+'</span></div>')+'</section></div></div>';
+ const user=escapeHtml(p.user_id),nick=escapeHtml(p.nickname||'探索者');
+ const actions=p.is_self?'':p.is_friend?`<button data-user="${user}" onclick="communityOpenDm(this.dataset.user)">${neNavIcon('messages')} 私信</button><button data-user="${user}" onclick="communityCreateFriendChallenge(this.dataset.user)">${neNavIcon('arena')} 发起 PK</button>`:
+   `<button data-user="${user}" onclick="communitySendFriendRequest(this.dataset.user,this)" ${neInbox.sent.has(p.user_id)?'disabled>申请已发送':'>＋ 加好友'}</button>`;
+ const heritage=p.heritage||[],creations=p.creations||[];
+ const gallery=(title,en,list,draw)=>list.length?`<section class="ne-gallery"><h2>${title}<small>${en}</small></h2>
+   <div class="ne-shelves">${list.map(draw).join('')}</div></section>`:
+   `<div class="ne-shelf-empty"><b>${title}</b>暂无公开记录</div>`;
+ const sites=gallery('世界遗产','WORLD HERITAGE',heritage,x=>`
+   <article class="ne-collectible">${neCollectionArt(x)}
+   <div><h3>${escapeHtml(x.name_zh||x.name_en)}</h3><em lang="en">${escapeHtml(x.name_en)}</em>
+   <span>✦ 影响力 <b>+${n(x.game_influence)}</b></span></div></article>`);
+ const works=gallery('个人造物','CREATIONS',creations,x=>`
+   <article class="ne-collectible ne-project"><div class="ne-blueprint" aria-hidden="true">
+   <svg viewBox="0 0 100 100" fill="none" stroke="currentColor"><path d="M6 73L50 48 94 73 50 98ZM35 81V23L54 12 73 23V80L54 91ZM35 23L54 34 73 23M54 34V91M14 74V45L32 35 50 45V84L32 94ZM14 45L32 55 50 45M32 55V94M54 12V1M44 6H64"/></svg></div>
+   <div><h3>${escapeHtml(x.name)}</h3><em>${escapeHtml(x.style)} · Lv. ${n(x.level)}</em>
+   <span>影响力 <b>+${n(x.influence_points)}</b></span></div></article>`);
+ const portrait=communityProfileAvatar(p,true);
+ return `<div class="ne-public-profile">
+   <header class="ne-passport">
+    <div class="ne-cover">
+     <button class="ne-pass-back" onclick="communityLeavePlayerProfile()">← 返回上一页</button>
+     <div class="ne-pass-id">${portrait}
+      <div><small>EXPLORER &nbsp; / &nbsp; ${escapeHtml(p.faction_code)}</small>
+       <h1>${nick}</h1><code>${escapeHtml(p.explorer_id)}</code>
+       <div class="ne-visit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>主页浏览量 <b>${p.profile_views==null?'—':n(p.profile_views)}</b></div></div>
+     </div>
+     ${actions?`<div class="ne-pass-actions">${actions}<button data-user="${user}" onclick="communityBlockUser(this.dataset.user)">屏蔽</button></div>`:''}
+    </div>
+    <dl class="ne-pass-scores">
+     <div><dt>词汇量估算</dt><dd>${p.assessment_completed?n(p.vocabulary_estimate):'未测评'}</dd></div>
+     <div><dt>遗产影响力</dt><dd>${n(p.heritage_influence)}</dd></div>
+     <div><dt>造物影响力</dt><dd>${n(p.creation_influence)}</dd></div>
+    </dl>
+   </header>${heritage.length?sites+works:works+sites}</div>`;
+
 }
 pages.playerPublic=communityPublicProfilePage;
 async function communityOpenPlayerProfile(explorerId){

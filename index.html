@@ -997,9 +997,9 @@ body{
 /* Civilization memory only; existing globe and page navigation are unchanged. */
 .memory-stage-list{display:grid;gap:8px;margin:14px 0}.memory-stage-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:9px 5px;border-bottom:1px solid #82bfff24}.memory-stage-row strong{display:block;font-size:12px;color:#dcecff}.memory-stage-row small{display:block;font-size:10px;color:#9eb8c9;margin-top:3px;line-height:1.55}.memory-shard{font-size:24px;color:#55dfff;text-shadow:0 0 10px currentColor}.memory-shard.shard-2{color:#85b7ff}.memory-shard.shard-3{color:#cf9aff}.memory-shard.shard-4{color:#ffac88}.memory-shard.shard-5{color:#ffe28d}.memory-count{font:10px var(--mono);color:#aac6d6}.memory-reward{font:11px var(--mono);color:#ffd071;white-space:nowrap}.memory-progress-note{font-size:11px;color:#b8d7e8;line-height:1.8}.memory-steps{display:flex;gap:7px;margin:12px 0}.memory-step{flex:1;padding:5px;text-align:center;border:1px solid #61889d55;font:11px var(--mono);color:#8aa8bb}.memory-step.done{border-color:#52dcb480;color:#80ebc8;background:#2ae4b51a}.memory-step.current{border-color:#a6d9ff;color:#e3f6ff;background:#4fc2ff20;box-shadow:0 0 13px #53cfff29}.memory-typing{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.memory-typing input{flex:1;min-width:120px;padding:12px;background:#061626;border:1px solid #81c5ff66;color:#effaff;border-radius:4px;font-size:16px}
 </style></style>
-<link rel="stylesheet" href="./community.css?v=20261217-restoration3">
+<link rel="stylesheet" href="./community.css?v=20261217-dossier2">
 <link rel="stylesheet" href="./ui-shell.css?v=20261217-earth">
-<link rel="stylesheet" href="./honors.css?v=20261217">
+<link rel="stylesheet" href="./honors.css?v=20261217-scroll2">
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
@@ -1994,16 +1994,6 @@ function openCreationDetail(x){
 function resetRankedCamera(){const c=document.getElementById('rankedArchitectureCanvas');if(!c)return;const x=(state.rankings?.personal_creations||state.rankings?.buildings||[]).find(v=>String(v.id)===String(window.activeRankedCreationId));if(x)openCreationDetail(x)}
 function openRankedCreation(id){window.activeRankedCreationId=id;const x=(state.rankings?.personal_creations||state.rankings?.buildings||[]).find(v=>String(v.id)===String(id));openCreationDetail(x)}
 function openMyCreation(id){const x=(state.created||[]).find(v=>String(v.id)===String(id));openCreationDetail(x)}
-function rankHonorMedal(){
- return '<svg viewBox="0 0 200 200" class="ne-honor-medal" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="100" cy="92" r="58" opacity=".42" stroke-dasharray="2 5"/><circle cx="100" cy="92" r="49" stroke-width="1.5"/><circle cx="100" cy="92" r="42" opacity=".45"/><path d="M100 36v112M44 92h112M60 52l80 80M60 132l80-80" opacity=".18"/><path d="M100 44l8 40 40 8-40 8-8 40-8-40-40-8 40-8Z" fill="currentColor" fill-opacity=".22" stroke-width="2"/><path d="M100 44v48h48M100 140V92H52" stroke-width="2"/><path d="M100 12l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z" fill="currentColor"/></g><g fill="currentColor" opacity=".8"><path d="M92 164C49 151 26 119 26 79c7 15 12 23 18 30-10-18-13-30-9-43 10 12 15 22 16 34-4-19-2-31 4-42 7 17 7 30 5 42 8-9 14-12 21-14-3 21-14 31-29 37 9 13 22 23 40 29Z"/><path d="M108 164c43-13 66-45 66-85-7 15-12 23-18 30 10-18 13-30 9-43-10 12-15 22-16 34 4-19 2-31-4-42-7 17-7 30-5 42-8-9-14-12-21-14 3 21 14 31 29 37-9 13-22 23-40 29Z"/></g><path d="M77 163l23 15 23-15M65 170l35 21 35-21" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-}
-function rankHeritageArt(x){
- const name=String(x.name_en||'')+' '+String(x.name_zh||'');
- if(/stonehenge|巨石阵/i.test(name))return '<div class="ne-heritage-art"><svg viewBox="0 0 240 124" role="img" aria-label="巨石阵建筑剪影"><g fill="none" stroke="currentColor" stroke-width=".7" opacity=".4"><ellipse cx="120" cy="104" rx="105" ry="13"/><path d="M8 105h224M120 12v97M24 72h194" stroke-dasharray="3 5"/><ellipse cx="120" cy="67" rx="69" ry="49" stroke-dasharray="2 5"/></g><g stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="#102e32"><path d="M18 98l5-36 12-1 4 37zM48 99l2-44 14-3 1 47zM174 99l2-39 12 1 3 38zM205 98l-2-32 11 1 4 31z"/><path d="M63 99l4-63 18-3 5 66zM105 99l1-68 18 2 2 66zM153 99l-1-61 17 4 5 57z"/><path d="M61 38l5-15 62-1 4 14-25 3-22-2zM125 35l4-11 45 7 2 13-24-4zM21 62l1-10 45-4 1 9-17 5zM174 62l1-9 40 4 3 11z"/></g><g stroke="currentColor" opacity=".55" fill="none"><path d="M73 40l4 49M112 40l3 51M159 45l6 43M26 68l4 23M55 65l4 27M181 65l5 27M210 72l2 22M12 109l45 2 42-2 44 2 85-3"/></g></svg></div>';
- const site=buildings.find(b=>String(b.siteUuid)===String(x.site_id));
- const url=site?.img?safeHttpsUrl(site.img):'';
- return url?'<div class="ne-heritage-art ne-heritage-photo"><img src="'+escapeHtml(url)+'" alt="'+escapeHtml(x.name_zh||x.name_en||'遗产档案')+'" loading="lazy" onerror="this.closest(\'.ne-heritage-art\').classList.add(\'ne-art-missing\');this.hidden=true"><span class="ne-heritage-photo-note">遗产档案影像</span></div>':'<div class="ne-heritage-art ne-art-missing"><span>遗产影像待加载</span></div>';
-}
 function toggleHonorList(button){
  const section=button.closest('section'),key=button.dataset.rankToggle;
  if(!section||!['total','heritage','creation','vocab'].includes(key))return;
@@ -2029,10 +2019,28 @@ function rankingsPage(){
  const tail=(key,count)=>toggle(key,count,'bottom');
  const creationRows=rows(works,(x,i)=>'<div class="leader'+self(x)+'" data-building-id="'+escapeHtml(x.id)+'" role="button" tabindex="0" onclick="openRankedCreation(\''+escapeHtml(x.id)+'\')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();this.click()}"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div class="ne-rank-label"><strong>'+escapeHtml(x.name)+'</strong><small>创造者：'+escapeHtml(x.nickname||'匿名探索者')+'</small><small>'+escapeHtml(x.style)+' · '+escapeHtml(x.scale)+' · '+Number(x.level||1)+'级</small></div><span class="score">'+num(x.influence_points)+'</span></div>','还没有个人造物上榜。');
  const vocabularyRows=rows(vocab,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div class="ne-rank-label"><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>答对 '+Number(x.latest_vocab_correct_answers||0)+'/40</small></div><span class="score">'+num(x.vocabulary_estimate)+' 词</span></div>','暂无已完成的词汇评估。');
- const heritageRows=rows(heritage,(x,i)=>'<article class="ne-heritage-honor'+self(x)+'"><div class="ne-heritage-honor-copy"><div class="ne-honor-rank">NO. '+String(i+1).padStart(2,'0')+' · CIVILIZATION ARCHIVE</div><h3>'+escapeHtml(x.name_zh||x.name_en||'世界遗产')+'</h3><div class="ne-heritage-value">'+num(x.game_influence)+' <small>遗产影响力</small></div></div>'+rankHeritageArt(x)+'<div class="ne-heritage-signature">'+avatar(x)+'<div><small>全球唯一注册者 / RESTORED BY</small><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong></div></div></article>','尚无已完成的世界遗产登记。');
- const totalRows=totals.slice(1).map((x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+2).padStart(2,'0')+'</div>'+avatar(x)+'<div class="ne-rank-label"><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>'+escapeHtml(x.explorer_id)+'</small></div><span class="score">'+num(x.total_influence)+'</span></div>').join('');
- const first=champion?'<div class="ne-champion'+self(champion)+'"><div class="ne-champion-copy"><div class="ne-honor-rank">Nº 01 / WORLD HONOR</div><div class="ne-champion-name">'+avatar(champion)+'<h2>'+escapeHtml(champion.nickname||'匿名探索者')+'</h2></div><div class="ne-champion-score">'+num(champion.total_influence)+' <small>总影响力</small></div><div class="ne-honor-desc">个人造物 + 世界遗产 · 服务器实时记录</div></div>'+rankHonorMedal()+'</div>':'<div class="ne-honor-empty">暂无个人总影响力记录。</div>';
- return '<div class="ne-honors"><header class="ne-honors-head"><div><div class="eyebrow">NEW EARTH / HALL OF HONORS</div><h1>全球排行榜</h1><p>每一次学习与重建，都将留下文明印记。</p></div><button class="btn secondary" onclick="refreshRankings()">刷新榜单 ↻</button></header>'+
+ const heritageRows=rows(heritage,(x,i)=>'<article class="ne-heritage-honor'+self(x)+'"><div class="ne-heritage-honor-copy"><div class="ne-honor-rank">NO. '+String(i+1).padStart(2,'0')+' · CIVILIZATION ARCHIVE</div><h3>'+escapeHtml(x.name_zh||x.name_en||'世界遗产')+'</h3><em lang="en">'+escapeHtml(x.name_en)+'</em><div class="ne-heritage-value">'+num(x.game_influence)+' <small>遗产影响力</small></div></div>'+neCollectionArt(x)+'<div class="ne-heritage-signature">'+avatar(x)+'<div><small>全球唯一注册者 / RESTORED BY</small><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong></div></div></article>','尚无已完成的世界遗产登记。');
+ const totalRows=totals.slice(3).map((x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+4).padStart(2,'0')+'</div>'+avatar(x)+'<div class="ne-rank-label"><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>'+escapeHtml(x.explorer_id)+'</small></div><span class="score">'+num(x.total_influence)+'</span></div>').join('');
+ const podium=totals.slice(0,3).map((x,i)=>{
+  const leaves=[-1,1].map(k=>`<g transform="scale(${k} 1)">${[6,19,32,45,58,71].map(a=>`<path transform="rotate(${a})" d="M48 6Q36 1 39-9Q47-6 48 6Q49-6 57-11Q57 0 48 6Z"/>`).join('')}</g>`).join('');
+  return `<article class="ne-podium-place place-${i+1}${self(x)}">
+   <div class="ne-trophy">
+    <svg viewBox="-64 -64 128 128" aria-hidden="true" fill="currentColor">
+      <circle r="43" stroke="currentColor" fill="none" stroke-dasharray="1 4"/>
+      ${leaves}
+      ${i===0?'<path d="M-16-43L-20-58-8-51 0-63 8-51 20-58 16-43Z"/>':'<path d="M0-60L3-52 10-50 3-48 0-41-3-48-10-50-3-52Z"/>'}
+    </svg>${avatar(x)}<b>0${i+1}</b>
+   </div>
+   <strong>${escapeHtml(x.nickname||'匿名探索者')}</strong>
+   <span>${num(x.total_influence)}</span>
+  </article>`;
+ }).join('');
+ const first=champion?'<div class="ne-podium" role="group" aria-label="总影响力前三名">'+podium+'</div>':'<div class="ne-honor-empty">暂无个人总影响力记录。</div>';
+ return `<div class="ne-honors"><header class="ne-honors-head">
+   <div><div class="ne-scroll-label">HALL OF HONORS</div><h1>全球排行榜</h1>
+   <button type="button" onclick="refreshRankings()">↻ 刷新榜单</button></div>
+   <nav class="ne-scroll-nav" aria-label="快速查看榜单">${['总影响力','世界遗产','个人造物','词汇量'].map((title,i)=>`<button onclick="document.querySelector('.ne-honor-${['gold','heritage','creation','vocab'][i]}').scrollIntoView({block:'start',behavior:'instant'})">${title}</button>`).join('')}</nav>
+ </header>`+
  (state.rankingsError?'<div class="notice">排行榜暂时无法读取：'+escapeHtml(state.rankingsError)+'</div>':'')+
  '<section class="panel ne-honor-gold">'+heading('total',totals.length,'个人总影响力榜')+first+(totalRows?'<div id="ne-rank-total" class="ne-honor-list ne-honor-limited ne-honor-total-list">'+totalRows+'</div>':'')+tail('total',totals.length)+'<details class="ne-honor-rule"><summary>计分说明</summary><p>个人造物影响力与已登记世界遗产影响力之和。基地损毁时暂不计入个人造物部分。当前使用正式规则。</p></details></section>'+
  '<section class="panel ne-honor-heritage">'+heading('heritage',heritage.length,'世界遗产收录榜')+'<p class="ne-honor-desc">文明署名档案 · 全球唯一注册者</p><div id="ne-rank-heritage" class="ne-heritage-honors ne-honor-limited">'+heritageRows+'</div>'+tail('heritage',heritage.length)+'<button class="btn secondary" onclick="render(&quot;encyclopedia&quot;)">查看全部世界遗产 →</button><details class="ne-honor-rule"><summary>收录说明</summary><p>按已通过审核并已分级的登记记录显示；姓名来自当前真实注册者档案。登记规则及影响力不变。</p></details></section>'+
@@ -2360,7 +2368,7 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
 setIntro();
 startAuthInitialization();
 </script>
-<script src="./community.js?v=20261217-restoration3"></script>
+<script src="./community.js?v=20261217-dossier2"></script>
 <script src="./ui-shell.js?v=20261217-earth"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>
