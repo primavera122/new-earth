@@ -210,3 +210,34 @@
 .ne-honor-ceremony button:focus-visible{outline:2px solid #fff1cc;outline-offset:3px}
 @media(max-width:600px){.ne-influence-insignia{padding:15px 13px;gap:10px}.ne-influence-insignia h2{font-size:14px}.ne-influence-insignia small{font-size:8px;letter-spacing:.04em}.ne-gold-seal{width:32px;height:32px;font-size:18px}.ne-rank-records{padding:14px}.ne-rank-record-grid{grid-template-columns:1fr}.ne-ceremony-inner{padding:29px 19px 23px}.ne-ceremony-inner p{font-size:13px}.ne-ceremony-kicker{font-size:9px;letter-spacing:.07em}}
 @media(prefers-reduced-motion:reduce){.ne-ceremony-landscape{animation:none}.ne-public-profile .ne-collectible{transition:none}}
+
+
+/* Civilization archive: pending restoration catalog only. */
+#neRestorationArchive .ne-restoration-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+#neRestorationArchive .ne-restoration-tabs button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;border:1px solid #5fa9c466;border-radius:7px;padding:12px 17px;background:#0b2136;color:#b9e4ee;text-align:left;font-weight:700}
+#neRestorationArchive .ne-restoration-tabs button small{display:block;font:9px var(--mono);letter-spacing:.11em;margin-top:4px;color:inherit}
+#neRestorationArchive .ne-restoration-tabs button b{font:700 23px var(--mono)}
+#neRestorationArchive .ne-restoration-tabs button[aria-pressed=true]{border-color:#8bd9ec;background:linear-gradient(120deg,#183d50,#0c253b);box-shadow:inset 0 -2px #79d6ed;color:#e0faff}
+#neRestorationArchive .ne-restoration-tabs button:first-child[aria-pressed=true]{border-color:#d8b97e;box-shadow:inset 0 -2px #d8b97e;background:linear-gradient(120deg,#3d3038,#18273d);color:#f9db9f}
+#neRestorationArchive .ne-pending-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 15px;padding:12px;border:1px solid #5ca2c047;border-radius:7px;background:#0a1e30}
+#neRestorationArchive .ne-pending-tools label{display:flex;align-items:center;gap:6px;color:#b8d8e4;font-size:12px}
+#neRestorationArchive .ne-pending-tools select,#neRestorationArchive .ne-pending-tools input[type=search]{max-width:100%;min-width:0;border:1px solid #79bad25c;background:#071827;color:#d9eef8;border-radius:5px;padding:8px;font:12px var(--sans)}
+#neRestorationArchive .ne-pending-tools input[type=search]{flex:1;min-width:120px}
+#neRestorationArchive .ne-pending-balance{font:700 13px var(--mono);color:#edcc92;margin-right:auto}
+#neRestorationArchive .ne-pending-card{min-width:0;display:flex;flex-direction:column;gap:10px;position:relative;padding:13px;border:1px solid #5ebbd76b;border-radius:9px;background:radial-gradient(ellipse at top right,#1c496044,transparent 70%),linear-gradient(130deg,#112f43,#0b1b30);box-shadow:inset 0 0 0 3px #0a1c2e}
+#neRestorationArchive .ne-pending-card.is-eligible{border-color:#c6a66a;background:linear-gradient(130deg,#25303e,#11283d);box-shadow:inset 0 0 0 3px #0f1f30}
+#neRestorationArchive .ne-pending-photo{width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #6eabc65c;border-radius:5px;background:#10283e;display:grid;place-items:center;color:#8bc9e3;font:12px var(--mono)}
+#neRestorationArchive .ne-pending-photo img{width:100%;height:100%;object-fit:cover}
+#neRestorationArchive .ne-pending-label{font:10px var(--mono);letter-spacing:.12em;color:#82d4ea}
+#neRestorationArchive .ne-pending-card.is-eligible .ne-pending-label{color:#efcf94}
+#neRestorationArchive .ne-pending-card h3{margin:0;color:#e2f3ff;font-size:19px;line-height:1.35}
+#neRestorationArchive .ne-pending-card em{color:#afc3d3;font:italic 13px Georgia,serif;overflow-wrap:anywhere}
+#neRestorationArchive .ne-pending-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#neRestorationArchive .ne-pending-stats span{padding:9px 8px;border:1px solid #71c4e02e;border-radius:4px;font-size:11px;color:#b2ccda;overflow-wrap:anywhere}
+#neRestorationArchive .ne-pending-stats b{display:block;font:700 16px/1.4 var(--mono);color:#c8f4ff;margin-top:4px}
+#neRestorationArchive .ne-pending-stats span:first-child b{color:#f2d69e}
+#neRestorationArchive .ne-pending-reason{font-size:11px;line-height:1.5;color:#b1c8d6;margin:0}
+#neRestorationArchive .ne-pending-card .btn{margin-top:auto;text-align:center;min-height:40px}
+#neRestorationArchive .ne-pending-card.is-eligible .btn{color:#ffe1a4;border-color:#d1ae72;background:#8c6b3026}
+#neRestorationArchive button:focus-visible{outline:2px solid #a1e7ff;outline-offset:3px}
+@media(max-width:600px){#neRestorationArchive .ne-restoration-tabs button{padding:10px;font-size:12px}#neRestorationArchive .ne-restoration-tabs button b{font-size:18px}#neRestorationArchive .ne-pending-tools{padding:9px}#neRestorationArchive .ne-pending-balance{width:100%}}
