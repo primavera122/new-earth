@@ -6,20 +6,68 @@ const neCommunity = {
   secondsLeft: 150, loading: false
 };
 
+// Panoramic illustrations share a horizon but keep the two sections distinct.
+function nePanorama(archive){
+  const art=archive?`
+    <circle cx="385" cy="81" r="57" fill="url(#neSun)"/>
+    <g fill="none" stroke="#ffdeab" opacity=".58"><circle cx="385" cy="81" r="66"/><circle cx="385" cy="81" r="74" stroke-dasharray="1 5"/></g>
+    <path fill="#915970" d="M0 116L162 70 201 90 289 58 362 100 440 81 498 55 569 93 640 49V160H0"/>
+    <path fill="#573e68" d="M0 120L197 76 247 104 312 80 393 117 519 69 550 86 640 74V160H0"/>
+    <g fill="#211e40"><path d="M0 130L209 101 246 118 292 87 348 122 409 121 461 93 533 110 640 83V160H0"/>
+      <path d="M244 118L292 87 280 118Z" fill="#be7969"/>
+      <g transform="translate(411 24)" stroke="#ffcc88" stroke-width=".7">
+        <path d="M-6 34L54 6 114 34V41H-6Z M6 31L54 10 102 31Z" fill-rule="evenodd"/>
+        ${Array.from({length:8},(_,i)=>`<path transform="translate(${i*14})" d="M0 41H11L9 46 10 86H1L2 46Z"/>`).join('')}
+        <path d="M-6 86H115V92H-6ZM-13 92H122V98H-13Z"/>
+      </g>
+    </g>
+    <path fill="#101831" d="M0 146L201 123 257 137 368 118 510 121 640 97V160H0"/>
+    <path fill="#09172a" d="M0 148L135 132 358 150 492 132 589 123 640 129V160H0"/>`:`
+    <g fill="none" stroke="#95eaff" stroke-width=".9">
+      <path d="M58 157Q264 -30 417 102T674 35M166 140Q396 -114 569 129M256 126Q417 0 640 72M120 119Q430 164 580 -5" opacity=".65"/>
+      <ellipse cx="446" cy="105" rx="207" ry="57" transform="rotate(-15 446 105)" stroke-dasharray="2 5"/>
+    </g>
+    ${[[207,79],[324,28],[417,102],[550,20],[536,55],[301,97],[473,64]].map(([x,y],i)=>`<g transform="translate(${x} ${y})" fill="${i%2?'#ffce92':'#84ffff'}"><circle r="12" opacity=".13"/><circle r="7" opacity=".28"/><circle r="3"/><circle r="1.6" fill="white"/></g>`).join('')}
+    <ellipse cx="390" cy="437" rx="523" ry="330" fill="url(#neOcean)" stroke="#b8ffff" stroke-width="2"/>
+    <g stroke="#78dfff" fill="none" opacity=".35">
+      ${Array.from({length:8},(_,i)=>`<ellipse cx="390" cy="437" rx="${523-i*22}" ry="${330-i*7}"/>`).join('')}
+      ${Array.from({length:26},(_,i)=>`<path d="M390 107L${i*48-230} 228"/>`).join('')}
+    </g>`;
+  return `<svg class="ne-panorama" viewBox="0 0 640 160" aria-hidden="true">
+    <defs><linearGradient id="neSun" x2="0" y2="1"><stop stop-color="#fff7bf"/><stop offset="1" stop-color="#ff8061"/></linearGradient>
+    <linearGradient id="neOcean" x2="0" y2=".1"><stop stop-color="#88fdff"/><stop offset=".15" stop-color="#2088b2"/><stop offset=".6" stop-color="#133968"/><stop offset="1" stop-color="#071b36"/></linearGradient></defs>
+    ${Array.from({length:86},(_,i)=>`<circle cx="${(i*173)%640}" cy="${(i*i*13)%131}" r="${.35+i%4*.22}" fill="#fff" opacity=".65"/>`).join('')}
+    ${art}</svg>`;
+}
+function neNavIcon(key){
+  const paths={
+    feed:'M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z',
+    friends:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20a7 6 0 0 1 14 0M17 5q6 3 0 6M18 14q4 1 4 6',
+    messages:'M3 5h18v14H3zM3 6l9 7 9-7',
+    arena:'M3 3l5 1 12 13-3 3L4 8zM14 19l5-5M19 19l2 2M14 7l2-3 5-1-1 5-3 2M8 14l-5 6M5 14l5 5',
+    world:'M3 10h5l12-6v16L8 14H3zM8 10v4M5 14l2 6h3l-2-6',
+    study:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    rules:'M12 2l9 4q0 13-9 16Q3 19 3 6zM8 12l3 3 5-6',
+    like:'M12 21 4 13C-2 6 6 0 12 7 18 0 26 6 20 13Z',
+    comment:'M21 11a9 8 0 0 1-12 8l-6 2 2-5a9 8 0 1 1 16-5ZM8 11h8'
+  };
+  return `<svg class="ne-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
+}
 function communityPage() {
   queueMicrotask(()=>{if(state.page==='community')communityMountTab(neCommunity.tab);});
-  return ''+
-    '<div class="pagehead"><div><div class="eyebrow">CIVILIZATION NETWORK / COMMUNITY</div><h1>世界社区。</h1><div class="sub">在这里交流、分享、结识伙伴，并进入文明竞技场。</div></div><span class="ne-community-pill">LIVE COMMUNITY</span></div>'+
-    '<section class="ne-community-hero"><div class="ne-community-kicker">THE COMMONS · 文明交流广场</div><h2>让新世界真正活起来。</h2><p>发布动态、分享学习、展示作品、结识好友。社区是所有探索者共同使用的公共广场，建筑只是动态的一种附件。</p></section>'+
+  return `<header class="ne-vista ne-commons">
+    ${nePanorama(false)}
+    <div><small>GLOBAL COMMUNITY</small><h1>世界社区</h1></div>
+  </header>`+
     '<nav class="ne-community-tabs">'+
-      communityTabButton('feed','动态广场','◉')+
-      communityTabButton('friends','好友','✧')+
-      communityTabButton('messages','私信','▤')+
-      communityTabButton('arena','PK 竞技场','⚔')+
+      communityTabButton('feed','动态广场')+
+      communityTabButton('friends','好友')+
+      communityTabButton('messages','私信')+
+      communityTabButton('arena','PK 竞技场')+
     '</nav><div id="neCommunityBody" class="ne-community"><div class="ne-community-empty">正在连接社区网络…</div></div>';
 }
-function communityTabButton(key,label,icon){
-  return '<button type="button" data-tab="'+key+'" class="'+(neCommunity.tab===key?'active':'')+'" onclick="communitySetTab(\''+key+'\')">'+icon+' '+label+'</button>';
+function communityTabButton(key,label){
+  return '<button type="button" data-tab="'+key+'" class="'+(neCommunity.tab===key?'active':'')+'" onclick="communitySetTab(\''+key+'\')">'+neNavIcon(key)+label+'</button>';
 }
 // Retain the actual form controls, open replies and scroll position for each tab.
 const nePanels=new Map();
@@ -134,7 +182,7 @@ async function communityLoadFeed(){
     const memberMap=Object.fromEntries(members.map(x=>[x.explorer_id,x]));
     const eventMap=Object.fromEntries([...worldEvents,...(all[8].data||[])].map(e=>[e.id,e]));
     const friendEvents=Array.isArray(all[9].data)?all[9].data:[];
-    const eventPeople=await neBroadcastNames([...Object.values(eventMap),...friendEvents]);
+    const eventPeople=await neBroadcastContext([...Object.values(eventMap),...friendEvents]);
     if(!communityCurrent('feed',root)||request!==neFeedVersion)return;
     const aiMap=Object.fromEntries(ai.map(x=>[x.id,x]));
     const buildingMap=Object.fromEntries(buildings.map(x=>[x.id,x]));
@@ -210,9 +258,9 @@ function communityOverview(influence,world,friends){
       <button type="button" class="btn secondary" id="neChallengeAI">挑战</button>
     </div>
     <nav class="ne-overview-links" aria-label="社区信息">
-      <button data-info="world" aria-haspopup="dialog"><span>世界播报</span><small style="color:#ffd579">✦</small></button>
-      <button data-info="friends" aria-haspopup="dialog"><span>好友学习动态</span>${friends.length?'<small>'+friends.length+'</small>':''}</button>
-      <button data-info="rules" aria-haspopup="dialog">社区公约</button>
+      <button data-info="world" aria-haspopup="dialog">${neNavIcon('world')}世界播报</button>
+      <button data-info="friends" aria-haspopup="dialog">${neNavIcon('study')}好友学习动态${friends.length?'<small>'+friends.length+'</small>':''}</button>
+      <button data-info="rules" aria-haspopup="dialog">${neNavIcon('rules')}社区公约</button>
     </nav>
   </section>`;
 }
@@ -726,8 +774,8 @@ function communityBadge(button,n,dot=false){
 }
 function communityActivityBar(){
  return '<nav class="ne-activity" aria-label="收到的互动">'+
-   '<button type="button" data-kind="like" aria-haspopup="dialog">♡ 收到的赞</button>'+
-   '<button type="button" data-kind="comment" aria-haspopup="dialog">评论与回复</button>'+
+   '<button type="button" data-kind="like" aria-haspopup="dialog">'+neNavIcon('like')+'收到的赞</button>'+
+   '<button type="button" data-kind="comment" aria-haspopup="dialog">'+neNavIcon('comment')+'评论与回复</button>'+
    '<button type="button" id="neNewPosts" hidden>查看新动态 ↑</button></nav>';
 }
 async function communityOpenActivity(kind){
@@ -1336,7 +1384,7 @@ async function neWorldArchive(panel,recent,names){
   failed=!!error;
   if(!error){
     relics=data||[];
-    names={...names,...await neBroadcastNames(relics)};
+    names={...names,...await neBroadcastContext(relics)};
   }
   pending=false;
   if(panel.open)show(archive.getAttribute('aria-pressed')==='true');
@@ -1344,7 +1392,35 @@ async function neWorldArchive(panel,recent,names){
 function neHeritageSite(e){
   return String(e.title||'').replace(/^文明遗址档案重建完成[：:]/,'').trim()||'世界遗迹';
 }
+async function neBroadcastContext(events){
+  const names=neBroadcastNames(events);
+  if(events.some(e=>e.event_type==='heritage_approved')&&heritageSitesLoadStatus!=='loaded'){
+    await loadWorldHeritageSites();
+  }
+  return names;
+}
+function neEventSite(e){
+  return buildings.find(b=>b.siteUuid===e.metadata?.site_id)||
+    buildings.find(b=>b.cn===neHeritageSite(e));
+}
+function neEnglishBroadcast(e,names){
+  const who=names[e.related_explorer_id]||e.related_explorer_id||'An explorer';
+  const value=Number(e.threshold_value||e.metadata?.influence_total||e.metadata?.vocabulary_estimate).toLocaleString('en-US');
+  switch(e.event_type){
+    case 'heritage_approved':{
+      const site=neEventSite(e);
+      return who+' has secured exclusive registration of '+(site?.name||'a World Heritage site')+'.'+
+        (site?.score?' +'+site.score.toLocaleString('en-US')+' influence points.':'');
+    }
+    case 'world_first_vocabulary':return who+' is the first player in NEW EARTH to reach a vocabulary of '+value+' words!';
+    case 'leader_changed':return who+' has taken first place on the global influence leaderboard!';
+    case 'vocabulary_milestone':return who+' has reached a vocabulary of '+value+' words for the first time!'+
+      ({10000:' Welcome to the 10,000-word club.',15000:' New horizons are opening up.',20000:' A milestone for our shared civilization.'}[e.threshold_value]||'');
+    case 'influence_milestone':return who+' has reached '+value+' influence points and earned a place in NEW EARTH history.';
+  }
+}
 function neHeritageCard(e,names){
+  const site=neEventSite(e);
   const player=names[e.related_explorer_id]||e.related_explorer_id||'未知探索者';
   return `<article class="ne-relic">
     <svg viewBox="-80 -80 160 160" aria-hidden="true" fill="none" stroke="currentColor">
@@ -1358,8 +1434,9 @@ function neHeritageCard(e,names){
     </svg>
     <div class="ne-relic-rank">✦ 世界遗迹收录</div>
     <div class="ne-relic-name">${escapeHtml(neHeritageSite(e))}</div>
+    ${site?.name?`<div class="ne-relic-en" lang="en">${escapeHtml(site.name)}</div>`:''}
     <div class="ne-relic-owner"><b>${escapeHtml(player)}</b><br>全球唯一注册者</div>
-    <footer>WORLD HERITAGE <span>✦</span> ${escapeHtml(communityTime(e.created_at))}</footer>
+    <footer><b>${site?.score?'影响力 +'+site.score.toLocaleString('en-US'):'WORLD HERITAGE'}</b> <span>✦</span> ${escapeHtml(communityTime(e.created_at))}</footer>
   </article>`;
 }
 function neBroadcastSpec(e){
@@ -1390,7 +1467,8 @@ function neBroadcastMessage(e,names={}){
  const threshold=Number(e.threshold_value||e.metadata?.vocabulary_estimate||0);
  if(e.event_type==='vocabulary_milestone'&&who&&threshold>0)return who+'的测评词汇量首次达到 '+threshold.toLocaleString()+' 词。'+(threshold===10000?'迈入万词时代。':threshold===15000?'知识边界正在扩展。':threshold===20000?'文明记忆迎来新的里程碑。':'');
  if(e.event_type==='heritage_approved'){
-  return (who||e.related_explorer_id||'探索者')+'成功收录世界遗产「'+neHeritageSite(e)+'」，成为其全球唯一注册者。';
+  const score=neEventSite(e)?.score;
+  return (who||e.related_explorer_id||'探索者')+'成功收录世界遗产「'+neHeritageSite(e)+'」，成为其全球唯一注册者。'+(score?'影响力 +'+score.toLocaleString('en-US')+'。':'');
  }
  if(e.event_type==='leader_changed'&&who)return who+'登顶全球个人影响力排行榜。';
  if(e.event_type==='building_approved'&&who&&e.metadata?.building_name)return who+'完成个人造物「'+e.metadata.building_name+'」的建造。';
@@ -1434,39 +1512,54 @@ function nePlayTicker(){
   root.className='ne-global-broadcast ne-broadcast-'+spec.tone;
   root.setAttribute('role','status');
   root.setAttribute('aria-label','世界播报');
-  root.innerHTML='<strong></strong><div class="ne-ticker-track"><span></span></div>';
-  root.querySelector('strong').textContent=spec.icon+' '+spec.scope.split(' · ').pop();
-  const line=root.querySelector('span');
-  line.textContent=e.message;
+  root.innerHTML='<strong></strong><div class="ne-ticker-track"></div>';
   bar.classList.add('ne-on-air');
   bar.appendChild(root);
-  const done=()=>{
-    if(s.active!==e)return;
-    neStopTicker(true);
-    nePlayTicker();
-  };
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-    // Show short static phrases in sequence instead of scrolling.
-    const remaining=Array.from(e.message);
-    const next=()=>{
-      if(s.active!==e)return;
-      if(!remaining.length){done();return;}
-      line.textContent=remaining.shift();
-      while(remaining.length){
-        const before=line.textContent;
-        line.textContent+=remaining[0];
-        if(line.scrollWidth>line.clientWidth){line.textContent=before;break;}
-        remaining.shift();
-      }
-      s.timer=setTimeout(next,Math.max(3000,Math.min(6500,line.textContent.length*200)));
+  const labels={heritage_approved:'HERITAGE',leader_changed:'RANK 1',influence_milestone:'INFLUENCE',vocabulary_milestone:'VOCAB',world_first_vocabulary:'WORLD FIRST'};
+  function play(en){
+    const message=en?e.english:e.message;
+    root.lang=en?'en':'zh-CN';
+    root.querySelector('strong').textContent=spec.icon+' '+(en?labels[e.event_type]:spec.scope.split(' · ').pop());
+    const line=document.createElement('span');
+    line.textContent=message;
+    root.querySelector('.ne-ticker-track').replaceChildren(line);
+    const done=()=>{
+      if(s.active!==e||!line.isConnected)return;
+      clearTimeout(s.timer);
+      if(!en&&e.english){play(true);return;}
+      neStopTicker(true);
+      nePlayTicker();
     };
-    next();
-  }else{
-    const duration=Math.max(7000,Math.min(24000,line.offsetWidth/78*1000));
-    line.style.animationDuration=duration+'ms';
-    line.addEventListener('animationend',done,{once:true});
-    s.timer=setTimeout(done,duration+300);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const remaining=Array.from(message);
+      const next=()=>{
+        if(s.active!==e)return;
+        if(!remaining.length){done();return;}
+        line.textContent=remaining.shift();
+        while(remaining.length){
+          const before=line.textContent;
+          line.textContent+=remaining[0];
+          if(line.scrollWidth>line.clientWidth){line.textContent=before;break;}
+          remaining.shift();
+        }
+        if(en&&remaining.length){
+          const space=line.textContent.lastIndexOf(' ');
+          if(space>0){
+            remaining.unshift(...Array.from(line.textContent.slice(space+1)));
+            line.textContent=line.textContent.slice(0,space);
+          }
+        }
+        s.timer=setTimeout(next,Math.max(3000,Math.min(9500,line.textContent.length*(en?80:180))));
+      };
+      next();
+    }else{
+      const duration=Math.max(7500,line.offsetWidth/(en?69:74)*1000);
+      line.style.animationDuration=duration+'ms';
+      line.addEventListener('animationend',done,{once:true});
+      s.timer=setTimeout(done,duration+500);
+    }
   }
+  play(false);
 }
 async function nePollGlobalBroadcast(){
   const s=neBroadcastSession,uid=currentAuthUser?.id;
@@ -1489,11 +1582,11 @@ async function nePollGlobalBroadcast(){
     const data=[...new Map([...(relics.data||[]),...(general.data||[])].map(e=>[e.id,e])).values()];
     if(currentAuthUser?.id!==uid)return;
     const rows=(data||[]).filter(e=>!s.seen.has(e.id)&&neBroadcastSpec(e).priority>0&&(!e.started_at||Date.parse(e.started_at)<=Date.now()));
-    const names=await neBroadcastNames(rows);
+    const names=await neBroadcastContext(rows);
     if(currentAuthUser?.id!==uid||s.uid!==uid)return;
     s.queue=rows.filter(e=>e.id!==s.active?.id&&!s.seen.has(e.id))
       .sort((a,b)=>neBroadcastSpec(b).priority-neBroadcastSpec(a).priority)
-      .map(e=>({...e,message:neBroadcastMessage(e,names)||e.title||'文明成就'}));
+      .map(e=>({...e,english:neEnglishBroadcast(e,names),message:neBroadcastMessage(e,names)||e.title||'文明成就'}));
     nePlayTicker();
   }catch(e){console.warn('Global broadcast unavailable',e);}
   finally{s.busy=false;if(!s.nextPoll)nePollGlobalBroadcast();}
