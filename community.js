@@ -1714,7 +1714,7 @@ function neQueueHonor(item){
  neShowNextHonor();
 }
 function neShowNextHonor(){
- if(document.visibilityState==='hidden'||document.getElementById('neHonorCeremony')||document.querySelector('dialog[open]'))return;
+ if(!authReady||document.visibilityState==='hidden'||document.getElementById('app')?.classList.contains('hidden')||document.getElementById('neHonorCeremony')||document.querySelector('dialog[open]'))return;
  if(state.page==='community'&&neCommunity.tab==='arena'&&neCommunity.pk&&!neCommunity.pk.result&&!neCommunity.pk.waiting&&neCommunity.timer)return;
  while(neHonorQueue.length&&neHonorQueue[0].uid!==currentAuthUser?.id)neHonorQueue.shift();
  const item=neHonorQueue.shift();if(!item)return;
@@ -1730,7 +1730,7 @@ function neShowNextHonor(){
 }
 
 function neRankNoticeKey(uid){return 'ne.rank.notices.v2.'+uid}
-function neReadRankNotices(uid){try{const a=JSON.parse(localStorage.getItem(neRankNoticeKey(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.uid===uid&&x.kind==='rank'&&typeof x.key==='string'&&Array.isArray(x.changes)&&x.changes.length&&x.changes.every(v=>neHonorBoards[v.board]&&Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=50)):[]}catch(e){return []}}
+function neReadRankNotices(uid){try{const a=JSON.parse(localStorage.getItem(neRankNoticeKey(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.uid===uid&&x.kind==='rank'&&typeof x.key==='string'&&Array.isArray(x.changes)&&x.changes.length&&x.changes.every(v=>Object.prototype.hasOwnProperty.call(neHonorBoards,v.board)&&Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=50&&(v.old==null||(Number.isInteger(v.old)&&v.old>=1&&v.old<=50)))):[]}catch(e){return []}}
 function nePersistRankNotice(item){try{const a=neReadRankNotices(item.uid).filter(x=>x.key!==item.key);a.push(item);localStorage.setItem(neRankNoticeKey(item.uid),JSON.stringify(a.slice(-8)))}catch(e){}}
 function neForgetRankNotice(item){try{localStorage.setItem(neRankNoticeKey(item.uid),JSON.stringify(neReadRankNotices(item.uid).filter(x=>x.key!==item.key)))}catch(e){}}
 function neRankInit(uid){
@@ -1746,7 +1746,7 @@ function neAcceptRankRows(rows,uid){
  neRankInit(uid);
  const old=neRankHonorMemory,next={},changes=[];
  for(const row of rows){
-  if(!neHonorBoards[row.board])continue;
+  if(!Object.prototype.hasOwnProperty.call(neHonorBoards,row.board))continue;
   const rank=Number(row.current_rank)||null,previous=Number(old?.[row.board])||null;
   next[row.board]=rank;
   if(old&&Object.prototype.hasOwnProperty.call(old,row.board)&&rank&&(!previous||rank<previous))changes.push({board:row.board,rank,old:previous});
@@ -1763,6 +1763,12 @@ function neObserveRanks(rankings){
  const rows=Object.keys(neHonorBoards).map(board=>{const a=rankings[board]||(board==='personal_creations'?rankings.buildings:null);if(!Array.isArray(a))return null;const i=a.findIndex(x=>String(x.explorer_id)===String(id));return {board,current_rank:i<0?null:i+1}});
  if(rows.some(x=>!x))return;
  neAcceptRankRows(rows,uid);
+}
+
+async function neEnsureRankBaseline(){
+ const uid=currentAuthUser?.id;if(!uid||!neSupabase)return;
+ neRankInit(uid);if(neRankHonorMemory)return;
+ try{const {data,error}=await neSupabase.rpc('get_global_rankings');if(!error&&uid===currentAuthUser?.id&&!neRankHonorMemory)neObserveRanks(data)}catch(e){console.warn('Rank baseline unavailable',e);}
 }
 async function nePollRankHonors(force=false){
  const uid=currentAuthUser?.id;
