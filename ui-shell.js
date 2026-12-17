@@ -13,7 +13,8 @@
  const nav=document.createElement('nav');nav.className='ne-mobile-nav';nav.setAttribute('aria-label','主导航');
  const secondary=document.createElement('div');secondary.className='ne-mobile-secondary';secondary.setAttribute('aria-label','当前分区功能');
  const primary=document.createElement('div');primary.className='ne-mobile-primary';
- nav.append(secondary,primary);sidebar.appendChild(nav);
+ const desktop=matchMedia('(min-width:901px)');
+ nav.append(secondary,primary);sidebar.insertBefore(nav,sidebar.querySelector('.sidebottom'));
  let selectedAnchor='',lastPage='',lastGroup='',secondaryButtons=[];
  function groupFor(page){return groups.find(g=>g.items.some(i=>i[0]===page))||groups.find(g=>g.key===(page==='playerPublic'?'social':'today'));}
  function navigate(page,anchor=''){
@@ -26,7 +27,7 @@
  for(const group of groups){
   const button=document.createElement('button');button.type='button';button.dataset.neGroup=group.key;
   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+group.icon+'</svg><span>'+group.label+'</span>';
-  button.addEventListener('click',()=>{if(groupFor(state.page).key!==group.key)navigate(group.home);else if(state.page==='playerPublic')navigate(group.home);});
+  button.addEventListener('click',()=>{if(groupFor(state.page).key!==group.key||state.page==='playerPublic'||desktop.matches)navigate(group.home);});
   primary.appendChild(button);
  }
  function syncNav(){
@@ -39,9 +40,18 @@
     const b=document.createElement('button');b.type='button';b.textContent=item[1];b.addEventListener('click',()=>navigate(item[0],item[2]||''));secondary.appendChild(b);secondaryButtons.push([b,item]);
    }
   }
-  for(const b of primary.children){const active=b.dataset.neGroup===g.key;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');}
+  for(const b of primary.querySelectorAll('[data-ne-group]')){
+   const active=b.dataset.neGroup===g.key;
+   b.classList.toggle('active',active);
+   if(active){
+    b.setAttribute('aria-current','true');
+    if(desktop.matches&&b.nextElementSibling!==secondary)b.after(secondary);
+   }else b.removeAttribute('aria-current');
+  }
+  if(!desktop.matches&&secondary.parentNode!==nav)nav.insertBefore(secondary,primary);
   for(const [b,item] of secondaryButtons){const active=(item[0]===page||(page==='playerPublic'&&item[0]==='community'))&&(item[2]||'')===selectedAnchor;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  }
+ desktop.addEventListener('change',syncNav);
  function fold(panel,label){
   if(!panel||panel.querySelector(':scope > .ne-ui-fold'))return;
   const details=document.createElement('details');details.className='ne-ui-fold';

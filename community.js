@@ -94,17 +94,55 @@ async function communityLoadFeed(){
     likes.forEach(x=>likeCount[x.post_id]=(likeCount[x.post_id]||0)+1);
     comments.forEach(x=>commentCount[x.post_id]=(commentCount[x.post_id]||0)+1);
     neCommunity.posts=posts;
-    communitySetBody(communityRenderComposer(all[5].data||[])+
-      '<div class="ne-community-layout"><div class="ne-community-stack" id="neCommunityFeed">'+
+    communitySetBody(communityOverview(myInfluence,worldEvents,friendEvents)+
+      communityRenderComposer(all[5].data||[])+
+      '<div class="ne-community-stack" id="neCommunityFeed">'+
       (posts.length?posts.map(p=>communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount,eventMap[p.world_event_id],eventPeople)).join(''):'<div class="ne-community-empty">这里还没有动态。发布第一条消息，开启 NEW EARTH 的社区生活。</div>')+
-      '</div><aside class="ne-community-stack"><div class="ne-community-panel"><h3>世界播报 · 文明档案</h3>'+
-      (worldEvents.length?worldEvents.map(e=>neBroadcastCard(e,eventPeople)).join(''):'<div class="ne-community-muted">世界播报历史将在文明里程碑达成后自动记录。</div>')+
-      '<h3 class="ne-friend-event-heading">好友学习动态</h3>'+(friendEvents.length?friendEvents.map(e=>neBroadcastCard(e,eventPeople)).join(''):'<div class="ne-community-muted">暂无可见的好友学习进步记录。</div>')+
-      '</div><div class="ne-community-panel"><h3>我的社区影响力</h3><div class="metric">'+Number(myInfluence).toLocaleString()+'</div><div class="ne-community-muted">每获得一次他人对你动态或建筑的有效点赞，增加5点。取消点赞或删除内容会回退对应奖励。</div></div><div class="ne-community-panel"><h3>社区公约</h3><div class="ne-community-muted">尊重交流 · 不泄露个人隐私 · 不骚扰他人 · 不发布违法或有害内容。每位探索者都可以举报或屏蔽不适当的账号。</div></div><div class="ne-community-panel"><h3>官方 AI 竞技玩家</h3><div class="ne-community-person"><div class="ne-community-avatar">AI</div><div class="ne-community-person-main"><b>NEW EARTH AI</b><small>官方身份 · 10,000 词级别</small></div><button onclick="communitySetTab(\'arena\')">挑战</button></div><div class="ne-community-muted">AI 身份公开标注，不伪装真人。</div></div></aside></div>');
+      '</div>');
+    communityBindOverview(worldEvents,friendEvents,eventPeople);
     communitySubscribeFeed();
   }catch(e){
     console.error('Community feed failed',e);
     communitySetBody('<div class="ne-community-empty">社区动态暂时无法读取：'+escapeHtml(e.message||'网络错误')+'<br><button class="btn" style="margin-top:10px" onclick="communityLoadFeed()">重新加载</button></div>');
+  }
+}
+// Keep every community shortcut above the composer, regardless of feed length.
+function communityOverview(influence,world,friends){
+  return `<section class="ne-overview" aria-label="社区概览">
+    <button class="ne-points" data-info="points" aria-haspopup="dialog">
+      <span>我的社区影响力 <i aria-hidden="true">ⓘ</i></span>
+      <b>${Number(influence).toLocaleString()}</b>
+    </button>
+    <div class="ne-rival">
+      <span class="ne-community-avatar" aria-hidden="true">AI</span>
+      <div><b>NEW EARTH AI</b><small>官方 AI · 10,000 词级别</small></div>
+      <button type="button" class="btn secondary" id="neChallengeAI">挑战</button>
+    </div>
+    <nav class="ne-overview-links" aria-label="社区信息">
+      <button data-info="world" aria-haspopup="dialog"><span>世界播报</span>${world.length?'<small>'+world.length+'</small>':''}</button>
+      <button data-info="friends" aria-haspopup="dialog"><span>好友学习动态</span>${friends.length?'<small>'+friends.length+'</small>':''}</button>
+      <button data-info="rules" aria-haspopup="dialog">社区公约</button>
+    </nav>
+  </section>`;
+}
+function communityBindOverview(world,friends,names){
+  const root=document.querySelector('#neCommunityBody .ne-overview');
+  if(!root)return;
+  root.querySelector('#neChallengeAI').onclick=()=>communitySetTab('arena');
+  const sections={
+    world:['世界播报 · 文明档案',world,'暂时没有世界播报。'],
+    friends:['好友学习动态',friends,'暂时没有可见的好友学习进步记录。'],
+    points:['我的社区影响力',[],'他人为你的动态或建筑点一次有效赞，社区影响力增加 5 点。取消点赞或删除内容时会扣回对应奖励。'],
+    rules:['社区公约',[],'请尊重其他探索者，保护个人隐私。请勿骚扰他人或发布违法、有害内容。遇到不当内容，可以举报或屏蔽相关账号。']
+  };
+  for(const btn of root.querySelectorAll('[data-info]')){
+    btn.onclick=()=>{
+      const [title,events,hint]=sections[btn.dataset.info];
+      const panel=communityDialog('neOverviewDialog','neOverviewTitle',
+        '<div class="ne-friends-heading"><h2 id="neOverviewTitle">'+title+'</h2><button type="button" class="ne-dialog-close" aria-label="关闭" autofocus>×</button></div>'+
+        '<div class="ne-info-scroll">'+(events.length?events.map(e=>neBroadcastCard(e,names)).join(''):'<p>'+hint+'</p>')+'</div>');
+      panel.querySelector('.ne-dialog-close').onclick=()=>panel.close();
+    };
   }
 }
 function communityRenderComposer(buildings){

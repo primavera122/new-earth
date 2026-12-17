@@ -1,4 +1,4 @@
-/* Mobile navigation and presentation only. No scene, economy or database selectors. */
+/* Shared five-section navigation. The original routes remain as a no-script fallback. */
 .ne-mobile-nav{display:none}
 .ne-ui-fold>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#c6e8f3;font-size:13px;list-style:none;min-height:36px}
 .ne-ui-fold>summary::-webkit-details-marker{display:none}
@@ -24,7 +24,6 @@
  .ne-mobile-secondary button.active{border-color:#64c8e780;color:#c8f5ff;background:#17415b}
  .ne-mobile-primary button:focus-visible,.ne-mobile-secondary button:focus-visible{outline:2px solid #c8f5ff;outline-offset:1px}
  #app.ne-mobile-shell-ready .main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
- /* Keep the world and heritage artwork entirely untouched. */
  #main[data-ne-view="base"]>.module-art,#main[data-ne-view="workshop"]>.module-art,#main[data-ne-view="profile"]>.module-art,#main[data-ne-view="vocabulary"]>.module-art,#main[data-ne-view="rankings"]>.module-art{display:none}
  #main[data-ne-view="community"]>.ne-community-hero{display:none}
  #main[data-ne-view="learning"]>.module-art.art-learning{min-height:118px;padding:15px 17px;margin-bottom:12px}
@@ -33,3 +32,78 @@
  #main[data-ne-view="base"] .base-storm-hud{box-shadow:none;animation:none}
  #main[data-ne-view="base"] .base-storm-head b{color:#a7c5d0}
 }
+
+/* The same five primary destinations on desktop, tablet and phone. */
+#app.ne-mobile-shell-ready .main{min-width:0}
+@media(min-width:601px){
+ #app.ne-mobile-shell-ready .shell{overflow:clip;grid-template-columns:204px minmax(0,1fr)}
+ #app .sidebar.ne-shell-ready{position:sticky;top:76px;height:calc(100vh - 76px);padding:24px 14px 12px;overflow:auto;align-self:start;background:#061523c4;z-index:8}
+ #app .sidebar.ne-shell-ready>.navbtn{display:none}
+ #app .sidebar.ne-shell-ready .navlabel{padding-bottom:10px;color:#7b9baf}
+ #app .ne-mobile-nav{display:block}
+ .ne-mobile-primary{display:grid;gap:6px}
+ .ne-mobile-primary button{display:flex;align-items:center;gap:14px;color:#a3c1d4;min-height:46px;border-radius:7px;border:1px solid transparent;background:transparent;padding:0 16px;font-size:14px;letter-spacing:.06em;transition:background .18s}
+ .ne-mobile-primary svg{height:20px;width:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+ .ne-mobile-primary>button.active{background:linear-gradient(105deg,#164764,#0d283e);color:#ccf8ff;border-color:#3db3e269;box-shadow:inset 3px 0 #69e2ff}
+ .ne-mobile-primary>button.active svg{color:#85eaff}
+ .ne-mobile-secondary{display:grid;gap:2px;margin:0 0 7px 26px;padding-left:9px;border-left:1px solid #39708b78}
+ .ne-mobile-secondary:empty{display:none}
+ .ne-mobile-secondary button{min-height:35px;padding:6px 9px;background:transparent;border:0;border-radius:5px;text-align:left;color:#91aebf;font-size:12px;letter-spacing:0}
+ .ne-mobile-secondary button.active{color:#8ce6fa;background:#15374787}
+ .ne-mobile-nav button:hover{color:#ecfbff;background-color:#28546c65}
+ .ne-mobile-nav button:focus-visible{outline:2px solid #89e2fc;outline-offset:1px}
+ .ne-mobile-shell-ready .sidebottom{overflow-wrap:anywhere;padding:15px 5px;color:#85a5b7}
+ #app.ne-mobile-shell-ready .main{margin:0 auto}
+}
+@media(min-width:601px) and (max-width:900px){
+ #app.ne-mobile-shell-ready .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+ #app .sidebar.ne-shell-ready{width:100%;height:auto;padding:8px 16px;background:#061523fa;border-bottom:1px solid #40709055}
+ #app .ne-mobile-nav{display:flex;flex-direction:column-reverse;gap:5px}
+ .ne-mobile-primary{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .ne-mobile-primary button{min-height:40px;justify-content:center;gap:8px;font-size:13px}
+ .ne-mobile-primary>button.active{box-shadow:inset 0 -2px #69e2ff}
+ .ne-mobile-secondary{display:flex;justify-content:center;gap:12px;margin:0;padding:0;border:0}
+ .ne-mobile-secondary button{text-align:center;min-width:110px}
+}
+#memoryPractice,#myCreationCollection{scroll-margin-top:96px}
+@media(min-width:601px) and (max-width:900px){#memoryPractice,#myCreationCollection{scroll-margin-top:190px}}
+
+/* The globe and orbit share one square, independent of the hero's aspect ratio. */
+#main>.module-art.art-world{display:none}
+#main .hero-command{--disc:min(46%,470px);container-type:inline-size}
+#main .hero-command:before{background:linear-gradient(90deg,#030d17e6,#030d17b3 32%,transparent 62%),linear-gradient(0deg,#010c18ad,transparent 32%)}
+#main .hero-command .hero-scene{filter:none}
+#main .hero-scene:before{display:none}
+#worldScene .world-globe-fallback,#main .hero-command .hero-orbit-hud{
+ position:absolute;right:3.5%;top:46%;width:var(--disc);height:auto;aspect-ratio:1;opacity:1;transform:translateY(-50%);pointer-events:none
+}
+#worldScene .world-globe-fallback{filter:none}
+#worldScene .wf-sphere{inset:5.5%;box-shadow:0 0 0 1px #78eaffaa,0 0 12px #55ccffc9,0 0 40px #008af45c,0 0 85px #0070ba42}
+#worldScene.has-earth .wf-sphere{background:#061a31;transform:rotate(-12deg)}
+#worldScene canvas{border-radius:50%}
+#worldScene .wf-orbit{inset:32% -11%;transform:rotate(-19deg);border-color:#70e6ff55;box-shadow:none}
+#worldScene .wf-orbit:after{left:14%;top:13%;width:5px;height:5px;background:#cffcff;box-shadow:0 0 8px 2px #46d7ff}
+#worldScene .wf-orbit-two{display:none}
+#main .hero-command .orbit-tick{transform:none;top:1%;height:9px}
+#main .hero-command .tick-b{top:50%;left:1%;width:9px;height:2px}
+#main .hero-command .tick-c{top:50%;left:auto;right:1%;width:9px;height:2px}
+#main .hero-command .ring-b{transform:rotate(-19deg) scaleY(.28);inset:-8%;opacity:.55}
+#main .hero-command .ring-c{inset:3%}
+#main .hero-command .hero-content{padding:clamp(78px,10cqw,132px) 0 140px 4.8%;max-width:51%}
+#main .hero-command h2{font-size:clamp(27px,4.95cqw,62px)}
+#main .hero-command .hero-actions{flex-wrap:wrap}
+@container (max-width:680px){
+ #main .hero-command .hero-content{max-width:100%;padding:calc(min(64cqw,260px) + 50px) 6% 100px}
+ #main .hero-command .hero-scene .world-globe-fallback,#main .hero-command .hero-orbit-hud{
+   width:min(64cqw,260px);left:50%;right:auto;top:39px;transform:translateX(-50%)
+ }
+ #main .hero-command .hero-scene{z-index:2}
+ #main .hero-command .hero-orbit-hud{z-index:3}
+ #main .hero-command h2{font-size:clamp(24px,8.6cqw,38px)}
+ #main .hero-command .hero-actions{margin-top:17px;gap:7px}
+ #main .hero-command .hero-actions .btn{padding:11px 10px}
+ #main .hero-command .hero-civilization{height:20%;min-height:90px;opacity:.58}
+ #main .hero-command p{line-height:1.7}
+ #main .hero-command .hero-hud-top{left:12px;right:12px;font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){#worldScene .wf-map,.hero-command .orbit-ring{animation:none}}
