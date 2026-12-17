@@ -1851,13 +1851,19 @@ function heritageQuoteBox(siteUuid){
  const node=document.getElementById('heritagePurchaseBox');
  return node?.dataset.site===String(siteUuid)?node:null;
 }
-function heritageQuoteMarkup(q,siteUuid){
+function heritageQuoteMarkup(q,siteUuid,person=null){
  const num=v=>v==null?'—':Number(v).toLocaleString();
  const tier=['','I','II','III','IV'][q.tier]||'未分级';
  const r=q.registration;
  const status=r? (r.status==='approved'?'已登记 · '+(r.explorer_id||''):'审核中 · '+(r.explorer_id||'')):'全球待登记';
+ if(r){
+  const id=String(r.explorer_id||'');
+  const name=person?.nickname||id||'贡献者资料暂不可用';
+  const date=r.reviewed_at||r.created_at;
+  return '<div class="eyebrow">HERITAGE RESTORATION / 文明重建</div><div style="display:flex;align-items:center;gap:12px;margin:16px 0;min-width:0">'+(id?'<button type="button" class="ne-profile-avatar" data-explorer="'+escapeHtml(id)+'" onclick="closeModal();communityOpenPlayerProfile(this.dataset.explorer)" aria-label="查看贡献者主页">'+avatarMarkup(person?.avatar_path,48,'✦')+'</button>':'')+'<div style="min-width:0;overflow-wrap:anywhere"><strong>'+escapeHtml(name)+'</strong><div class="muted small">'+escapeHtml(id)+'</div></div></div><div class="notice">'+(r.status==='approved'?'已登记':'审核中')+' · 游戏分级 '+escapeHtml(tier)+' · '+num(q.influence)+' 影响力</div>'+(date?'<p class="muted small">登记时间：'+escapeHtml(new Date(date).toLocaleDateString('zh-CN'))+'</p>':'')+(id?'<button class="btn secondary" data-explorer="'+escapeHtml(id)+'" onclick="closeModal();communityOpenPlayerProfile(this.dataset.explorer)">查看贡献者主页 →</button>':'');
+ }
  const can=q.can_purchase===true&&Number.isSafeInteger(Number(q.cost))&&Number(q.cost)>0;
- return '<div class="eyebrow">HERITAGE RESTORATION / 文明重建</div><div class="leader"><div><strong>游戏分级 · '+escapeHtml(tier)+'</strong><small>'+escapeHtml(status)+'</small></div><span class="score">'+num(q.influence)+' 影响力</span></div><div class="leader"><div><strong>本次登记费用</strong><small>基础价 '+num(q.base_cost)+' · 已登记 '+num(q.owned_count)+' 处</small></div><span class="score">'+num(q.cost)+' NEC</span></div><div class="muted small" style="line-height:1.8;margin:10px 0">当前余额：'+num(q.balance)+' NEC<br>词汇估算：'+num(q.vocabulary_estimate)+' / 8,000<br>每成功登记一处，下次个人价格倍率增加25%。</div>'+
+ return '<div class="eyebrow">HERITAGE RESTORATION / 文明重建</div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid rgba(115,227,223,.2)"><div style="min-width:0;flex:1 1 150px;overflow-wrap:anywhere"><strong>游戏分级 · '+escapeHtml(tier)+'</strong><small>'+escapeHtml(status)+'</small></div><span class="score">'+num(q.influence)+' 影响力</span></div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid rgba(115,227,223,.2)"><div style="min-width:0;flex:1 1 150px;overflow-wrap:anywhere"><strong>本次登记费用</strong><small>基础价 '+num(q.base_cost)+' · 已登记 '+num(q.owned_count)+' 处</small></div><span class="score">'+num(q.cost)+' NEC</span></div><div class="muted small" style="line-height:1.8;margin:10px 0">当前余额：'+num(q.balance)+' NEC<br>词汇估算：'+num(q.vocabulary_estimate)+' / 8,000<br>每成功登记一处，下次个人价格倍率增加25%。</div>'+
  (can?'<button type="button" class="btn" data-site="'+escapeHtml(siteUuid)+'" data-cost="'+Number(q.cost)+'" onclick="submitHeritageRegistration(this.dataset.site,Number(this.dataset.cost))" '+(heritagePurchasePending.has(siteUuid)?'disabled':'')+'>确认支付 '+num(q.cost)+' NEC 并登记</button>':'<div class="notice">'+escapeHtml(q.reason||'当前不可登记')+'</div>');
 }
 async function refreshHeritagePurchaseQuote(siteUuid){
@@ -1869,6 +1875,12 @@ async function refreshHeritagePurchaseQuote(siteUuid){
   if(error)throw error;
   if(heritageQuoteBox(siteUuid)!==box||currentAuthUser?.id!==uid)return;
   box.innerHTML=heritageQuoteMarkup(data,siteUuid);
+  if(data.registration?.explorer_id){
+   try{
+    const {data:person,error:profileError}=await neSupabase.from('community_member_directory').select('explorer_id,nickname,avatar_path').eq('explorer_id',data.registration.explorer_id).maybeSingle();
+    if(!profileError&&person&&heritageQuoteBox(siteUuid)===box&&currentAuthUser?.id===uid)box.innerHTML=heritageQuoteMarkup(data,siteUuid,person);
+   }catch(e){console.warn('Contributor profile unavailable',e);}
+  }
   const b=buildings.find(x=>x.siteUuid===siteUuid);if(b){b.registration=data.registration;b.gameTier=data.tier;b.score=Number(data.influence)||0;}
  }catch(e){if(heritageQuoteBox(siteUuid)===box){box.innerHTML='<div class="notice">报价暂不可用：'+escapeHtml(e.message||'连接失败')+'</div><button class="btn secondary" data-site="'+escapeHtml(siteUuid)+'" onclick="refreshHeritagePurchaseQuote(this.dataset.site)">重新读取报价</button>';}}
 }
@@ -2282,7 +2294,7 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
 setIntro();
 startAuthInitialization();
 </script>
-<script src="./community.js?v=20261217-earth"></script>
+<script src="./community.js?v=20261217-profile2"></script>
 <script src="./ui-shell.js?v=20261217-earth"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>
