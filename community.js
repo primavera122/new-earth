@@ -67,6 +67,7 @@ async function communityLoadFeed(){
     const aiIds=posts.map(p=>p.ai_player_id).filter(Boolean);
     const postIds=posts.map(p=>p.id);
     const buildingIds=posts.map(p=>p.building_id).filter(Boolean);
+    const eventIds=posts.map(p=>p.world_event_id).filter(Boolean);
     const jobs=[];
     jobs.push(ids.length?neSupabase.from('community_member_directory').select('auth_user_id,explorer_id,nickname,faction_code,avatar_path').in('explorer_id',ids):Promise.resolve({data:[],error:null}));
     jobs.push(aiIds.length?neSupabase.from('ai_players').select('id,display_name,tagline').in('id',aiIds):Promise.resolve({data:[],error:null}));
@@ -74,12 +75,18 @@ async function communityLoadFeed(){
     jobs.push(postIds.length?neSupabase.from('community_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}));
     jobs.push(buildingIds.length?neSupabase.from('player_buildings').select('id,name,explorer_id,template_type,creator_note,review_status').in('id',buildingIds):Promise.resolve({data:[],error:null}));
     jobs.push(neSupabase.from('player_buildings').select('id,name,template_type,creator_note').eq('explorer_id',state.id).eq('review_status','approved').eq('is_active',true).order('created_at',{ascending:false}));
-    jobs.push(neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,started_at,ends_at,created_at').order('created_at',{ascending:false}).limit(12));
+    jobs.push(neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,threshold_value,metadata,started_at,ends_at,created_at').order('created_at',{ascending:false}).limit(12));
     jobs.push(neSupabase.from('player_progress').select('community_influence_points').eq('auth_user_id',currentAuthUser.id).maybeSingle());
+    jobs.push(eventIds.length?neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,threshold_value,metadata,started_at,ends_at,created_at').in('id',eventIds):Promise.resolve({data:[]}));
+    jobs.push(neSupabase.rpc('get_friend_vocab_broadcasts'));
     const all=await Promise.all(jobs);
-    all.forEach((x,i)=>{if(x.error){if(i===4||i===5){console.warn('Community building attachment unavailable',x.error);all[i]={data:[],error:null};}else throw x.error;}});
+    all.forEach((x,i)=>{if(x.error){if(i===4||i===5||i===6||i>=8){console.warn('Optional community data unavailable',x.error);all[i]={data:[],error:null};}else throw x.error;}});
     const members=all[0].data||[], ai=all[1].data||[], likes=all[2].data||[], comments=all[3].data||[], buildings=all[4].data||[], worldEvents=all[6].data||[], myInfluence=all[7].data?.community_influence_points||0;
     const memberMap=Object.fromEntries(members.map(x=>[x.explorer_id,x]));
+    const eventMap=Object.fromEntries([...worldEvents,...(all[8].data||[])].map(e=>[e.id,e]));
+    const friendEvents=Array.isArray(all[9].data)?all[9].data:[];
+    const eventPeople=await neBroadcastNames([...Object.values(eventMap),...friendEvents]);
+    if(state.page!=='community'||neCommunity.tab!=='feed')return;
     const aiMap=Object.fromEntries(ai.map(x=>[x.id,x]));
     const buildingMap=Object.fromEntries(buildings.map(x=>[x.id,x]));
     const liked=new Set(likes.filter(x=>x.user_id===currentAuthUser.id).map(x=>x.post_id));
@@ -89,9 +96,10 @@ async function communityLoadFeed(){
     neCommunity.posts=posts;
     communitySetBody(communityRenderComposer(all[5].data||[])+
       '<div class="ne-community-layout"><div class="ne-community-stack" id="neCommunityFeed">'+
-      (posts.length?posts.map(p=>communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount)).join(''):'<div class="ne-community-empty">这里还没有动态。发布第一条消息，开启 NEW EARTH 的社区生活。</div>')+
+      (posts.length?posts.map(p=>communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount,eventMap[p.world_event_id],eventPeople)).join(''):'<div class="ne-community-empty">这里还没有动态。发布第一条消息，开启 NEW EARTH 的社区生活。</div>')+
       '</div><aside class="ne-community-stack"><div class="ne-community-panel"><h3>世界播报 · 文明档案</h3>'+
-      (worldEvents.length?worldEvents.map(e=>'<div class="ne-community-comment-item"><b>'+escapeHtml(e.title)+'</b><div>'+escapeHtml(e.body)+'</div><small class="ne-community-meta">'+(new Date(e.ends_at)>new Date()?'播报进行中':'历史记录')+' · '+escapeHtml(communityTime(e.created_at))+'</small></div>').join(''):'<div class="ne-community-muted">世界播报历史将在文明里程碑达成后自动记录。</div>')+
+      (worldEvents.length?worldEvents.map(e=>neBroadcastCard(e,eventPeople)).join(''):'<div class="ne-community-muted">世界播报历史将在文明里程碑达成后自动记录。</div>')+
+      '<h3 class="ne-friend-event-heading">好友学习动态</h3>'+(friendEvents.length?friendEvents.map(e=>neBroadcastCard(e,eventPeople)).join(''):'<div class="ne-community-muted">暂无可见的好友学习进步记录。</div>')+
       '</div><div class="ne-community-panel"><h3>我的社区影响力</h3><div class="metric">'+Number(myInfluence).toLocaleString()+'</div><div class="ne-community-muted">每获得一次他人对你动态或建筑的有效点赞，增加5点。取消点赞或删除内容会回退对应奖励。</div></div><div class="ne-community-panel"><h3>社区公约</h3><div class="ne-community-muted">尊重交流 · 不泄露个人隐私 · 不骚扰他人 · 不发布违法或有害内容。每位探索者都可以举报或屏蔽不适当的账号。</div></div><div class="ne-community-panel"><h3>官方 AI 竞技玩家</h3><div class="ne-community-person"><div class="ne-community-avatar">AI</div><div class="ne-community-person-main"><b>NEW EARTH AI</b><small>官方身份 · 10,000 词级别</small></div><button onclick="communitySetTab(\'arena\')">挑战</button></div><div class="ne-community-muted">AI 身份公开标注，不伪装真人。</div></div></aside></div>');
     communitySubscribeFeed();
   }catch(e){
@@ -105,7 +113,7 @@ function communityRenderComposer(buildings){
     '<div class="ne-community-row" style="margin-top:9px"><input id="neCommunityFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="ne-community-field" style="max-width:100%"><select id="neCommunityBuilding" class="ne-community-field" style="max-width:260px">'+opts+'</select><button class="btn" id="neCommunityPublish" onclick="communitySubmitPost()">发布动态</button></div>'+
     '<div class="ne-community-muted" style="margin-top:7px">最多4张图片，每张不超过8MB。建筑作品是可选附件；图片仅接受 JPG、PNG、WEBP、GIF。</div></section>';
 }
-function communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount){
+function communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount,event,eventPeople={}){
   const ai=aiMap[p.ai_player_id],m=memberMap[p.author_explorer_id];
   const name=p.author_type==='ai'?(ai?.display_name||'NEW EARTH AI'):(m?.nickname||p.author_explorer_id||'探索者');
   const meta=p.author_type==='ai'?(ai?.tagline||'官方 AI 竞技玩家'):(m?.faction_code||'NEW EARTH 探索者');
@@ -113,7 +121,7 @@ function communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,comme
   const imageHtml=(p.image_urls||[]).map(url=>'<img src="'+escapeHtml(safeHttpsUrl(url))+'" loading="lazy" alt="社区图片">').join('');
   const typeLabel=p.post_type==='pk_invite'?'PK 邀请':p.post_type==='building'?'建筑分享':p.post_type==='system'?'世界播报':'社区动态';
   return '<article class="ne-community-post" id="nePost-'+p.id+'"><div class="ne-community-posthead"><div class="ne-community-avatar">'+(p.author_type==='ai'?'AI':escapeHtml((name||'NE').slice(0,2)))+'</div><div style="min-width:0;flex:1"><div class="ne-community-author">'+escapeHtml(name)+' '+(p.author_type==='ai'?'<span class="ne-community-pill">OFFICIAL AI</span>':'')+'</div><div class="ne-community-meta">'+escapeHtml(meta)+' · '+escapeHtml(communityTime(p.created_at))+' · '+typeLabel+'</div></div>'+(p.author_user_id&&p.author_user_id!==currentAuthUser.id?'<button class="ne-community-actions-btn" onclick="communityReportPost(\''+p.id+'\',\''+p.author_user_id+'\')">举报</button>':'')+'</div>'+
-    (p.content?'<div class="ne-community-content">'+escapeHtml(p.content)+'</div>':'')+
+    (event?neBroadcastCard(event,eventPeople):(p.content?'<div class="ne-community-content">'+escapeHtml(p.content)+'</div>':''))+
     (imageHtml?'<div class="ne-community-images">'+imageHtml+'</div>':'')+
     (building?'<div class="ne-community-panel" style="margin-top:10px;padding:12px"><div class="ne-community-kicker">ATTACHED CREATION</div><b style="font-size:11px">'+escapeHtml(building.name)+'</b><div class="ne-community-muted">'+escapeHtml(building.template_type||'玩家建筑')+' · '+escapeHtml(building.creator_note||'')+'</div><div class="ne-community-actions"><button onclick="communityToggleBuildingLike(\''+building.id+'\')">建筑点赞</button><button onclick="communityToggleBuildingComments(\''+building.id+'\')">建筑评论</button></div><div id="neBuildingComments-'+building.id+'"></div></div>':'')+
     (p.pk_match_id?'<div class="ne-community-actions"><button onclick="communitySetTab(\'arena\')">前往竞技场查看挑战 →</button></div>':'')+
@@ -664,3 +672,76 @@ async function communityRespondInvite(id,action){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')communityPollFriendPk();});
 setInterval(communityPollFriendPk,15000);
+
+/* Broadcast presentation: authentic stored events, never generated client-side. */
+function neBroadcastSpec(e){
+ const t=Number(e.threshold_value||e.metadata?.vocabulary_estimate||0);
+ switch(e.event_type){
+  case 'world_first_vocabulary':return {tone:'stargold',scope:'全球 · 历史成就',icon:'✦',priority:100};
+  case 'leader_changed':return {tone:'champagne',scope:'全球 · 榜首易主',icon:'♛',priority:85};
+  case 'heritage_approved':return {tone:'emerald',scope:'全球 · 遗产收录',icon:'◈',priority:80};
+  case 'vocabulary_milestone':
+   return {tone:t===20000?'stargold':t===15000?'violetblue':'iceblue',scope:'全球 · 词汇成就',icon:'✧',priority:t===20000?95:t===15000?75:t===10000?65:30};
+  case 'influence_milestone':return {tone:'iceblue',scope:'全球 · 影响力成就',icon:'✧',priority:25};
+  case 'building_approved':return {tone:'violet',scope:'好友及社区 · 造物',icon:'◇',priority:0};
+  case 'vocabulary_progress':return {tone:'lightblue',scope:'好友动态 · 学习进步',icon:'○',priority:0};
+  default:return {tone:'lightblue',scope:'社区 · 竞技记录',icon:'◇',priority:0};
+ }
+}
+async function neBroadcastNames(events){
+ const ids=[...new Set(events.map(e=>e.related_explorer_id).filter(Boolean))];
+ if(!ids.length)return {};
+ try{
+  const {data,error}=await neSupabase.from('community_member_directory').select('explorer_id,nickname').in('explorer_id',ids);
+  if(error)throw error;
+  return Object.fromEntries((data||[]).map(x=>[x.explorer_id,x.nickname]));
+ }catch(e){return {};}
+}
+function neBroadcastMessage(e,names={}){
+ const nick=names[e.related_explorer_id],who=nick?'探索者「'+nick+'」':null;
+ const threshold=Number(e.threshold_value||e.metadata?.vocabulary_estimate||0);
+ if(e.event_type==='vocabulary_milestone'&&who&&threshold>0)return who+'的测评词汇量首次达到 '+threshold.toLocaleString()+' 词。'+(threshold===10000?'迈入万词时代。':threshold===15000?'知识边界正在扩展。':threshold===20000?'文明记忆迎来新的里程碑。':'');
+ if(e.event_type==='heritage_approved'&&who){
+  const site=String(e.title||'').replace(/^文明遗址档案重建完成[：:]/,'').trim();
+  if(site)return who+'成功收录世界遗产「'+site+'」，成为其全球唯一注册者。';
+ }
+ if(e.event_type==='leader_changed'&&who)return who+'登顶全球个人影响力排行榜。';
+ if(e.event_type==='building_approved'&&who&&e.metadata?.building_name)return who+'完成个人造物「'+e.metadata.building_name+'」的建造。';
+ return e.body||'';
+}
+function neBroadcastCard(e,names={}){
+ const spec=neBroadcastSpec(e),active=new Date(e.ends_at)>new Date();
+ return '<article class="ne-broadcast ne-broadcast-'+spec.tone+'"><div class="ne-broadcast-kicker"><span aria-hidden="true">'+spec.icon+'</span>'+escapeHtml(spec.scope)+'</div><div class="ne-broadcast-title">'+escapeHtml(e.title||'文明成就')+'</div><div class="ne-broadcast-body">'+escapeHtml(neBroadcastMessage(e,names))+'</div><small>'+escapeHtml(active?'播报进行中':'成就记录')+' · '+escapeHtml(communityTime(e.created_at))+'</small></article>';
+}
+const neBroadcastSession={uid:null,seen:new Set(),busy:false,active:null};
+function neDismissBroadcast(){
+ if(neBroadcastSession.active)neBroadcastSession.seen.add(neBroadcastSession.active);
+ neBroadcastSession.active=null;document.getElementById('neGlobalBroadcast')?.remove();
+}
+async function nePollGlobalBroadcast(){
+ if(!authReady||!neSupabase||!currentAuthUser||document.visibilityState==='hidden'||neBroadcastSession.busy)return;
+ const uid=currentAuthUser.id;
+ if(neBroadcastSession.uid!==uid){neDismissBroadcast();neBroadcastSession.uid=uid;neBroadcastSession.seen.clear();}
+ const app=document.getElementById('app');
+ if(!app||app.classList.contains('hidden'))return;
+ // No popup over an active assessment or live duel.
+ if((state.page==='vocabulary'&&state.quizRunId&&!state.quizDone)||(state.page==='community'&&neCommunity.tab==='arena'&&neCommunity.pk&&!neCommunity.pk.result&&!neCommunity.pk.waiting&&neCommunity.timer)){neDismissBroadcast();return;}
+ neBroadcastSession.busy=true;
+ try{
+  const {data,error}=await neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,threshold_value,metadata,started_at,ends_at,created_at').gt('ends_at',new Date().toISOString()).in('event_type',['world_first_vocabulary','leader_changed','heritage_approved','vocabulary_milestone','influence_milestone']).order('created_at',{ascending:false}).limit(30);
+  if(error)throw error;if(currentAuthUser?.id!==uid)return;
+  const rows=(data||[]).filter(e=>neBroadcastSpec(e).priority>0&&new Date(e.ends_at)>new Date());
+  if(neBroadcastSession.active&&rows.some(e=>e.id===neBroadcastSession.active))return;
+  neDismissBroadcast();
+  const e=rows.filter(x=>!neBroadcastSession.seen.has(x.id)).sort((a,b)=>neBroadcastSpec(b).priority-neBroadcastSpec(a).priority)[0];
+  if(!e)return;
+  const names=await neBroadcastNames([e]);if(currentAuthUser?.id!==uid||document.visibilityState==='hidden'||app.classList.contains('hidden'))return;
+  if((state.page==='vocabulary'&&state.quizRunId&&!state.quizDone)||(state.page==='community'&&neCommunity.tab==='arena'&&neCommunity.pk&&!neCommunity.pk.result&&!neCommunity.pk.waiting&&neCommunity.timer))return;
+  const root=document.createElement('aside');root.id='neGlobalBroadcast';root.className='ne-global-broadcast';root.setAttribute('role','region');root.setAttribute('aria-label','全球文明播报');
+  root.innerHTML='<button type="button" class="ne-broadcast-close" aria-label="关闭播报" onclick="neDismissBroadcast()">×</button>'+neBroadcastCard(e,names);
+  neBroadcastSession.active=e.id;document.body.appendChild(root);
+ }catch(e){console.warn('Global broadcast unavailable',e);}
+ finally{neBroadcastSession.busy=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nePollGlobalBroadcast()});
+setInterval(nePollGlobalBroadcast,30000);
