@@ -2020,6 +2020,8 @@ async function submitHeritageRegistration(siteUuid,expectedCost){
  const uid=currentAuthUser.id;heritagePurchasePending.add(siteUuid);
  const box=heritageQuoteBox(siteUuid);if(box)box.querySelectorAll('button').forEach(x=>x.disabled=true);
  try{
+  if(window.neEnsureRankBaseline)await Promise.race([window.neEnsureRankBaseline(),new Promise(resolve=>setTimeout(resolve,2500))]);
+  if(currentAuthUser?.id!==uid)return;
   const {data,error}=await neSupabase.rpc('purchase_heritage_registration',{p_site_id:siteUuid,p_expected_cost:expectedCost});
   if(error)throw error;
   if(currentAuthUser?.id!==uid)return;
@@ -2433,7 +2435,7 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
 setIntro();
 startAuthInitialization();
 </script>
-<script src="./community.js?v=20261218-royal2"></script>
+<script src="./community.js?v=20261218-royal3"></script>
 <script src="./ui-shell.js?v=20261217-earth"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>
