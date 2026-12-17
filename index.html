@@ -812,7 +812,7 @@ body{
 }
 
 
-/* BASE STATUS — level-evolving holographic defence core + 48h storm HUD */
+/* BASE STATUS — level-evolving holographic defence core + storm forecast HUD */
 .base-status-panel{overflow:hidden}
 .base-status-panel>.eyebrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .base-level-chip{margin-left:auto;padding:3px 8px;border:1px solid rgba(94,224,232,.34);background:rgba(24,130,164,.11);color:#9efaff;font:9px var(--mono);letter-spacing:.18em}
@@ -914,21 +914,21 @@ body{
     linear-gradient(105deg,rgba(5,24,39,.9),rgba(9,25,39,.74));
   box-shadow:inset 0 0 24px rgba(53,180,214,.045);
 }
-.base-storm-head,.base-storm-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.base-storm-head{font:8px var(--mono);letter-spacing:.17em;color:rgba(128,206,220,.7)}
+.base-storm-head,.base-storm-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.base-storm-head{font:11px var(--mono);letter-spacing:.07em;color:#92cbd8}
 .base-storm-head>span{display:flex;align-items:center;gap:7px}
 .base-storm-head i{width:6px;height:6px;border-radius:50%;background:#65f2e3;box-shadow:0 0 9px #4ceee4;animation:baseStormPulse 2s ease-in-out infinite}
 .base-storm-head b{font-weight:500;color:#a7f2e9}
 .base-storm-head b[data-level="moderate"]{color:#f3c17d}
 .base-storm-head b[data-level="high"],.base-storm-head b[data-level="critical"]{color:#ff9a83;text-shadow:0 0 8px rgba(255,104,90,.35)}
-.base-storm-time{display:flex;align-items:baseline;gap:9px;margin:8px 0 7px}
-.base-storm-time small{font:8px var(--mono);letter-spacing:.14em;color:rgba(150,190,205,.7)}
+.base-storm-time{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px;margin:8px 0 7px}
+.base-storm-time small{font:10px var(--mono);letter-spacing:.06em;color:rgba(150,190,205,.7)}
 .base-storm-time strong{font:clamp(19px,2.4vw,25px) var(--mono);letter-spacing:.07em;color:#d8ffff;text-shadow:0 0 12px rgba(60,229,232,.42)}
 .base-storm-time>span{font:7px var(--mono);letter-spacing:.12em;color:rgba(140,182,197,.48)}
 .base-storm-track{height:3px;background:rgba(111,153,171,.16);overflow:hidden}
 .base-storm-track i{display:block;height:100%;background:linear-gradient(90deg,#36dce0,#80f3db 70%,#e9b16d);box-shadow:0 0 9px rgba(73,224,221,.55);transition:width .8s linear}
-.base-storm-foot{margin-top:6px;font:7px var(--mono);letter-spacing:.1em;color:rgba(134,174,190,.56)}
-.base-storm-note{margin-top:8px;padding-top:7px;border-top:1px solid rgba(110,184,205,.12);font:6px var(--mono);letter-spacing:.17em;color:rgba(255,181,126,.5)}
+.base-storm-foot{margin-top:8px;font:10px var(--mono);color:#95b6c5}
+.base-storm-note{margin-top:8px;padding-top:7px;border-top:1px solid rgba(110,184,205,.12);font:11px var(--mono);letter-spacing:.04em;color:#9db5c2}
 .base-defence-summary{display:flex;align-items:center;gap:10px;margin:17px 0 12px;padding:12px;border:1px solid rgba(91,218,225,.2);background:linear-gradient(90deg,rgba(35,188,202,.08),rgba(8,29,45,.3))}
 .base-defence-summary strong{font:22px var(--mono);letter-spacing:.08em;color:#b8fffa;text-shadow:0 0 12px rgba(69,232,225,.3)}
 .base-defence-summary small{font-size:9px;letter-spacing:.08em;color:rgba(160,194,207,.7)}
@@ -947,9 +947,9 @@ body{
  .base-storm-hud{padding:10px 9px}
  .base-storm-time{gap:6px}
  .base-storm-time strong{font-size:19px}
- .base-storm-foot{font-size:6px;letter-spacing:.04em}
- .base-storm-head{font-size:7px}
- .base-storm-note{font-size:5px}
+ .base-storm-foot{gap:4px}
+ .base-storm-head{font-size:10px}
+ .base-storm-time>span{display:none}
 }
 @media(prefers-reduced-motion:reduce){
  .base-preview .orb,.base-defense-svg .shield-geometry,.base-defense-svg.tier-3 .array-ring,.base-storm-head i{animation:none}
@@ -1449,11 +1449,11 @@ function rulesPage(){
  '<div class="rules-intro panel"><div class="eyebrow">THE CORE LOOP · 核心循环</div><h2>学习词汇 → 获得 NEC → 建设基地与造物 → 重建世界遗产 → 积累文明影响力</h2><p>NEC 是 NEW EARTH 世界内的游戏货币，不是现实货币，不支持现实交易。学习是资源来源，建设与遗产登记是主要消耗，影响力记录文明贡献。</p></div>'+
  '<div class="rules-toc grid three"><button class="panel rules-jump" onclick="document.getElementById(\'law-nec\').scrollIntoView({behavior:\'smooth\'})"><b>01 · NEC 货币</b><small>获取、上限、一次性奖励</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-base\').scrollIntoView({behavior:\'smooth\'})"><b>02 · 个人基地</b><small>等级、完整度、风暴公式</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-build\').scrollIntoView({behavior:\'smooth\'})"><b>03 · 个人造物</b><small>升级费用与影响力</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-heritage\').scrollIntoView({behavior:\'smooth\'})"><b>04 · 世界遗产</b><small>词汇门槛、登记与唯一性</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-rank\').scrollIntoView({behavior:\'smooth\'})"><b>05 · 四大排行榜</b><small>排名对象与同分规则</small></button><button class="panel rules-jump" onclick="document.getElementById(\'law-pending\').scrollIntoView({behavior:\'smooth\'})"><b>06 · 待确定事项</b><small>不把未定规则当成正式规则</small></button></div>'+
  '<section class="panel law-section" id="law-nec"><div class="eyebrow">01 / CURRENCY ECONOMY</div><h2>NEC：文明重建资源</h2><p>文明记忆系统将每词 20 NEC 分为五次阶段奖励：初次接触 2、初步记忆 3、短期记忆 4、深度记忆 5、长期掌握 6。答对后才推进阶段，答错不会扣币或清除已完成的进度。每个阶段只能领取一次奖励。每日最多记录100个新词，词汇阶段奖励合计最多2,000 NEC（UTC日期重置）。到期复习不占新词名额。</p><h3>初始词汇评估的一次性奖励</h3><div class="table-wrap"><table><thead><tr><th>评估词汇量</th><th>一次性奖励</th></tr></thead><tbody>'+rewardRows+'</tbody></table></div><div class="notice">每位玩家另有一次性 500 NEC 基地启动补助，与词汇评估奖励分开计算。例如评估为 0–999 词，初始合计为 1,000 NEC。当前游戏内估算公式为：词汇估算量 = 答对题数 × 200（最高 8,000）；这只是当前 40 题版本的游戏进度映射，不是标准化词汇量测评。重新测试可随时更新排名，但不重复领取初始奖励或基地补助。</div><h3>文明记忆系统 · CIVILIZATION MEMORY</h3><div class="table-wrap"><table><thead><tr><th>阶段</th><th>验证方式</th><th>奖励</th><th>累计</th></tr></thead><tbody><tr><td>01 初次接触</td><td>英译中选择</td><td>2 NEC</td><td>2</td></tr><tr><td>02 初步记忆</td><td>答对3个不同的其他词后，或次日复习</td><td>3 NEC</td><td>5</td></tr><tr><td>03 短期记忆</td><td>上一阶段完成后的次日复习</td><td>4 NEC</td><td>9</td></tr><tr><td>04 深度记忆</td><td>上一阶段完成后7天复习</td><td>5 NEC</td><td>14</td></tr><tr><td>05 长期掌握</td><td>上一阶段完成后30天，根据中文独立拼写英文</td><td>6 NEC</td><td>20</td></tr></tbody></table></div><div class="formula">2 + 3 + 4 + 5 + 6 = 20 NEC / WORD</div><p class="muted small">复习优先安排到期词汇；阶段2至5答错时，至少间隔10分钟再验证。词汇的复习进度不会因错过日期而清零。旧版已领取完整20 NEC的词保留历史进度，不重复发奖。所有题目、阶段、时间和奖励均由服务器验证；只有第五阶段完成后，新词才计入长期掌握词汇。</p></section>'+
- '<section class="panel law-section" id="law-base"><div class="eyebrow">02 / PERSONAL BASE</div><h2>个人基地：生存与防御中枢</h2><p>每位玩家只有一个个人基地。初始建造费用为 500 NEC，初始等级为 1 级，完整度上限与初始完整度均为 1,000。基地等级越高，每次风暴造成的完整度损失越低。</p><h3>基地等级与风暴抗性（前十级）</h3><div class="table-wrap"><table><thead><tr><th>等级</th><th>升至该级费用</th><th>每次风暴损失</th><th>相对1级减伤</th></tr></thead><tbody>'+baseRows+'</tbody></table></div><h3>底层计算公式</h3><div class="formula">升级费用 C(L) = ceil(800 × 1.3^(L−2))，L ≥ 2</div><div class="formula">风暴伤害 D(L) = ceil(200 × 0.92^(L−1))</div><div class="formula">风暴后完整度 H′ = max(0, H − D(L))</div><p>其中 L 为风暴发生时的基地等级，H 为风暴前完整度；完整度不能低于 0。完整度归零代表基地彻底损毁，个人造物进入锁定状态并退出个人造物榜，但世界遗产登记和相关影响力不受影响。重建后原有个人造物恢复，不需要重新购买。</p><div class="notice">升级不自动修复完整度。风暴周期已设定为每 48 小时一次；倒计时按统一 UTC 周期展示。风暴自动结算、修复方式与重建价格仍待后端规则接入与最终确认。</div></section>'+
+ '<section class="panel law-section" id="law-base"><div class="eyebrow">02 / PERSONAL BASE</div><h2>个人基地：生存与防御中枢</h2><p>每位玩家只有一个个人基地。初始建造费用为 500 NEC，初始等级为 1 级，完整度上限与初始完整度均为 1,000。基地等级越高，每次风暴造成的完整度损失越低。</p><h3>基地等级与风暴抗性（前十级）</h3><div class="table-wrap"><table><thead><tr><th>等级</th><th>升至该级费用</th><th>每次风暴损失</th><th>相对1级减伤</th></tr></thead><tbody>'+baseRows+'</tbody></table></div><h3>底层计算公式</h3><div class="formula">升级费用 C(L) = ceil(800 × 1.3^(L−2))，L ≥ 2</div><div class="formula">风暴伤害 D(L) = ceil(200 × 0.92^(L−1))</div><div class="formula">风暴后完整度 H′ = max(0, H − D(L))</div><p>其中 L 为风暴发生时的基地等级，H 为风暴前完整度；完整度不能低于 0。完整度归零代表基地彻底损毁，个人造物进入锁定状态并退出个人造物榜，但世界遗产登记和相关影响力不受影响。重建后原有个人造物恢复，不需要重新购买。</p><div class="notice">风暴每 '+BASE_STORM_CYCLE_HOURS+' 小时一次，按 UTC 连续计时，跨天不重置。当前仅展示预警与预计损失，暂不自动扣除完整度。</div></section>'+
  '<section class="panel law-section" id="law-build"><div class="eyebrow">03 / PERSONAL CREATIONS</div><h2>个人造物：建设属于自己的文明</h2><p>玩家可以拥有多个个人造物，数量由 NEC 资源与建设能力决定。每个造物独立计算升级价格：新建第二个造物仍从该造物自己的初始建造价格开始，不继承其他造物的升级进度。</p><div class="formula">某造物第 n 次升级价格 = ceil(P₀ × 1.3^n)</div><p>P₀ 为该造物的初始建造价格；每次成功升级后，下一次升级费用在上一次基础上提高 30%。</p><div class="formula">个人造物影响力 = floor(该造物累计实际消耗 NEC ÷ 25)</div><p>即每实际消耗 25 NEC，获得 1 点个人造物影响力。影响力按单个造物统计，不能通过重复记账、退款或虚构支出增加。</p><div class="notice">当前测试期基础个人造物建造价格暂定为 1,000 NEC，作为 V1 测试基准；不同类别的正式价格表仍待确认。初次建造即计入累计支出与影响力。基地损毁期间，个人造物不能建造、升级或增加影响力。</div></section>'+
  '<section class="panel law-section" id="law-heritage"><div class="eyebrow">04 / WORLD HERITAGE</div><h2>世界遗产重建：文明共同记忆</h2><p>词汇量达到 8,000 词，才具备登记世界遗产的资格。每项世界遗产全球仅允许一位玩家成功登记；被登记后，其他玩家不能重复登记同一项目。</p><h3>遗产分级、影响力与基础登记费用</h3><div class="table-wrap"><table><thead><tr><th>游戏分级</th><th>固定影响力</th><th>基础登记费用</th></tr></thead><tbody>'+tierRows+'</tbody></table></div><div class="formula">测试服遗产基础登记费用 = 固定影响力 × 2 NEC</div><div class="formula">玩家第 k 次登记的费用 = 当前遗产基础费用 × 1.25^(k−1)</div><p>每成功登记一项遗产，该玩家下一次登记的个人价格倍率提高 25%，跨遗产档位累计；不同玩家互不影响。费用向上取整至整数 NEC，以服务器实时报价为准。等级仅为游戏内价值分级，不代表 UNESCO 官方评级。</p><div class="notice">现有100处遗产按四档各25处完成初版游戏分级。符合条件的玩家确认支付后，服务器在同一事务中扣款、登记并记入账本；无需额外人工审核。世界遗产影响力不会因个人基地损毁而消失。</div></section>'+
  '<section class="panel law-section" id="law-rank"><div class="eyebrow">05 / GLOBAL RANKINGS</div><h2>四大独立排行榜</h2><div class="rules-rank"><b>全球词汇排行榜</b><p>按玩家最近一次有效词汇评估结果排序，展示前 50 名。可以重新测试，最新有效结果更新排名；初始奖励不重复发放。</p></div><div class="rules-rank"><b>个人造物影响力排行榜</b><p>按单个个人造物的影响力排序，展示造物名称、创造者头像与昵称。同一玩家可以有多个造物上榜。基地损毁期间，其造物退出此榜。</p></div><div class="rules-rank"><b>世界遗产重建排行榜</b><p>按单项已登记遗产的固定影响力排序，展示遗产名称、登记者头像与昵称。基地损毁不影响此榜。</p></div><div class="rules-rank"><b>全球个人总影响力排行榜</b><p>按玩家个人总影响力排序：有效个人造物影响力 + 已登记世界遗产影响力。基地损毁时暂不计入个人造物影响力，但保留世界遗产影响力。</p></div><div class="formula">影响力榜同分时：比较相关玩家最近一次有效词汇评估；词汇量较高者排名靠前。</div></section>'+
- '<section class="panel law-section" id="law-pending"><div class="eyebrow">06 / DESIGN STATUS</div><h2>仍在讨论中的规则</h2><ul class="law-pending"><li>风暴发生频率、预警与具体时间。</li><li>基地完整度的主动修复价格与方式。</li><li>基地损毁后的重建费用（固定价、等级价或折中方案尚未选定）。</li><li>个人造物各类别的初始建造价格目录。</li><li>基地高等级的长期上限及更高等级展示。</li></ul><p class="muted small">本页区分已讨论确认的机制与尚未拍板的数值。规则发生调整时，应同步更新公式、表格与实际服务器逻辑。</p></section>';
+ '<section class="panel law-section" id="law-pending"><div class="eyebrow">06 / DESIGN STATUS</div><h2>仍在讨论中的规则</h2><ul class="law-pending"><li>风暴自动结算的启用时间。</li><li>基地完整度的主动修复价格与方式。</li><li>基地损毁后的重建费用（固定价、等级价或折中方案尚未选定）。</li><li>个人造物各类别的初始建造价格目录。</li><li>基地高等级的长期上限及更高等级展示。</li></ul><p class="muted small">本页区分已讨论确认的机制与尚未拍板的数值。规则发生调整时，应同步更新公式、表格与实际服务器逻辑。</p></section>';
 }
 
 const pages={world:worldPage,learning:learningPage,encyclopedia:encyclopediaPage,rankings:rankingsPage,base:basePage,workshop:workshopPage,vocabulary:vocabularyPage,profile:profilePage,rules:rulesPage};
@@ -1962,23 +1962,24 @@ function rankingsPage(){
  '<section class="panel ne-honor-vocab">'+heading('vocab',vocab.length,'全球词汇榜')+rankSpectrumArt('vocab')+'<div id="ne-rank-vocab" class="ne-honor-list ne-honor-limited">'+vocabularyRows+'</div>'+tail('vocab',vocab.length)+'<details class="ne-honor-rule"><summary>计分说明</summary><p>按最近一次有效词汇评估的估算词汇量排序。此估算是游戏内进度指标，不是标准化语言考试成绩。</p></details></section></div></div>';
 }
 
-const BASE_STORM_CYCLE_MS=48*60*60*1000;
+const BASE_STORM_CYCLE_HOURS=5;
+const BASE_STORM_CYCLE_MS=BASE_STORM_CYCLE_HOURS*60*60*1000;
 const BASE_STORM_EPOCH_UTC=Date.UTC(2026,11,15,0,0,0);
 let baseUpgradePulse=false;
 function getBaseStormCycle(now=Date.now()){
- const elapsed=Math.max(0,now-BASE_STORM_EPOCH_UTC);
- const cycleIndex=Math.floor(elapsed/BASE_STORM_CYCLE_MS);
+ // A continuous UTC timeline keeps all players in sync, including across midnight.
+ const cycleIndex=Math.floor((now-BASE_STORM_EPOCH_UTC)/BASE_STORM_CYCLE_MS);
  const nextAt=BASE_STORM_EPOCH_UTC+(cycleIndex+1)*BASE_STORM_CYCLE_MS;
- const remaining=Math.max(0,nextAt-now);
- const elapsedInCycle=elapsed%BASE_STORM_CYCLE_MS;
- const progress=Math.max(0,Math.min(100,elapsedInCycle/BASE_STORM_CYCLE_MS*100));
- const hours=remaining/3600000;
- const threat=hours<=3?'CRITICAL':hours<=12?'HIGH':hours<=24?'MODERATE':'LOW';
- const threatCn=hours<=3?'极高':hours<=12?'高':hours<=24?'中等':'低';
+ const remaining=nextAt-now;
+ const fractionLeft=remaining/BASE_STORM_CYCLE_MS;
+ const progress=(1-fractionLeft)*100;
+ // Preserve the original warning windows as fractions of a full cycle.
+ const [threat,threatCn]=fractionLeft<=1/16?['CRITICAL','极高']:
+   fractionLeft<=1/4?['HIGH','高']:fractionLeft<=1/2?['MODERATE','中等']:['LOW','低'];
  return {nextAt,remaining,progress,threat,threatCn};
 }
 function formatStormCountdown(ms){
- const total=Math.max(0,Math.floor(ms/1000));
+ const total=Math.max(0,Math.ceil(ms/1000));
  const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;
  return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');
 }
@@ -2033,13 +2034,13 @@ function basePage(){
  const storm=getBaseStormCycle();
  const action=!has?'<button class="btn" onclick="createBase()" '+(state.nec<500?'disabled':'')+'>建立个人基地 · 500 NEC</button>':integrity<=0?'<button class="btn" onclick="repairBase()" '+(state.nec<1000?'disabled':'')+'>重建已摧毁基地 · 1,000 NEC</button>':'<button class="btn" onclick="upgradeBase()" '+(state.nec<nextCost||level>=100?'disabled':'')+'>升级至 '+(level+1)+' 级 · '+nextCost.toLocaleString()+' NEC</button>';
  const tier=level>=8?3:level>=4?2:1;
- return head('SURVIVAL BASE / 005','你的基地，是重建的起点。','基地等级与完整度已连接服务器；成功升级后自动恢复至 100% 完整度。基地摧毁后可支付 1,000 NEC 主动修复（初始建造价 500 NEC）。风暴周期预警每 48 小时一次；自动结算仍待后端接入。')+sectionArt('base')+
+ return head('SURVIVAL BASE / 005','你的基地，是重建的起点。','基地等级与完整度已连接服务器；成功升级后自动恢复至 100% 完整度。基地摧毁后可支付 1,000 NEC 主动修复（初始建造价 500 NEC）。风暴每 '+BASE_STORM_CYCLE_HOURS+' 小时一次，目前仅预警。')+sectionArt('base')+
  '<div class="grid two"><div class="panel base-status-panel"><div class="eyebrow">基地状态 · BASE STATUS / '+(has?(integrity>0?'OPERATIONAL':'DESTROYED'):'NOT ESTABLISHED')+' <span class="base-level-chip">LV.'+(has?level:'—')+'</span></div>'+
  '<div class="preview base-preview '+(baseUpgradePulse?'upgrade-scan':'')+'" style="margin:15px 0"><div class="orb"></div><div class="base-holo-stage tier-'+tier+'">'+baseDefenseSvg(level)+'<div class="base-core-caption">SURVIVAL BASE · DEFENCE CORE <span>LEVEL '+(has?String(level).padStart(2,'0'):'--')+'</span></div></div><div class="preview-label">PERSONAL TERRITORY / '+escapeHtml(state.id)+'</div></div>'+
- '<div class="base-storm-hud" id="baseStormHud"><div class="base-storm-head"><span><i></i> STORM CYCLE / 48H</span><b id="baseStormThreat" data-level="'+storm.threat.toLowerCase()+'">'+storm.threat+' / '+storm.threatCn+'</b></div><div class="base-storm-time"><small>NEXT STORM IN</small><strong id="baseStormCountdown">'+formatStormCountdown(storm.remaining)+'</strong><span>HH : MM : SS</span></div><div class="base-storm-track"><i id="baseStormProgress" style="width:'+storm.progress.toFixed(2)+'%"></i></div><div class="base-storm-foot"><span id="baseStormProgressLabel">'+storm.progress.toFixed(1)+'% CYCLE ELAPSED</span><span id="baseStormArrival">'+new Date(storm.nextAt).toISOString().replace('T',' ').slice(0,16)+' UTC</span></div><div class="base-storm-note">48-HOUR FORECAST · DISPLAY ONLY / NO AUTOMATIC DAMAGE</div></div>'+
+ '<div class="base-storm-hud" id="baseStormHud"><div class="base-storm-head"><span><i></i> STORM CYCLE / '+BASE_STORM_CYCLE_HOURS+'H</span><b id="baseStormThreat" data-level="'+storm.threat.toLowerCase()+'">'+storm.threat+' / '+storm.threatCn+'</b></div><div class="base-storm-time"><small>NEXT STORM IN</small><strong id="baseStormCountdown">'+formatStormCountdown(storm.remaining)+'</strong><span>HH : MM : SS</span></div><div class="base-storm-track"><i id="baseStormProgress" style="width:'+storm.progress.toFixed(2)+'%"></i></div><div class="base-storm-foot"><span id="baseStormProgressLabel">'+storm.progress.toFixed(1)+'% CYCLE ELAPSED</span><span id="baseStormArrival">'+new Date(storm.nextAt).toISOString().replace('T',' ').slice(0,16)+' UTC</span></div><div class="base-storm-note">风暴预报 · 暂不自动结算</div></div>'+
  '<div class="grid four"><div><div class="metric">'+(has?integrity.toLocaleString():'—')+'</div><div class="metric-label">当前完整度</div></div><div><div class="metric">'+(has?level+'级':'—')+'</div><div class="metric-label">基地等级</div></div><div><div class="metric">1,000</div><div class="metric-label">完整度上限</div></div><div><div class="metric">'+stormDamage+'</div><div class="metric-label">单次风暴预计损失</div></div></div><div class="bar" style="margin-top:15px"><span style="width:'+pct+'%"></span></div><div class="divider"></div>'+action+
  (has&&integrity<=0?'<div class="notice">基地已摧毁。支付 1,000 NEC 可主动修复并恢复至 100% 完整度。</div>':has&&integrity<1000?'<div class="notice">基地升级成功后会自动恢复至 100% 完整度；基地摧毁后可支付 1,000 NEC 修复。</div>':'')+'<div class="muted small" style="margin-top:12px">当前余额：'+state.nec.toLocaleString()+' NEC</div></div>'+
- '<div class="panel"><div class="eyebrow">BASE DEFENCE / 防御系统</div><h3 style="font-size:20px">风暴防御监测</h3><div class="base-defence-summary"><span class="base-defence-pulse"></span><strong>48H</strong><small>周期风暴监测已配置</small></div><p class="muted small" style="line-height:1.9">风暴预计每 48 小时抵达一次。预警倒计时按统一 UTC 周期计算；基地等级越高，单次风暴预计损失越低。当前页面展示预警与损失预测，自动扣除完整度仍需后端事件结算支持。</p><div class="divider"></div><div class="leader"><div><strong>基地建造</strong><small>一次性 500 NEC · 初始 1 级 · 完整度 1,000</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>基地升级</strong><small>每级费用按 30% 复利递增；升级成功自动恢复完整度至 1,000 / 100%</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>摧毁后主动修复</strong><small>1,000 NEC · 高于初始建造费用 500 NEC · 修复后恢复满状态</small></div><span class="tag gold">已接入</span></div><div class="leader"><div><strong>风暴周期</strong><small>每 48 小时一次 · UTC 同步预警</small></div><span class="tag cyan">已设定</span></div></div></div>';
+ '<div class="panel"><div class="eyebrow">BASE DEFENCE / 防御系统</div><h3 style="font-size:20px">风暴防御监测</h3><div class="base-defence-summary"><span class="base-defence-pulse"></span><strong>'+BASE_STORM_CYCLE_HOURS+'H</strong><small>周期风暴监测已配置</small></div><p class="muted small" style="line-height:1.9">风暴每 '+BASE_STORM_CYCLE_HOURS+' 小时抵达一次。所有基地共用 UTC 倒计时，跨天不重置。基地等级越高，单次风暴预计损失越低。当前仅预警，不会自动扣除完整度。</p><div class="divider"></div><div class="leader"><div><strong>基地建造</strong><small>一次性 500 NEC · 初始 1 级 · 完整度 1,000</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>基地升级</strong><small>每级费用按 30% 复利递增；升级成功自动恢复完整度至 1,000 / 100%</small></div><span class="tag cyan">已接入</span></div><div class="leader"><div><strong>摧毁后主动修复</strong><small>1,000 NEC · 高于初始建造费用 500 NEC · 修复后恢复满状态</small></div><span class="tag gold">已接入</span></div><div class="leader"><div><strong>风暴周期</strong><small>每 '+BASE_STORM_CYCLE_HOURS+' 小时一次 · UTC 同步预警</small></div><span class="tag cyan">已设定</span></div></div></div>';
 }
 setInterval(updateBaseStormHud,1000);
 async function createBase(){if(!authReady||!neSupabase)return;try{const {data,error}=await neSupabase.rpc('create_player_base');if(error)throw error;await loadPlayerProgress();sync();render('base');toast('个人基地已建立，扣除 500 NEC。')}catch(error){toast('基地建立失败：'+(error.message||'请稍后重试。'))}}
