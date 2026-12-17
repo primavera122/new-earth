@@ -362,3 +362,44 @@ html:has(.ne-community-dialog[open]){overflow:hidden;scroll-behavior:auto}
  .ne-relic:not(:first-child):after{animation-iteration-count:1}
  @keyframes neGoldRay{0%{background-position:100% 0}45%,100%{background-position:0 0}}
 }
+
+
+/* Restoration archive and richly illustrated, linked world heritage honors. */
+.ne-honor-relic{isolation:isolate;border:1px solid #e8bc65!important;padding:16px!important;box-shadow:0 0 22px #d3a14d30,inset 0 0 28px #bf7b1726;overflow:hidden}
+.ne-honor-relic .ne-relic-name,.ne-honor-relic .ne-relic-owner{width:100%}
+.ne-honor-photo{display:block;position:relative;width:100%;aspect-ratio:16/9;border:1px solid #d6aa5d;border-radius:6px;overflow:hidden;padding:0;background:#1c211e;margin:0 0 16px;cursor:pointer}
+.ne-honor-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+.ne-honor-photo:hover img{transform:scale(1.035)}
+.ne-honor-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#351c0b62,transparent 55%);pointer-events:none}
+.ne-honor-caption{font-size:11px;letter-spacing:.12em;color:#d6b37d;margin-bottom:12px;overflow-wrap:anywhere}
+.ne-honor-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.ne-honor-stats span{display:flex;flex-direction:column;gap:3px;border:1px solid #e5b95855;padding:9px;color:#e6c38d;font-size:11px;border-radius:5px;background:#130e0b45}
+.ne-honor-stats b{font-size:20px;color:#ffdf96}
+.ne-honor-person{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.ne-honor-person .ne-profile-avatar{border-color:#e8bb68;color:#ffe4ae}
+.ne-honor-link{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer;padding:4px;overflow-wrap:anywhere;max-width:100%}
+.ne-honor-link:hover{text-decoration:underline}
+.ne-honor-cta,.ne-restoration-entry{display:block;width:100%;margin-top:12px;padding:10px;border:1px solid #d9ae67;border-radius:5px;background:linear-gradient(110deg,#9c672f38,#f2be6b22);color:#ffe0a3;cursor:pointer;font-weight:700;text-align:center}
+.ne-honor-cta:hover,.ne-restoration-entry:hover{background:#c6964b40}
+.ne-relic-owner small{display:block;margin-top:6px;color:#dbb986}
+.ne-ticker-person{flex:none;max-width:36%;overflow:hidden}
+.ne-ticker-person .ne-honor-person{gap:3px;flex-wrap:nowrap}
+.ne-ticker-person .ne-profile-avatar{width:22px;height:22px;flex-basis:22px;font-size:9px}
+.ne-ticker-person .ne-honor-link{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px;padding:0}
+.ne-ticker-site{flex:none;display:flex;align-items:center;justify-content:center;max-width:45px;height:24px;overflow:hidden;padding:0;border:1px solid #b48a4d;background:#5e421e;color:#fff0cc;font-size:10px;cursor:pointer}
+.ne-ticker-site img{width:42px;height:24px;object-fit:cover}
+.ne-profile-views{margin:8px 0 15px;color:#abc8d7;display:flex;gap:12px;align-items:center;font-size:12px}
+.ne-profile-views b{color:#c6f3ff;font-size:20px}
+.ne-restoration-progress{position:relative;margin:8px 0 10px;color:#c4e8f9;font-size:12px;line-height:1.55}
+.ne-restoration-progress b{display:block;color:#ffda89;font-size:15px;white-space:normal}
+.ne-restoration-bar{height:6px;background:#061925;border-radius:99px;overflow:hidden;margin-top:6px}
+.ne-restoration-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#42badc,#ffdb91)}
+.ne-restoration-entry{position:relative;margin:6px 0;font-size:12px}
+.ne-restoration-preview{margin:12px 0;padding:12px;border:1px solid #96b9d24a;background:#0c203a7a;border-radius:6px;color:#c4e8f9}
+.ne-restore-metric{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #9fcfe726}
+.ne-restore-metric b{color:#ffdb8c}
+.ne-restore-owner{margin:8px 0}
+.ne-restoration-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.ne-restoration-summary{margin:14px 0;color:#f7d58d}
+@media(max-width:600px){.ne-honor-relic{padding:12px!important}.ne-ticker-person .ne-honor-link{max-width:60px}.ne-restoration-progress b{font-size:12px}.ne-restoration-entry{padding:6px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.ne-honor-photo img{transition:none}}
