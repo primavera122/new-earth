@@ -1840,27 +1840,54 @@ function restorationArchivePage(){
  queueMicrotask(loadRestorationArchivePage);
  return head('CIVILIZATION LEGACY ARCHIVE','文明收录档案','铭记每一座被收复的文明遗产与它的贡献者。','<button class="btn secondary" onclick="render(&quot;encyclopedia&quot;)">← 返回全球遗产</button>')+'<div id="neRestorationArchive" class="ne-restoration-archive"><div class="notice">正在同步文明复兴记录…</div></div>';
 }
+let neRestorationRequest=0;
 async function loadRestorationArchivePage(){
  const root=document.getElementById('neRestorationArchive');if(!root)return;
+ const request=++neRestorationRequest,uid=currentAuthUser?.id;
+ const still=()=>root.isConnected&&document.getElementById('neRestorationArchive')===root&&request===neRestorationRequest&&currentAuthUser?.id===uid;
  try{
   if(!buildings.length)await loadWorldHeritageSites();
+  if(!still())return;
   if(!buildings.length)throw Error('遗产资料暂不可用');
   const records=await fetchRestorationRecords(),ids=[...new Set(records.map(x=>x.explorer_id))];
-  const uid=currentAuthUser?.id;
-  const quoted=uid?await neSupabase.rpc('get_ne_pending_restoration_quotes').catch(e=>({error:e})): {error:new Error('请先登录')};
+  if(!still())return;
   let people={};
-  if(ids.length){const {data}=await neSupabase.from('community_member_directory').select('explorer_id,nickname,avatar_path').in('explorer_id',ids);people=Object.fromEntries((data||[]).map(p=>[p.explorer_id,p]));}
-  if(document.getElementById('neRestorationArchive')!==root)return;
+  if(ids.length)try{
+   const {data,error}=await neSupabase.from('community_member_directory').select('explorer_id,nickname,avatar_path').in('explorer_id',ids);
+   if(error)throw error;
+   people=Object.fromEntries((data||[]).map(p=>[p.explorer_id,p]));
+  }catch(e){console.warn('Restoration contributor profiles unavailable',e);}
+  if(!still())return;
   const cards=records.map(r=>{
    const b=buildings.find(x=>x.siteUuid===r.site_id);if(!b)return '';
    const e={metadata:{site_id:r.site_id},related_explorer_id:r.explorer_id,created_at:r.reviewed_at||r.created_at,title:b.cn};
    return neHeritageCard(e,{...people,['site:'+r.site_id]:{name_zh:b.cn,name_en:b.name,image_url:b.img,game_tier:b.gameTier,game_influence:b.score}});
   });
-  if(currentAuthUser?.id!==uid)return;
-  const quotes=Array.isArray(quoted.data)&&!quoted.error?quoted.data:null;
-  neRestorationCatalog={root,done:new Set(records.map(r=>r.site_id)).size,total:buildings.length,cards:cards.join(''),quotes,uid};
+  const catalog={root,done:new Set(records.map(r=>r.site_id)).size,total:buildings.length,cards:cards.join(''),quotes:null,quotesLoading:!!uid,uid};
+  neRestorationCatalog=catalog;
   neRenderRestorationCatalog();
- }catch(e){if(root.isConnected)root.innerHTML='<div class="notice">文明收录档案暂不可用。<button class="btn secondary" onclick="loadRestorationArchivePage()">重试</button></div>';}
+  if(!uid)return;
+  try{
+   const {data,error}=await neSupabase.rpc('get_ne_pending_restoration_quotes');
+   if(error)throw error;
+   if(!Array.isArray(data))throw Error('报价接口返回格式异常');
+   if(!still())return;
+   catalog.quotes=data;
+  }catch(e){console.warn('Pending restoration quotes unavailable',e);}
+  finally{
+   if(still()){
+    catalog.quotesLoading=false;
+    if(neRestorationTab==='pending')neRenderRestorationCatalog();
+    else {
+     const count=root.querySelector('[data-tab="pending"] b');
+     if(count)count.textContent=catalog.quotes===null?'—':String(catalog.quotes.length);
+    }
+   }
+  }
+ }catch(e){
+  console.error('Restoration archive load failed',e);
+  if(still())root.innerHTML='<div class="notice">文明收录档案暂不可用。<small>'+escapeHtml(e?.message||'连接失败')+'</small> <button class="btn secondary" onclick="loadRestorationArchivePage()">重试</button></div>';
+ }
 }
 
 function neRenderRestorationCatalog(){
@@ -1868,7 +1895,7 @@ function neRenderRestorationCatalog(){
  const pending=c.quotes?.length;
  c.root.innerHTML='<div class="panel ne-restoration-summary"><b>已复兴 '+c.done+' / '+c.total+' 处世界遗产</b></div>'+
  '<nav class="ne-restoration-tabs" aria-label="文明档案分类"><button type="button" data-tab="done" aria-pressed="'+(neRestorationTab==='done')+'" onclick="neSetRestorationTab(this.dataset.tab)"><span>已复兴<small>RESTORED</small></span><b>'+c.done+'</b></button><button type="button" data-tab="pending" aria-pressed="'+(neRestorationTab==='pending')+'" onclick="neSetRestorationTab(this.dataset.tab)"><span>待复兴<small>AWAITING RESTORATION</small></span><b>'+(pending??'—')+'</b></button></nav>'+
- (neRestorationTab==='done'?'<div class="ne-restoration-grid">'+(c.cards||'<div class="notice">尚无收录记录。</div>')+'</div>':c.quotes===null?'<div class="notice">待复兴遗产及实时价格暂不可用。<button class="btn secondary" onclick="loadRestorationArchivePage()">重新读取</button></div>':
+ (neRestorationTab==='done'?'<div class="ne-restoration-grid">'+(c.cards||'<div class="notice">尚无收录记录。</div>')+'</div>':c.quotesLoading?'<div class="notice">正在读取待复兴遗产及实时报价…</div>':c.quotes===null?'<div class="notice">待复兴遗产及实时价格暂不可用。<button class="btn secondary" onclick="loadRestorationArchivePage()">重新读取</button></div>':
  '<div class="ne-pending-tools"><span class="ne-pending-balance">余额 '+Number(c.quotes[0]?.balance??state.nec??0).toLocaleString()+' NEC</span><label><input id="nePendingAffordable" type="checkbox" onchange="neRenderPendingCards()">仅显示可登记</label><select id="nePendingSort" aria-label="遗产排序" onchange="neRenderPendingCards()"><option value="influence">影响力从高到低</option><option value="price">价格从低到高</option></select><input type="search" id="nePendingSearch" placeholder="搜索遗产名称或国家" aria-label="搜索待复兴遗产" oninput="neRenderPendingCards()"><button class="btn secondary" type="button" onclick="loadRestorationArchivePage()">刷新报价</button></div><div id="nePendingCards" class="ne-restoration-grid"></div>');
  if(neRestorationTab==='pending'&&c.quotes!==null)neRenderPendingCards();
 }
