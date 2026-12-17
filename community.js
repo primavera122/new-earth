@@ -1290,12 +1290,12 @@ function communityPublicProfilePage(){
  const sites=gallery('世界遗产','WORLD HERITAGE',heritage,x=>`
    <article class="ne-collectible">${neCollectionArt(x)}
    <div><h3>${escapeHtml(x.name_zh||x.name_en)}</h3><em lang="en">${escapeHtml(x.name_en)}</em>
-   <span>✦ 影响力 <b>+${n(x.game_influence)}</b></span></div></article>`);
+   <span>✦ 影响力 <b>+${n(x.game_influence)}</b></span>${x.site_id?`<button type="button" class="ne-collection-open" data-site="${escapeHtml(x.site_id)}" onclick="neOpenHonorSite(this.dataset.site)">查阅遗产档案 <span aria-hidden="true">↗</span></button>`:""}</div></article>`);
  const works=gallery('个人造物','CREATIONS',creations,x=>`
    <article class="ne-collectible ne-project"><div class="ne-blueprint" aria-hidden="true">
    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor"><path d="M6 73L50 48 94 73 50 98ZM35 81V23L54 12 73 23V80L54 91ZM35 23L54 34 73 23M54 34V91M14 74V45L32 35 50 45V84L32 94ZM14 45L32 55 50 45M32 55V94M54 12V1M44 6H64"/></svg></div>
    <div><h3>${escapeHtml(x.name)}</h3><em>${escapeHtml(x.style)} · Lv. ${n(x.level)}</em>
-   <span>影响力 <b>+${n(x.influence_points)}</b></span></div></article>`);
+   <span>影响力 <b>+${n(x.influence_points)}</b></span>${x.id?`<button type="button" class="ne-collection-open" data-id="${escapeHtml(x.id)}" onclick="neOpenProfileCreation(this)">查看建筑作品 <span aria-hidden="true">↗</span></button>`:""}</div></article>`);
  const portrait=communityProfileAvatar(p,true);
  return `<div class="ne-public-profile">
    <header class="ne-passport">
@@ -1308,12 +1308,13 @@ function communityPublicProfilePage(){
      </div>
      ${actions?`<div class="ne-pass-actions">${actions}<button data-user="${user}" onclick="communityBlockUser(this.dataset.user)">屏蔽</button></div>`:''}
     </div>
+    <div class="ne-influence-insignia"><div><small>PERSONAL CIVILIZATION INFLUENCE</small><h2>个人总影响力</h2></div><strong>${n(p.total_influence??(Number(p.heritage_influence||0)+Number(p.creation_influence||0)))}</strong><span class="ne-gold-seal" aria-hidden="true">✦</span></div>
     <dl class="ne-pass-scores">
      <div><dt>词汇量估算</dt><dd>${p.assessment_completed?n(p.vocabulary_estimate):'未测评'}</dd></div>
      <div><dt>遗产影响力</dt><dd>${n(p.heritage_influence)}</dd></div>
      <div><dt>造物影响力</dt><dd>${n(p.creation_influence)}</dd></div>
     </dl>
-   </header>${heritage.length?sites+works:works+sites}</div>`;
+   </header>${neRankHonorGallery(p.rank_honors)}${heritage.length?sites+works:works+sites}</div>`;
 
 }
 pages.playerPublic=communityPublicProfilePage;
@@ -1323,7 +1324,7 @@ async function communityOpenPlayerProfile(explorerId){
  const generation=++neProfileGeneration;neProfileData=null;
  render('playerPublic');
  try{
-  const {data,error}=await neSupabase.rpc('get_community_player_profile',{p_explorer_id:explorerId});
+  const {data,error}=await neSupabase.rpc('get_ne_honor_profile',{p_explorer_id:explorerId});
   if(error)throw error;
   if(generation!==neProfileGeneration||state.page!=='playerPublic')return;
   neProfileData=data;
@@ -1669,7 +1670,80 @@ async function nePollGlobalBroadcast(){
 }
 document.addEventListener('visibilitychange',nePollGlobalBroadcast);
 setInterval(nePollGlobalBroadcast,15000);
-function neHeritageRegistered(){
+function neHeritageRegistered(site,receipt){
+  if(receipt?.registration?.status==='approved')neQueueHonor({kind:'heritage',key:'heritage:'+receipt.registration.site_id,title:'文明复兴 · 荣耀授予',en:'THE CIVILIZATION RESTORED',name:site?.cn||'世界遗产',nameEn:site?.name||'World Heritage',points:Number(receipt.influence||0)});
   neBroadcastSession.nextPoll=0;
   nePollGlobalBroadcast();
 }
+
+/* Isolated public profile honors and confirmed achievement ceremonies. */
+const neHonorBoards={
+ personal_total:['个人总影响力榜','TOTAL INFLUENCE'],
+ heritage:['世界遗产复刻榜','WORLD HERITAGE'],
+ personal_creations:['个人造物榜','CREATIONS'],
+ vocabulary:['全球词汇量榜','VOCABULARY']
+};
+function neRankHonorGallery(records){
+ if(!Array.isArray(records))return '<section class="ne-rank-records"><h2>荣耀档案 <small>HALL OF HONORS</small></h2><p>排名档案暂不可用。</p></section>';
+ return '<section class="ne-rank-records"><h2>荣耀档案 <small>HALL OF HONORS</small></h2><div class="ne-rank-record-grid">'+records.filter(x=>neHonorBoards[x.board]).map(x=>{
+ const [cn,en]=neHonorBoards[x.board],current=x.current_rank,best=x.best_rank;
+ return '<article class="ne-rank-record '+(best?'has-honor':'')+'"><span class="ne-rank-medal" aria-hidden="true">'+(best?'✦':'◇')+'</span><div><small>'+en+'</small><h3>'+cn+'</h3><div class="ne-rank-record-numbers"><span>当前 <b>'+(current?'NO. '+Number(current):'未上榜')+'</b></span><span>历史最佳 <b>'+(best?'NO. '+Number(best):'暂无记录')+'</b></span></div></div></article>';
+ }).join('')+'</div><p>历史最佳自 2026-12-17 荣耀档案启用后记录；造物与遗产榜取该玩家最靠前的作品名次。</p></section>';
+}
+async function neOpenProfileCreation(btn){
+ if(btn.disabled||!btn.dataset.id)return;
+ const profile=neProfileData,gen=neProfileGeneration,uid=currentAuthUser?.id;
+ btn.disabled=true;
+ try{
+  const {data,error}=await neSupabase.from('player_buildings').select('id,explorer_id,name,template_type,style,material,scale,floors,color,creator_note,description,design_snapshot,image_paths,level,total_spent,influence_points').eq('id',btn.dataset.id).eq('explorer_id',profile.explorer_id).eq('review_status','approved').eq('is_active',true).single();
+  if(error)throw error;
+  if(btn.isConnected&&gen===neProfileGeneration&&currentAuthUser?.id===uid){
+   window.neProfileCreationDetail={...data,nickname:profile.nickname};
+   window.activeRankedCreationId=data.id;openCreationDetail(window.neProfileCreationDetail);
+  }
+ }catch(e){toast('作品暂时无法读取，请稍后重试。');}finally{btn.disabled=false;}
+}
+const neHonorQueue=[],neHonorSeen=new Set();
+let neRankHonorBusy=false,neRankHonorUid=null,neRankHonorMemory=null;
+function neQueueHonor(item){
+ if(!currentAuthUser?.id||!item?.key)return;
+ const key=currentAuthUser.id+':'+item.key;
+ if(neHonorSeen.has(key))return;neHonorSeen.add(key);
+ neHonorQueue.push({...item,uid:currentAuthUser.id});neShowNextHonor();
+}
+function neShowNextHonor(){
+ if(document.visibilityState==='hidden'||document.getElementById('neHonorCeremony')||document.querySelector('dialog[open]'))return;
+ if(state.page==='community'&&neCommunity.tab==='arena'&&neCommunity.pk&&!neCommunity.pk.result&&!neCommunity.pk.waiting&&neCommunity.timer)return;
+ while(neHonorQueue.length&&neHonorQueue[0].uid!==currentAuthUser?.id)neHonorQueue.shift();
+ const item=neHonorQueue.shift();if(!item)return;
+ const d=document.createElement('dialog');d.id='neHonorCeremony';d.className='ne-honor-ceremony';d.setAttribute('aria-labelledby','neCeremonyTitle');
+ const heritage=item.kind==='heritage',nick=escapeHtml(state.player||'探索者');
+ const detail=heritage?'<div class="ne-ceremony-achievement"><strong>'+escapeHtml(item.name)+'</strong><em lang="en">'+escapeHtml(item.nameEn)+'</em><b>+'+Number(item.points).toLocaleString()+' <small>文明影响力 / INFLUENCE</small></b></div>':'<div class="ne-ceremony-achievement ne-ceremony-ranks">'+item.changes.map(x=>'<div><small>'+escapeHtml(neHonorBoards[x.board][0])+' / '+escapeHtml(neHonorBoards[x.board][1])+'</small><strong>'+(x.old?'NO. '+x.old+' → ':'')+'NO. '+x.rank+'</strong></div>').join('')+'</div>';
+ const cn=heritage?'探索者 '+nick+'，你以知识与行动让一段文明记忆重新归于世界。你的贡献已载入复兴档案，愿这份荣誉见证你走过的旅程。':'探索者 '+nick+'，你在文明档案中的名次迎来了新的进展。每一次学习与创造，都为这段旅程写下新的篇章。';
+ const en=heritage?'Through knowledge and action, you have returned a piece of our shared heritage to the world. Your contribution is recorded in the archives of renewal. May this honor mark your journey.':'Your place in the civilization archives has reached a new milestone. Every act of learning and creation writes another chapter in your journey.';
+ d.innerHTML='<div class="ne-ceremony-inner"><button type="button" class="ne-ceremony-close" aria-label="关闭 / Close">×</button><div class="ne-ceremony-landscape" aria-hidden="true"></div><div class="ne-ceremony-mark" aria-hidden="true">✦</div><div class="ne-ceremony-kicker">NEW EARTH · THE ARCHIVES OF RENEWAL</div><h2 id="neCeremonyTitle">'+escapeHtml(item.title)+'</h2><div class="ne-ceremony-en" lang="en">'+escapeHtml(item.en)+'</div>'+detail+'<p>'+cn+'</p><p lang="en" class="ne-ceremony-message-en">'+en+'</p><button type="button" class="ne-ceremony-confirm">铭记此刻 / ACKNOWLEDGE</button></div>';
+ d.querySelector('.ne-ceremony-close').onclick=()=>d.close();d.querySelector('.ne-ceremony-confirm').onclick=()=>d.close();
+ d.addEventListener('close',()=>{d.remove();setTimeout(neShowNextHonor,250);},{once:true});document.body.append(d);
+ try{d.showModal()}catch(e){d.remove();}
+}
+async function neObserveRanks(){
+ const uid=currentAuthUser?.id;if(!uid||!neSupabase||neRankHonorBusy)return;
+ neRankHonorBusy=true;
+ try{
+  const {data,error}=await neSupabase.rpc('get_ne_my_rank_honors');
+  if(error||!Array.isArray(data)||uid!==currentAuthUser?.id)return;
+  if(neRankHonorUid!==uid){neRankHonorUid=uid;neRankHonorMemory=null;}
+  const key='ne.rank.honors.v1.'+uid;let old=neRankHonorMemory;
+  if(!old)try{old=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  const next={},changes=[];
+  for(const row of data){
+   if(!neHonorBoards[row.board])continue;
+   const rank=Number(row.current_rank)||null,previous=Number(old?.[row.board])||null;next[row.board]=rank;
+   if(old&&rank&&(!previous||rank<previous))changes.push({board:row.board,rank,old:previous});
+  }
+  neRankHonorMemory=next;try{localStorage.setItem(key,JSON.stringify(next));}catch(e){}
+  if(changes.length)neQueueHonor({kind:'rank',key:'rank:'+changes.map(x=>x.board+':'+x.old+':'+x.rank).join('|'),title:changes.some(x=>!x.old)?'荣耀登榜 · 新的篇章':'荣誉晋升 · 文明之阶',en:'A NEW CHAPTER OF HONOR',changes});
+ }catch(e){console.warn('Rank honor snapshot unavailable',e);}finally{neRankHonorBusy=false;}
+}
+document.addEventListener('visibilitychange',neShowNextHonor);
+setInterval(neShowNextHonor,5000);
