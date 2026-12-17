@@ -322,3 +322,13 @@ html:has(.ne-community-dialog[open]){overflow:hidden;scroll-behavior:auto}
  .ne-community-tabs button{padding:9px 10px}
 }
 @media(max-width:365px){.ne-community-tabs button{padding:9px 6px}}
+.ne-activity{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ne-activity button{position:relative;padding:10px 14px;background:#10293b;border:1px solid #33586d;color:#c3e6ee;border-radius:6px;font-size:12px}
+.ne-activity button:hover,.ne-activity button:focus-visible{border-color:#72e6f4;color:white}
+#neNewPosts{margin-left:auto;color:#7ce6f7}
+#neActivityDialog[open]{display:flex;flex-direction:column;width:min(510px,calc(100vw - 28px))}
+.ne-activity-row{padding:14px 0;border-bottom:1px solid #315164;line-height:1.75;font-size:13px;color:#c8deed;overflow-wrap:anywhere}
+.ne-activity-row b{color:#8ce9ee}
+.ne-activity-row small,#neActivityDialog>small{display:block;color:#9bb7c8;margin-top:8px;font-size:11px}
+#neCommunityFeed{scroll-margin-top:96px}
+.ne-community-tabs{padding-top:8px}

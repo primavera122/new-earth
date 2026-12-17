@@ -85,8 +85,20 @@ function communityCleanup(){
 function communitySubscribeFeed(){
   if(neCommunity.feedChannel||!neSupabase)return;
   neCommunity.feedChannel=neSupabase.channel('ne-community-feed')
-    .on('postgres_changes',{event:'*',schema:'public',table:'community_posts'},function(){
-      if(state.page==='community'&&neCommunity.tab==='feed')communityLoadFeed();
+    .on('postgres_changes',{event:'*',schema:'public',table:'community_posts'},event=>{
+      const feed=nePanels.get('feed')?.root;
+      if(!feed)return;
+      const row=event.new||{};
+      const card=feed.querySelector('#nePost-'+(row.id||event.old?.id));
+      if(event.eventType==='DELETE'||(row.status&&row.status!=='published')){
+        card?.remove();
+        return;
+      }
+      // A background event must not replace the visible timeline or its editor.
+      if(event.eventType==='INSERT'&&!card&&row.author_user_id!==currentAuthUser?.id){
+        const button=feed.querySelector('#neNewPosts');
+        if(button)button.hidden=false;
+      }
     })
     .subscribe();
 }
@@ -134,11 +146,19 @@ async function communityLoadFeed(){
     neCommunity.posts=posts;
     const overview=communityOverview(myInfluence,worldEvents,friendEvents);
     if(!root.querySelector('#neCommunityFeed')){
-      communitySetBody(overview+communityRenderComposer(all[5].data||[])+'<div class="ne-community-stack" id="neCommunityFeed"></div>');
+      communitySetBody(overview+communityActivityBar()+communityRenderComposer(all[5].data||[])+'<div class="ne-community-stack" id="neCommunityFeed"></div>');
     }else if(!root.querySelector('.ne-overview').contains(document.activeElement)){
       root.querySelector('.ne-overview').outerHTML=overview;
     }
     communityBindOverview(worldEvents,friendEvents,eventPeople);
+    root.querySelectorAll('.ne-activity [data-kind]').forEach(b=>b.onclick=()=>communityOpenActivity(b.dataset.kind));
+    const refresh=root.querySelector('#neNewPosts');
+    refresh.hidden=true;
+    refresh.onclick=async()=>{
+      await communityLoadFeed();
+      if(root.isConnected)root.querySelector('#neCommunityFeed')?.scrollIntoView({block:'start'});
+    };
+    communityPaintBadges();
     const feed=root.querySelector('#neCommunityFeed');
     const anchor=[...feed.children].find(el=>el.getBoundingClientRect().bottom>80);
     const top=anchor?.getBoundingClientRect().top;
@@ -395,7 +415,13 @@ async function communityLike(kind,id){
  const uid=currentAuthUser.id, column=kind+'_id', table='community_'+kind+'_likes';
  const buttons=[...document.querySelectorAll('[data-'+kind+'-like="'+id+'"]')];
  neLikeBusy.add(key);
- for(const b of buttons)b.disabled=true;
+ const before=buttons.map(b=>[b,b.classList.contains('active'),b.textContent]);
+ for(const [b,on,label] of before){
+   b.disabled=true;
+   const count=label.match(/[0-9]+/);
+   if(count)communityPaintLike(b,!on,Math.max(0,Number(count[0])+(on?-1:1)));
+   else b.textContent='处理中…';
+ }
  try{
    const existing=await neSupabase.from(table).select(column).eq(column,id).eq('user_id',uid).maybeSingle();
    if(existing.error)throw existing.error;
@@ -405,7 +431,9 @@ async function communityLike(kind,id){
    const {data,error}=await neSupabase.from(table).select('user_id').eq(column,id);
    if(error)throw error;
    for(const b of buttons)communityPaintLike(b,data.some(r=>r.user_id===uid),data.length);
- }catch(e){toast('点赞未更新，'+(e.message||'请稍后重试'));}
+ }catch(e){
+   for(const [b,on,label] of before){b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));b.textContent=label;}
+   toast('点赞未更新，'+(e.message||'请稍后重试'));}
  finally{neLikeBusy.delete(key);for(const b of buttons)b.disabled=false;}
 }
 async function communityToggleComments(postId){
@@ -680,7 +708,7 @@ async function communityOpenDm(friendId){
 // Unread indicators are scoped to this signed-in explorer. Database RLS limits
 // both the counts and the Realtime events to conversations they can access.
 const neInbox={
- uid:null,channel:null,friendCount:0,sent:new Set(),unread:new Map(),
+ activity:[],uid:null,channel:null,friendCount:0,sent:new Set(),unread:new Map(),
  version:0,drafts:new Map(),sending:new Set(),reads:new Set(),acknowledged:new Map(),cache:new Map()
 };
 function communityBadge(button,n,dot=false){
@@ -695,11 +723,45 @@ function communityBadge(button,n,dot=false){
  badge.textContent=dot?'':n>99?'99+':String(n);
  badge.setAttribute('aria-label',n+' 条待查看');
 }
+function communityActivityBar(){
+ return '<nav class="ne-activity" aria-label="收到的互动">'+
+   '<button type="button" data-kind="like" aria-haspopup="dialog">♡ 收到的赞</button>'+
+   '<button type="button" data-kind="comment" aria-haspopup="dialog">评论与回复</button>'+
+   '<button type="button" id="neNewPosts" hidden>查看新动态 ↑</button></nav>';
+}
+async function communityOpenActivity(kind){
+ const uid=currentAuthUser.id;
+ const title=kind==='like'?'收到的赞':'评论与回复';
+ const dlg=communityDialog('neActivityDialog','neActivityTitle',
+   '<div class="ne-friends-heading"><h2 id="neActivityTitle">'+title+'</h2><button class="ne-dialog-close" aria-label="关闭" autofocus>×</button></div>'+
+   '<div class="ne-info-scroll">正在读取…</div><small>仅显示最近 50 条可见互动</small>');
+ dlg.querySelector('button').onclick=()=>dlg.close();
+ const root=dlg.querySelector('.ne-info-scroll');
+ const {data,error}=await neSupabase.rpc('community_interactions');
+ if(!dlg.open||uid!==currentAuthUser?.id)return;
+ if(error){root.textContent='暂时无法读取，请稍后重试。';return;}
+ const rows=data.filter(x=>x.kind===kind);
+ root.innerHTML=rows.map(x=>'<article class="ne-activity-row"><b>'+escapeHtml(x.actor)+'</b> '+(kind==='like'?'赞了':'评论了')+
+   '「'+escapeHtml(x.subject||'作品')+'」'+(x.detail?'<p>'+escapeHtml(x.detail)+'</p>':'')+
+   '<small>'+(x.unread?'新 · ':'')+escapeHtml(communityTime(x.happened_at))+'</small></article>').join('')||'<p>暂无'+title+'。</p>';
+ if(!rows.some(x=>x.unread))return;
+ const through=rows[0].happened_at;
+ const result=await neSupabase.from('community_interaction_reads').upsert({user_id:uid,kind,seen_through:through},{onConflict:'user_id,kind'});
+ if(uid!==currentAuthUser?.id)return;
+ if(result.error){dlg.querySelector(':scope > small').textContent='已读状态同步失败，请稍后重试。';return;}
+ neInbox.version++;
+ for(const x of neInbox.activity)if(x.kind===kind&&x.happened_at<=through)x.unread=false;
+ communityPaintBadges();
+}
 function communityPaintBadges(){
  const messages=[...neInbox.unread.values()].reduce((total,n)=>total+n,0);
  const arena=neInviteState.rows.filter(m=>m.status==='open'&&m.opponent_user_id===currentAuthUser?.id).length;
- const counts={messages,arena,friends:neInbox.friendCount};
- communityBadge(document.querySelector('[data-ne-group="social"]'),messages+arena+counts.friends,true);
+ const feed=neInbox.activity.filter(x=>x.unread).length;
+ for(const btn of document.querySelectorAll('.ne-activity [data-kind]')){
+   communityBadge(btn,neInbox.activity.filter(x=>x.unread&&x.kind===btn.dataset.kind).length);
+ }
+ const counts={messages,arena,feed,friends:neInbox.friendCount};
+ communityBadge(document.querySelector('[data-ne-group="social"]'),messages+arena+counts.friends+feed,true);
  for(const [tab,n] of Object.entries(counts))communityBadge(document.querySelector('.ne-community-tabs [data-tab="'+tab+'"]'),n);
  for(const b of document.querySelectorAll('.ne-community-thread'))communityBadge(b,neInbox.unread.get(b.dataset.thread));
 }
@@ -707,7 +769,7 @@ function communityEnsureInbox(){
  const uid=currentAuthUser.id;
  if(neInbox.uid===uid)return;
  if(neInbox.channel)neSupabase.removeChannel(neInbox.channel);
- neInbox.uid=uid;
+ neInbox.uid=uid;neInbox.activity=[];
  for(const key of ['sent','unread','drafts','sending','reads','acknowledged','cache'])neInbox[key].clear();
  Object.assign(neCommunity,{threads:[],requests:[],friends:[],search:[],activeThread:null});
  neInbox.friendCount=0;
@@ -730,11 +792,12 @@ async function communitySyncInbox(){
  if(!authReady||!currentAuthUser||document.hidden)return;
  communityEnsureInbox();
  const uid=currentAuthUser.id,seq=++neInbox.version;
- const [req,unread]=await Promise.all([
+ const [req,unread,activity]=await Promise.all([
    neSupabase.from('community_friend_requests').select('sender_user_id,receiver_user_id').eq('status','pending'),
-   neSupabase.rpc('community_unread_counts')
+   neSupabase.rpc('community_unread_counts'),neSupabase.rpc('community_interactions')
  ]);
  if(seq!==neInbox.version||uid!==currentAuthUser?.id)return;
+ if(!activity.error)neInbox.activity=activity.data||[];
  if(!req.error){
    const count=req.data.filter(r=>r.receiver_user_id===uid).length;
    if(neInbox.friendCount!==count&&document.getElementById('neFriendsList'))communityLoadFriends();
@@ -754,7 +817,7 @@ async function communitySyncInbox(){
  communityPaintBadges();
 }
 document.addEventListener('visibilitychange',communitySyncInbox);
-setInterval(communitySyncInbox,20000);
+setInterval(communitySyncInbox,15000);
 window.addEventListener('scroll',communityMarkVisible,{passive:true});
 async function communityLoadThreads(){
  const root=document.getElementById('neCommunityBody'),uid=currentAuthUser.id;
@@ -1084,6 +1147,10 @@ function communityRenderPkResult(result,type){
 pages.community=communityPage;
 const neOriginalRender=render;
 render=function(page){
+  if(page==='community'&&state.page===page&&document.getElementById('neCommunityBody')?.dataset.tab===neCommunity.tab){
+    communityPaintBadges();
+    return;
+  }
   if(state.page==='community')communityRememberTab();
   if(page!=='community')communityCleanup();
   const result=neOriginalRender(page);
