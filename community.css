@@ -332,3 +332,33 @@ html:has(.ne-community-dialog[open]){overflow:hidden;scroll-behavior:auto}
 .ne-activity-row small,#neActivityDialog>small{display:block;color:#9bb7c8;margin-top:8px;font-size:11px}
 #neCommunityFeed{scroll-margin-top:96px}
 .ne-community-tabs{padding-top:8px}
+
+/* World heritage seal and foil */
+.ne-archive-tabs{display:flex;gap:8px;margin:6px 0 12px}
+.ne-archive-tabs button{flex:1;border:1px solid #8bbade55;border-radius:6px;padding:10px 0;background:#061223;color:#bbd6ef}
+.ne-archive-tabs button:last-child{color:#ffdc89}
+.ne-archive-tabs [aria-pressed=true]{border-color:#ebbd6c;background:linear-gradient(120deg,#59391f,#302237);color:#fff2bf}
+.ne-relic,.ne-global-broadcast.ne-broadcast-imperial{
+  isolation:isolate;overflow:hidden;border:1px solid #fbd484;color:#fff4ce;
+  background:radial-gradient(ellipse at 82% 54%,#bb692f88,transparent 28%),linear-gradient(115deg,#39243a,#111329 38%,#32204d 75%,#100e21);
+  box-shadow:inset 0 0 18px #ffac4333,0 0 12px #ffae431c
+}
+.ne-relic{position:relative;margin:8px 0 14px;border-radius:10px;padding:19px 5% 14px;overflow-wrap:anywhere;line-height:1.5;text-align:left}
+.ne-relic:before{content:"";position:absolute;inset:5px;border:1px solid #ffd68050;border-radius:6px;z-index:-1;
+ background:radial-gradient(1px 1px at 18% 15%,#fff3ac,transparent) 0 0/47px 39px,radial-gradient(1.5px 1.5px at 85% 60%,#ffd881,transparent) 0 0/83px 67px,radial-gradient(ellipse 37% 1.5% at 82% 47%,#fff7ab99,transparent)}
+.ne-relic svg{position:absolute;top:45%;transform:translateY(-50%);width:35%;max-width:138px;right:2%;color:#ffe6a1;filter:drop-shadow(0 0 6px #ffa52b);z-index:-1}
+.ne-relic-rank{font-size:12px;font-weight:800;letter-spacing:.14em;color:#ffd26f}
+.ne-relic-name{width:63%;margin:10px 0;font-size:clamp(20px,5vw,26px);font-weight:900;line-height:1.28;color:#ffe5a5;text-shadow:0 1px 16px #ffb73155}
+@supports(background-clip:text){.ne-relic-name{background:linear-gradient(175deg,#ffde84,#fffbe0 42%,#ffbe55 80%,#fffaca);background-clip:text;color:transparent}}
+.ne-relic-owner{width:65%;color:#efce9b;font-size:12px}
+.ne-relic-owner b{font-size:15px;color:white}
+.ne-relic footer{display:flex;align-items:center;gap:8px;margin-top:13px;padding-top:9px;border-top:1px solid #f8c77255;color:#f8ce90;font:10px monospace;letter-spacing:.12em}
+.ne-relic footer span{margin-left:auto}
+.ne-global-broadcast.ne-broadcast-imperial{border-width:0 0 1px;padding-left:0;font-weight:700;text-shadow:0 0 8px #ffc85277}
+.ne-global-broadcast.ne-broadcast-imperial strong{display:flex;align-items:center;height:100%;padding:0 20px 0 12px;clip-path:polygon(0 0,100% 0,91% 100%,0 100%);color:#39200d;background:linear-gradient(115deg,#efa543,#fff6b7 50%,#ffc458);text-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+ .ne-broadcast-imperial .ne-ticker-track span{padding-left:min(22%,140px)}
+ .ne-relic:after,.ne-broadcast-imperial:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffcf6812 44%,#ffebb747 50%,transparent 57%) 100% 0/250% 100% no-repeat;animation:neGoldRay 5s ease-in-out infinite}
+ .ne-relic:not(:first-child):after{animation-iteration-count:1}
+ @keyframes neGoldRay{0%{background-position:100% 0}45%,100%{background-position:0 0}}
+}
