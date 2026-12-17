@@ -2,12 +2,12 @@
 const neCommunity = {
   tab: 'feed', posts: [], friends: [], requests: [], search: [], threads: [],
   activeThread: null, messages: [], myBuildings: [], arenaMatches: [],
-  pk: null, pkChannel: null, dmChannel: null, feedChannel: null, timer: null,
+  pk: null, pkChannel: null, feedChannel: null, timer: null,
   secondsLeft: 150, loading: false
 };
 
 function communityPage() {
-  Promise.resolve().then(function(){ communityLoadTab(); });
+  queueMicrotask(()=>{if(state.page==='community')communityMountTab(neCommunity.tab);});
   return ''+
     '<div class="pagehead"><div><div class="eyebrow">CIVILIZATION NETWORK / COMMUNITY</div><h1>世界社区。</h1><div class="sub">在这里交流、分享、结识伙伴，并进入文明竞技场。</div></div><span class="ne-community-pill">LIVE COMMUNITY</span></div>'+
     '<section class="ne-community-hero"><div class="ne-community-kicker">THE COMMONS · 文明交流广场</div><h2>让新世界真正活起来。</h2><p>发布动态、分享学习、展示作品、结识好友。社区是所有探索者共同使用的公共广场，建筑只是动态的一种附件。</p></section>'+
@@ -19,12 +19,47 @@ function communityPage() {
     '</nav><div id="neCommunityBody" class="ne-community"><div class="ne-community-empty">正在连接社区网络…</div></div>';
 }
 function communityTabButton(key,label,icon){
-  return '<button type="button" class="'+(neCommunity.tab===key?'active':'')+'" onclick="communitySetTab(\''+key+'\')">'+icon+' '+label+'</button>';
+  return '<button type="button" data-tab="'+key+'" class="'+(neCommunity.tab===key?'active':'')+'" onclick="communitySetTab(\''+key+'\')">'+icon+' '+label+'</button>';
+}
+// Retain the actual form controls, open replies and scroll position for each tab.
+const nePanels=new Map();
+function communityRememberTab(){
+ const root=document.getElementById('neCommunityBody');
+ const saved=nePanels.get(root?.dataset.tab);
+ if(root&&saved?.root===root)saved.y=window.scrollY;
+}
+function communityMountTab(tab){
+ const slot=document.getElementById('neCommunityBody');
+ if(!slot)return;
+ const uid=currentAuthUser?.id;
+ if(neCommunity.panelOwner!==uid){nePanels.clear();neCommunity.panelOwner=uid;}
+ const saved=nePanels.get(tab);
+ const root=saved?.root||slot.cloneNode(false);
+ root.dataset.tab=tab;
+ if(!saved){
+   root.innerHTML='<div class="ne-community-empty" role="status">正在连接社区…</div>';
+   nePanels.set(tab,{root});
+ }
+ slot.replaceWith(root);
+ document.querySelectorAll('.ne-community-tabs [data-tab]').forEach(b=>{
+   const active=b.dataset.tab===tab;
+   b.classList.toggle('active',active);
+   b.setAttribute('aria-pressed',String(active));
+ });
+ communityPaintBadges();
+ if(saved?.y!=null)window.scrollTo({top:saved.y,behavior:'instant'});
+ else if(root.getBoundingClientRect().top<80)document.querySelector('.ne-community-tabs').scrollIntoView({block:'start',behavior:'instant'});
+ communityLoadTab();
 }
 function communitySetTab(tab){
-  neCommunity.tab=tab;
-  if(neCommunity.dmChannel){neSupabase.removeChannel(neCommunity.dmChannel);neCommunity.dmChannel=null;}
-  render('community');
+ if(state.page!=='community'){neCommunity.tab=tab;render('community');return;}
+ if(neCommunity.tab===tab)return;
+ communityRememberTab();
+ neCommunity.tab=tab;
+ communityMountTab(tab);
+}
+function communityCurrent(tab,root){
+ return state.page==='community'&&neCommunity.tab===tab&&document.getElementById('neCommunityBody')===root;
 }
 function communitySetBody(html){
   const root=document.getElementById('neCommunityBody');
@@ -43,7 +78,6 @@ function communityLoadTab(){
 }
 function communityCleanup(){
   if(!neCommunity)return;
-  if(neCommunity.dmChannel){neSupabase?.removeChannel(neCommunity.dmChannel);neCommunity.dmChannel=null;}
   if(neCommunity.feedChannel){neSupabase?.removeChannel(neCommunity.feedChannel);neCommunity.feedChannel=null;}
   if(neCommunity.pkChannel){neSupabase?.removeChannel(neCommunity.pkChannel);neCommunity.pkChannel=null;}
   if(neCommunity.timer){clearInterval(neCommunity.timer);neCommunity.timer=null;}
@@ -56,9 +90,12 @@ function communitySubscribeFeed(){
     })
     .subscribe();
 }
+let neFeedVersion=0;
 async function communityLoadFeed(){
   if(!communityRequireAuth())return;
-  communitySetBody('<div class="ne-community-empty">正在读取社区动态…</div>');
+  const root=document.getElementById('neCommunityBody');
+  if(!root||!communityCurrent('feed',root))return;
+  const request=++neFeedVersion;
   try{
     const res=await neSupabase.from('community_posts').select('*').eq('status','published').order('created_at',{ascending:false}).limit(40);
     if(res.error)throw res.error;
@@ -86,23 +123,57 @@ async function communityLoadFeed(){
     const eventMap=Object.fromEntries([...worldEvents,...(all[8].data||[])].map(e=>[e.id,e]));
     const friendEvents=Array.isArray(all[9].data)?all[9].data:[];
     const eventPeople=await neBroadcastNames([...Object.values(eventMap),...friendEvents]);
-    if(state.page!=='community'||neCommunity.tab!=='feed')return;
+    if(!communityCurrent('feed',root)||request!==neFeedVersion)return;
     const aiMap=Object.fromEntries(ai.map(x=>[x.id,x]));
     const buildingMap=Object.fromEntries(buildings.map(x=>[x.id,x]));
     const liked=new Set(likes.filter(x=>x.user_id===currentAuthUser.id).map(x=>x.post_id));
     const likeCount={},commentCount={};
     likes.forEach(x=>likeCount[x.post_id]=(likeCount[x.post_id]||0)+1);
     comments.forEach(x=>commentCount[x.post_id]=(commentCount[x.post_id]||0)+1);
+    const previous=new Map(neCommunity.posts.map(p=>[p.id,p]));
     neCommunity.posts=posts;
-    communitySetBody(communityOverview(myInfluence,worldEvents,friendEvents)+
-      communityRenderComposer(all[5].data||[])+
-      '<div class="ne-community-stack" id="neCommunityFeed">'+
-      (posts.length?posts.map(p=>communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount,eventMap[p.world_event_id],eventPeople)).join(''):'<div class="ne-community-empty">这里还没有动态。发布第一条消息，开启 NEW EARTH 的社区生活。</div>')+
-      '</div>');
+    const overview=communityOverview(myInfluence,worldEvents,friendEvents);
+    if(!root.querySelector('#neCommunityFeed')){
+      communitySetBody(overview+communityRenderComposer(all[5].data||[])+'<div class="ne-community-stack" id="neCommunityFeed"></div>');
+    }else if(!root.querySelector('.ne-overview').contains(document.activeElement)){
+      root.querySelector('.ne-overview').outerHTML=overview;
+    }
     communityBindOverview(worldEvents,friendEvents,eventPeople);
+    const feed=root.querySelector('#neCommunityFeed');
+    const anchor=[...feed.children].find(el=>el.getBoundingClientRect().bottom>80);
+    const top=anchor?.getBoundingClientRect().top;
+    const activeIds=new Set(posts.map(p=>'nePost-'+p.id));
+    for(const node of [...feed.children])if(!activeIds.has(node.id))node.remove();
+    let cursor=feed.firstElementChild;
+    for(const p of posts){
+      let card=document.getElementById('nePost-'+p.id);
+      if(!card||previous.get(p.id)?.updated_at!==p.updated_at){
+        const html=communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,commentCount,eventMap[p.world_event_id],eventPeople);
+        if(!card){
+          if(cursor)cursor.insertAdjacentHTML('beforebegin',html);
+          else feed.insertAdjacentHTML('beforeend',html);
+        }else{
+          const replies=card.querySelector('[id^="neComments-"]');
+          card.outerHTML=html;
+          if(replies)document.getElementById('neComments-'+p.id)?.replaceWith(replies);
+        }
+        card=document.getElementById('nePost-'+p.id);
+      }else if(!neLikeBusy.has('post'+p.id)){
+        communityPaintLike(card.querySelector('[data-post-like]'),liked.has(p.id),likeCount[p.id]||0);
+      }
+      if(!neCommentBusy.has(p.id))card.querySelector('[data-post-comments]').textContent='评论 '+(commentCount[p.id]||0);
+      cursor=card.nextElementSibling;
+    }
+    if(!posts.length)feed.innerHTML='<div class="ne-community-empty">这里还没有动态。</div>';
+    if(anchor?.isConnected&&top<innerHeight&&scrollY>0){
+      const offset=anchor.getBoundingClientRect().top-top;
+      if(Math.abs(offset)>1)window.scrollBy({top:offset,behavior:'instant'});
+    }
     communitySubscribeFeed();
   }catch(e){
+    if(!communityCurrent('feed',root)||request!==neFeedVersion)return;
     console.error('Community feed failed',e);
+    if(root.querySelector('#neCommunityFeed')){toast('刷新失败，已保留当前内容。');return;}
     communitySetBody('<div class="ne-community-empty">社区动态暂时无法读取：'+escapeHtml(e.message||'网络错误')+'<br><button class="btn" style="margin-top:10px" onclick="communityLoadFeed()">重新加载</button></div>');
   }
 }
@@ -161,9 +232,9 @@ function communityRenderPost(p,memberMap,aiMap,buildingMap,liked,likeCount,comme
   return '<article class="ne-community-post" id="nePost-'+p.id+'"><div class="ne-community-posthead">'+(p.author_type==='player'&&p.author_explorer_id?communityProfileAvatar({...m,explorer_id:p.author_explorer_id,nickname:name,avatar_path:m?.avatar_path||(p.author_explorer_id===state.id?state.avatar:'')}):'<div class="ne-community-avatar">'+(p.author_type==='ai'?'AI':escapeHtml((name||'NE').slice(0,2)))+'</div>')+'<div style="min-width:0;flex:1"><div class="ne-community-author">'+escapeHtml(name)+' '+(p.author_type==='ai'?'<span class="ne-community-pill">OFFICIAL AI</span>':'')+'</div><div class="ne-community-meta">'+escapeHtml(meta)+' · '+escapeHtml(communityTime(p.created_at))+' · '+typeLabel+'</div></div>'+(p.author_user_id&&p.author_user_id!==currentAuthUser.id?'<button class="ne-community-actions-btn" onclick="communityReportPost(\''+p.id+'\',\''+p.author_user_id+'\')">举报</button>':'')+'</div>'+
     (event?neBroadcastCard(event,eventPeople):(p.content?'<div class="ne-community-content">'+escapeHtml(p.content)+'</div>':''))+
     (imageHtml?'<div class="ne-community-images">'+imageHtml+'</div>':'')+
-    (building?'<div class="ne-community-panel ne-post-creation">'+communityCreationPreview(building)+'<div class="ne-community-actions"><button onclick="communityToggleBuildingLike(\''+building.id+'\')">建筑点赞</button><button onclick="communityToggleBuildingComments(\''+building.id+'\')">建筑评论</button></div><div id="neBuildingComments-'+building.id+'"></div></div>':'')+
+    (building?'<div class="ne-community-panel ne-post-creation">'+communityCreationPreview(building)+'<div class="ne-community-actions"><button data-building-like="'+building.id+'" onclick="communityToggleBuildingLike(\''+building.id+'\')">建筑点赞</button><button data-building-comments="'+building.id+'" onclick="communityToggleBuildingComments(\''+building.id+'\',this)">建筑评论</button></div><div data-discussion="'+building.id+'"></div></div>':'')+
     (p.pk_match_id?'<div class="ne-community-actions"><button onclick="communitySetTab(\'arena\')">前往竞技场查看挑战 →</button></div>':'')+
-    '<div class="ne-community-actions"><button class="'+(liked.has(p.id)?'active':'')+'" onclick="communityTogglePostLike(\''+p.id+'\')">♡ '+(likeCount[p.id]||0)+' 点赞</button><button onclick="communityToggleComments(\''+p.id+'\')">评论 '+(commentCount[p.id]||0)+'</button>'+(p.author_user_id&&p.author_user_id!==currentAuthUser.id?'<button onclick="communityBlockUser(\''+p.author_user_id+'\')">屏蔽作者</button>':'')+'</div>'+
+    '<div class="ne-community-actions"><button data-post-like="'+p.id+'" aria-pressed="'+liked.has(p.id)+'" class="'+(liked.has(p.id)?'active':'')+'" onclick="communityTogglePostLike(\''+p.id+'\')">♡ '+(likeCount[p.id]||0)+' 点赞</button><button data-post-comments="'+p.id+'" onclick="communityToggleComments(\''+p.id+'\')">评论 '+(commentCount[p.id]||0)+'</button>'+(p.author_user_id&&p.author_user_id!==currentAuthUser.id?'<button onclick="communityBlockUser(\''+p.author_user_id+'\')">屏蔽作者</button>':'')+'</div>'+
     '<div id="neComments-'+p.id+'" class="hidden"><div id="neCommentsList-'+p.id+'" class="ne-community-comment-list"></div><div id="neCommentReply-'+p.id+'" class="ne-comment-reply-target" aria-live="polite"></div><div class="ne-community-comment"><input id="neCommentInput-'+p.id+'" class="ne-community-field" maxlength="1000" placeholder="写下友善的评论…"><button class="btn" id="neCommentSend-'+p.id+'" onclick="communityAddComment(\''+p.id+'\')">发送</button></div></div></article>';
 }
 function communityTime(value){
@@ -297,6 +368,10 @@ async function communitySubmitPost(){
       uploaded.push(neSupabase.storage.from('community-media').getPublicUrl(path).data.publicUrl);
     }
     await communityInsertPost(content,buildingId,uploaded);
+    const panel=btn.closest('.ne-community-panel');
+    if(panel.querySelector('#neCommunityText').value.trim()===content)panel.querySelector('#neCommunityText').value='';
+    panel.querySelector('#neCommunityFiles').value='';
+    panel.querySelector('#neCommunityBuilding').value='';
     toast('动态已发布。');
     communityLoadFeed();
   }catch(e){
@@ -305,15 +380,33 @@ async function communitySubmitPost(){
     if(btn){btn.disabled=false;btn.textContent='发布动态';}
   }
 }
-async function communityTogglePostLike(postId){
-  if(!communityRequireAuth())return;
-  const existing=await neSupabase.from('community_post_likes').select('post_id').eq('post_id',postId).eq('user_id',currentAuthUser.id).maybeSingle();
-  if(existing.error){toast(existing.error.message);return;}
-  const res=existing.data
-    ?await neSupabase.from('community_post_likes').delete().eq('post_id',postId).eq('user_id',currentAuthUser.id)
-    :await neSupabase.from('community_post_likes').insert({post_id:postId,user_id:currentAuthUser.id,explorer_id:state.id});
-  if(res.error){toast('点赞操作失败：'+res.error.message);return;}
-  communityLoadFeed();
+const neLikeBusy=new Set();
+function communityPaintLike(btn,liked,count){
+ if(!btn)return;
+ btn.classList.toggle('active',liked);
+ btn.setAttribute('aria-pressed',String(liked));
+ btn.textContent=(liked?'♥ ':'♡ ')+count+' 点赞';
+}
+function communityTogglePostLike(id){return communityLike('post',id);}
+function communityToggleBuildingLike(id){return communityLike('building',id);}
+async function communityLike(kind,id){
+ const key=kind+id;
+ if(!communityRequireAuth()||neLikeBusy.has(key))return;
+ const uid=currentAuthUser.id, column=kind+'_id', table='community_'+kind+'_likes';
+ const buttons=[...document.querySelectorAll('[data-'+kind+'-like="'+id+'"]')];
+ neLikeBusy.add(key);
+ for(const b of buttons)b.disabled=true;
+ try{
+   const existing=await neSupabase.from(table).select(column).eq(column,id).eq('user_id',uid).maybeSingle();
+   if(existing.error)throw existing.error;
+   const res=existing.data?await neSupabase.from(table).delete().eq(column,id).eq('user_id',uid)
+     :await neSupabase.from(table).insert({[column]:id,user_id:uid,...(kind==='post'?{explorer_id:state.id}:{})});
+   if(res.error&&res.error.code!=='23505')throw res.error;
+   const {data,error}=await neSupabase.from(table).select('user_id').eq(column,id);
+   if(error)throw error;
+   for(const b of buttons)communityPaintLike(b,data.some(r=>r.user_id===uid),data.length);
+ }catch(e){toast('点赞未更新，'+(e.message||'请稍后重试'));}
+ finally{neLikeBusy.delete(key);for(const b of buttons)b.disabled=false;}
 }
 async function communityToggleComments(postId){
   const panel=document.getElementById('neComments-'+postId);if(!panel)return;
@@ -346,58 +439,78 @@ function communitySelectCommentReply(postId,parentId,name){
 }
 async function communityLoadComments(postId){
  const root=document.getElementById('neCommentsList-'+postId);if(!root)return;
- root.innerHTML='<div class="ne-community-muted">正在读取评论…</div>';
+ const version=root.requestVersion=(root.requestVersion||0)+1;
+ if(!root.childElementCount)root.innerHTML='<div class="ne-community-muted">正在读取评论…</div>';
  try{
-  const {data,error}=await neSupabase.from('community_comments').select('id,user_id,explorer_id,parent_comment_id,content,created_at').eq('post_id',postId).eq('status','published').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
+  const {data,error,count}=await neSupabase.from('community_comments').select('id,user_id,explorer_id,parent_comment_id,content,created_at',{count:'exact'}).eq('post_id',postId).eq('status','published').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
   if(error)throw error;
   const rows=(data||[]).slice().reverse(),ids=[...new Set(rows.map(x=>x.explorer_id))];
   const people=ids.length?await neSupabase.from('community_member_directory').select('explorer_id,nickname').in('explorer_id',ids):{data:[]};
-  if(document.getElementById('neCommentsList-'+postId)!==root)return;
+  if(root.requestVersion!==version)return;
+  const btn=root.closest('article')?.querySelector('[data-post-comments]');
+  if(btn)btn.textContent='评论 '+(count??rows.length);
   const names=Object.fromEntries((people.data||[]).map(x=>[x.explorer_id,x.nickname]));
   root.innerHTML=communityCommentTree(rows,names,postId)+(rows.length===100?'<div class="ne-community-muted">显示最近100条可见评论。</div>':'');
- }catch(e){if(document.getElementById('neCommentsList-'+postId)===root)root.textContent='评论暂时无法读取，请关闭后重新展开。';console.warn('Comment read failed',e);}
+ }catch(e){if(root.requestVersion!==version)return;
+ if(root.querySelector('.ne-comment-thread'))toast('评论刷新失败，请稍后重试。');
+ else root.textContent='评论暂时无法读取，请关闭后重新展开。';console.warn('Comment read failed',e);}
 }
 async function communityAddComment(postId){
  if(!communityRequireAuth()||neCommentBusy.has(postId))return;
  const input=document.getElementById('neCommentInput-'+postId),content=input?.value.trim();
- if(!content)return;
+ if(!content){toast('请先输入评论。');return;}
  if(content.length>1000){toast('评论最多1000字。');return;}
  const button=document.getElementById('neCommentSend-'+postId),parent=input.dataset.parent||null;
- neCommentBusy.add(postId);input.disabled=true;if(button)button.disabled=true;
+ neCommentBusy.add(postId);input.readOnly=true;if(button){button.disabled=true;button.textContent='发送中…';}
  try{
   const {error}=await neSupabase.from('community_comments').insert({post_id:postId,parent_comment_id:parent,user_id:currentAuthUser.id,explorer_id:state.id,content});
   if(error)throw error;
   input.value='';toast('评论已发布。');
  }catch(e){toast('评论失败：'+(e.message||'请稍后重试'));return;}
- finally{neCommentBusy.delete(postId);input.disabled=false;if(button)button.disabled=false;}
+ finally{neCommentBusy.delete(postId);input.readOnly=false;if(button){button.disabled=false;button.textContent='发送';}}
  if(document.getElementById('neCommentInput-'+postId)===input){communitySelectCommentReply(postId,'','');await communityLoadComments(postId);}
 }
-async function communityToggleBuildingLike(buildingId){
-  const existing=await neSupabase.from('community_building_likes').select('building_id').eq('building_id',buildingId).eq('user_id',currentAuthUser.id).maybeSingle();
-  if(existing.error){toast(existing.error.message);return;}
-  const res=existing.data?await neSupabase.from('community_building_likes').delete().eq('building_id',buildingId).eq('user_id',currentAuthUser.id)
-    :await neSupabase.from('community_building_likes').insert({building_id:buildingId,user_id:currentAuthUser.id});
-  if(res.error){toast('建筑点赞失败：'+res.error.message);return;}
-  toast(existing.data?'已取消建筑点赞。':'已点赞建筑，作者获得5点影响力。');if(state.page==='rankings')communityEnhanceRankings();
+function communityToggleBuildingComments(buildingId,button){
+ const root=button.closest('.ne-post-creation,.ne-building-community-actions')?.querySelector('[data-discussion]');
+ if(!root||root.dataset.discussion!==buildingId)return;
+ if(root.childElementCount){
+   root.hidden=!root.hidden;
+   if(root.hidden)return;
+ }else{
+   root.innerHTML='<div class="ne-community-comment-list"></div><form class="ne-community-comment"><input class="ne-community-field" maxlength="1000" placeholder="评论这件作品…" required><button class="btn" type="submit">发送</button></form>';
+   root.querySelector('form').onsubmit=e=>{e.preventDefault();communityAddBuildingComment(root);};
+ }
+ communityReadBuildingComments(root);
 }
-async function communityToggleBuildingComments(buildingId){
-  const root=document.getElementById('neBuildingComments-'+buildingId);if(!root)return;
-  if(root.dataset.loaded==='yes'){root.classList.toggle('hidden');return;}
-  root.dataset.loaded='yes';
-  root.innerHTML='<div class="ne-community-comment-list" id="neBuildingCommentList-'+buildingId+'"></div><div class="ne-community-comment"><input id="neBuildingCommentInput-'+buildingId+'" class="ne-community-field" maxlength="1000" placeholder="评论这件作品…"><button class="btn" onclick="communityAddBuildingComment(\''+buildingId+'\')">发送</button></div>';
-  const {data,error}=await neSupabase.from('community_building_comments').select('explorer_id,content,created_at').eq('building_id',buildingId).eq('status','published').order('created_at',{ascending:true}).limit(40);
-  const list=document.getElementById('neBuildingCommentList-'+buildingId);
-  if(error){list.textContent='评论暂时无法读取。';return;}
-  const ids=[...new Set((data||[]).map(x=>x.explorer_id))];
-  const ppl=ids.length?await neSupabase.from('community_member_directory').select('explorer_id,nickname').in('explorer_id',ids):{data:[]};
-  const map=Object.fromEntries((ppl.data||[]).map(x=>[x.explorer_id,x.nickname]));
-  list.innerHTML=(data||[]).map(x=>'<div class="ne-community-comment-item"><b>'+escapeHtml(map[x.explorer_id]||x.explorer_id)+'</b>'+escapeHtml(x.content)+'</div>').join('')||'<div class="ne-community-muted">暂无评论。</div>';
+async function communityReadBuildingComments(root){
+ const id=root.dataset.discussion,list=root.querySelector('.ne-community-comment-list');
+ const version=root.requestVersion=(root.requestVersion||0)+1;
+ try{
+   const {data,error,count}=await neSupabase.from('community_building_comments').select('explorer_id,content,created_at',{count:'exact'})
+     .eq('building_id',id).eq('status','published').order('created_at',{ascending:false}).limit(100);
+   if(error)throw error;
+   const ids=[...new Set(data.map(x=>x.explorer_id))];
+   const people=ids.length?await neSupabase.from('community_member_directory').select('explorer_id,nickname').in('explorer_id',ids):{data:[]};
+   if(version!==root.requestVersion)return;
+   const map=Object.fromEntries((people.data||[]).map(x=>[x.explorer_id,x.nickname]));
+   list.innerHTML=data.reverse().map(x=>'<div class="ne-community-comment-item"><b>'+escapeHtml(map[x.explorer_id]||x.explorer_id)+'</b>'+escapeHtml(x.content)+'</div>').join('')||'<div class="ne-community-muted">暂无评论。</div>';
+   document.querySelectorAll('[data-building-comments="'+id+'"]').forEach(btn=>{
+     btn.textContent=(btn.closest('.ne-post-creation')?'建筑评论 ':'评论 ')+(count??data.length);
+   });
+ }catch(e){if(!list.childElementCount)list.textContent='评论暂时无法读取，请重新展开。';}
 }
-async function communityAddBuildingComment(buildingId){
-  const input=document.getElementById('neBuildingCommentInput-'+buildingId);const content=input?.value.trim();if(!content)return;
-  const {error}=await neSupabase.from('community_building_comments').insert({building_id:buildingId,user_id:currentAuthUser.id,explorer_id:state.id,content});
-  if(error){toast('评论失败：'+error.message);return;}
-  input.value='';const root=document.getElementById('neBuildingComments-'+buildingId);if(root){root.dataset.loaded='no';root.innerHTML='';}communityToggleBuildingComments(buildingId);
+async function communityAddBuildingComment(root){
+ const input=root.querySelector('input'),btn=root.querySelector('button'),content=input.value.trim();
+ if(btn.disabled||!communityRequireAuth())return;
+ if(!content){toast('请先输入评论。');return;}
+ btn.disabled=true;btn.textContent='发送中…';input.readOnly=true;
+ try{
+   const {error}=await neSupabase.from('community_building_comments').insert({building_id:root.dataset.discussion,user_id:currentAuthUser.id,explorer_id:state.id,content});
+   if(error)throw error;
+   input.value='';toast('建筑评论已发布。');
+   await communityReadBuildingComments(root);
+ }catch(e){toast('评论未发送，内容已保留。'+(e.code==='42501'?'当前作品不可评论。':e.message||'请稍后重试。'));}
+ finally{input.readOnly=false;btn.disabled=false;btn.textContent='发送';}
 }
 async function communityReportPost(postId,userId){
   const {error}=await neSupabase.from('community_user_reports').insert({reporter_user_id:currentAuthUser.id,target_user_id:userId||null,post_id:postId,reason:'other',details:'由社区动态入口提交的举报。'});
@@ -410,14 +523,16 @@ async function communityBlockUser(userId){
 }
 async function communityLoadFriends(){
   const root=document.getElementById('neCommunityBody');
-  if(!root)return;
+  if(!root||!communityCurrent('friends',root))return;
   const uid=currentAuthUser.id;
-  const valid=()=>root.isConnected&&currentAuthUser?.id===uid;
-  communitySetBody('<div class="ne-community-empty">正在读取好友关系…</div>');
+  const seq=neCommunity.friendSeq=(neCommunity.friendSeq||0)+1;
+  const valid=()=>communityCurrent('friends',root)&&currentAuthUser?.id===uid&&seq===neCommunity.friendSeq;
+
   try{
-    const [fr,req]=await Promise.all([
+    const [fr,req,sent]=await Promise.all([
       neSupabase.from('community_friendships').select('user_low,user_high').or('user_low.eq.'+uid+',user_high.eq.'+uid),
-      neSupabase.from('community_friend_requests').select('id,sender_user_id,receiver_user_id,status,created_at').eq('receiver_user_id',uid).eq('status','pending').order('created_at',{ascending:false})
+      neSupabase.from('community_friend_requests').select('id,sender_user_id,receiver_user_id,status,created_at').eq('receiver_user_id',uid).eq('status','pending').order('created_at',{ascending:false}),
+      neSupabase.from('community_friend_requests').select('receiver_user_id').eq('sender_user_id',uid).eq('status','pending')
     ]);
     if(fr.error)throw fr.error;if(req.error)throw req.error;
     const friendIds=(fr.data||[]).map(x=>x.user_low===uid?x.user_high:x.user_low);
@@ -433,14 +548,18 @@ async function communityLoadFriends(){
     if(!valid())return;
     neCommunity.friends=friendIds.map(id=>people.get(id)).filter(Boolean);
     neCommunity.requests=req.data||[];
-    communitySetBody('<div class="ne-community-stack"><section class="ne-community-panel"><h3>寻找探索者</h3><div class="ne-community-row"><input id="neFriendSearch" class="ne-community-field" placeholder="搜索昵称或探索者编号"><button class="btn" onclick="communitySearchPlayers()">搜索</button></div><div id="neFriendSearchResults"></div></section>'+
+    neInbox.friendCount=neCommunity.requests.length;
+    neInbox.sent=new Set((sent.data||[]).map(r=>r.receiver_user_id));
+    neCommunity.people=people;
+    if(!root.querySelector('#neFriendSearch'))communitySetBody('<div class="ne-community-stack"><section class="ne-community-panel"><h3>寻找探索者</h3><div class="ne-community-row"><input id="neFriendSearch" class="ne-community-field" placeholder="搜索昵称或探索者编号"><button class="btn" onclick="communitySearchPlayers()">搜索</button></div><div id="neFriendSearchResults"></div></section>'+
       '<section class="ne-community-panel"><div class="ne-friends-heading"><h3 id="neFriendCount"></h3>'+
       '<button type="button" id="neRequestsButton" aria-haspopup="dialog" title="好友申请">'+
       '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M19 6v8m-4-4h8"/></svg>申请<span hidden></span></button></div>'+
       '<div id="neFriendsList"></div></section></div>');
     communityRefreshFriends();
-    root.querySelector('#neRequestsButton').onclick=()=>communityShowRequests(people);
-  }catch(e){if(valid())communitySetBody('<div class="ne-community-empty">好友列表读取失败：'+escapeHtml(e.message||'网络错误')+'</div>');}
+    root.querySelector('#neRequestsButton').onclick=()=>communityShowRequests(neCommunity.people);
+    root.querySelector('#neFriendSearch').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)communitySearchPlayers();};
+  }catch(e){if(valid()&&root.querySelector('#neFriendsList'))toast('好友列表刷新失败，已保留原内容。');else if(valid())communitySetBody('<div class="ne-community-empty">好友列表读取失败：'+escapeHtml(e.message||'网络错误')+'</div>');}
 }
 function communityRefreshFriends(){
   const btn=document.getElementById('neRequestsButton');
@@ -449,6 +568,9 @@ function communityRefreshFriends(){
   btn.setAttribute('aria-label','好友申请，'+n+' 条待处理');
   badge.textContent=n>99?'99+':n;
   badge.hidden=!n;
+  neInbox.friendCount=n;
+  communityPaintBadges();
+  if(neCommunity.search.length)communitySearchResults();
   document.getElementById('neFriendCount').textContent='好友列表 · '+neCommunity.friends.length;
   document.getElementById('neFriendsList').innerHTML=neCommunity.friends.length?
     neCommunity.friends.map(p=>communityRenderPerson(p,'friend')).join(''):
@@ -488,6 +610,7 @@ function communityShowRequests(people){
       if(accept&&person&&!neCommunity.friends.some(p=>p.auth_user_id===person.auth_user_id))neCommunity.friends.unshift(person);
       neCommunity.requests=neCommunity.requests.filter(r=>r.id!==req.id);
       communityRefreshFriends();
+      communitySyncInbox();
       if(!dlg.open)return;
       refresh();
       message.textContent=accept?'已成为好友。':'已拒绝好友申请。';
@@ -497,26 +620,44 @@ function communityShowRequests(people){
   };
 }
 function communityRenderPerson(p,kind){
-  return '<div class="ne-community-person">'+communityProfileAvatar(p)+'<div class="ne-community-person-main"><b>'+escapeHtml(p.nickname)+'</b><small>'+escapeHtml(p.explorer_id)+' · '+escapeHtml(p.faction_code||'')+'</small></div>'+
-    (kind==='friend'?'<button onclick="communityOpenDm(\''+p.auth_user_id+'\')">私信</button><button onclick="communityCreateFriendChallenge(\''+p.auth_user_id+'\')">PK</button><button onclick="communityRemoveFriend(\''+p.auth_user_id+'\')">删除</button>':'<button onclick="communitySendFriendRequest(\''+p.auth_user_id+'\')">加好友</button>')+'</div>';
+  const uid=p.auth_user_id;
+  const friend=kind==='friend'||neCommunity.friends.some(f=>f.auth_user_id===uid);
+  const incoming=neCommunity.requests.some(r=>r.sender_user_id===uid);
+  const action=friend?'<button onclick="communityOpenDm(\''+uid+'\')">私信</button>':
+    incoming?'<button onclick="communityShowRequests(neCommunity.people)">查看申请</button>':
+    neInbox.sent.has(uid)?'<button disabled>申请已发送</button>':
+    '<button onclick="communitySendFriendRequest(\''+uid+'\',this)">加好友</button>';
+  return '<div class="ne-community-person">'+communityProfileAvatar(p)+'<div class="ne-community-person-main"><b>'+escapeHtml(p.nickname)+'</b><small>'+escapeHtml(p.explorer_id)+' · '+escapeHtml(p.faction_code||'')+(friend&&kind==='search'?' · 已是好友':'')+'</small></div>'+action+
+    (kind==='friend'?'<button onclick="communityCreateFriendChallenge(\''+uid+'\')">PK</button><button onclick="communityRemoveFriend(\''+uid+'\')">删除</button>':'')+'</div>';
 }
 function communityRenderRequest(r,p){
   const id=escapeHtml(r.id);
   return '<div class="ne-community-person">'+(p?communityProfileAvatar(p):'')+'<div class="ne-community-person-main"><b>'+escapeHtml(p?.nickname||'探索者')+'</b><small>'+escapeHtml(p?.explorer_id||'档案暂不可用')+'</small></div>'+
     '<button type="button" data-request="'+id+'" data-accept="yes">同意</button><button type="button" data-request="'+id+'" data-accept="no">拒绝</button></div>';
 }
+function communitySearchResults(){
+  const root=document.getElementById('neFriendSearchResults');
+  if(root)root.innerHTML=neCommunity.search.map(p=>communityRenderPerson(p,'search')).join('')||'<div class="ne-community-muted">没有找到匹配的探索者。</div>';
+}
 async function communitySearchPlayers(){
   const q=document.getElementById('neFriendSearch')?.value.trim();if(!q)return;
-  const root=document.getElementById('neFriendSearchResults');if(root)root.innerHTML='<div class="ne-community-muted">搜索中…</div>';
+  const root=document.getElementById('neFriendSearchResults');
   const {data,error}=await neSupabase.from('community_member_directory').select('*').or('nickname.ilike.%'+q+'%,explorer_id.ilike.%'+q+'%').limit(20);
-  if(error){if(root)root.textContent='搜索失败：'+error.message;return;}
-  const rows=(data||[]).filter(x=>x.auth_user_id!==currentAuthUser.id);
-  if(root)root.innerHTML=rows.map(p=>communityRenderPerson(p,'search')).join('')||'<div class="ne-community-muted">没有找到匹配的探索者。</div>';
+  if(!root?.isConnected||q!==document.getElementById('neFriendSearch')?.value.trim())return;
+  if(error){toast('搜索失败：'+error.message);return;}
+  neCommunity.search=(data||[]).filter(x=>x.auth_user_id!==currentAuthUser.id);
+  communitySearchResults();
 }
-async function communitySendFriendRequest(userId){
-  const {error}=await neSupabase.from('community_friend_requests').insert({sender_user_id:currentAuthUser.id,receiver_user_id:userId,status:'pending'});
-  if(error){toast(error.code==='23505'?'好友申请已经发送。':'发送失败：'+error.message);return;}
-  toast('好友申请已发送。');communityLoadFriends();
+async function communitySendFriendRequest(userId,btn){
+  if(btn?.disabled||neInbox.sent.has(userId))return;
+  if(btn)btn.disabled=true;
+  try{
+    const {error}=await neSupabase.from('community_friend_requests').insert({sender_user_id:currentAuthUser.id,receiver_user_id:userId,status:'pending'});
+    if(error&&error.code!=='23505')throw error;
+    neInbox.sent.add(userId);
+    if(btn)btn.textContent='申请已发送';
+    toast('好友申请已发送。');
+  }catch(e){if(btn)btn.disabled=false;toast('申请未发送。'+e.message);}
 }
 async function communityRemoveFriend(userId){
   if(!confirm('确定删除这位好友吗？'))return;
@@ -533,56 +674,273 @@ async function communityOpenDm(friendId){
     if(q.error&&q.error.code==='23505')q=await neSupabase.from('community_dm_threads').select('id').eq('user_low',low).eq('user_high',high).single();
   }
   if(q.error){toast('无法建立私信：'+q.error.message);return;}
-  neCommunity.activeThread=q.data.id;neCommunity.tab='messages';render('community');
+  neCommunity.activeThread=q.data.id;
+  communitySetTab('messages');
 }
+// Unread indicators are scoped to this signed-in explorer. Database RLS limits
+// both the counts and the Realtime events to conversations they can access.
+const neInbox={
+ uid:null,channel:null,friendCount:0,sent:new Set(),unread:new Map(),
+ version:0,drafts:new Map(),sending:new Set(),reads:new Set(),acknowledged:new Map(),cache:new Map()
+};
+function communityBadge(button,n,dot=false){
+ if(!button)return;
+ let badge=button.querySelector('.ne-unread');
+ if(!n){badge?.remove();return;}
+ if(!badge){
+   badge=document.createElement('span');
+   badge.className='ne-unread'+(dot?' dot':'');
+   button.appendChild(badge);
+ }
+ badge.textContent=dot?'':n>99?'99+':String(n);
+ badge.setAttribute('aria-label',n+' 条待查看');
+}
+function communityPaintBadges(){
+ const messages=[...neInbox.unread.values()].reduce((total,n)=>total+n,0);
+ const arena=neInviteState.rows.filter(m=>m.status==='open'&&m.opponent_user_id===currentAuthUser?.id).length;
+ const counts={messages,arena,friends:neInbox.friendCount};
+ communityBadge(document.querySelector('[data-ne-group="social"]'),messages+arena+counts.friends,true);
+ for(const [tab,n] of Object.entries(counts))communityBadge(document.querySelector('.ne-community-tabs [data-tab="'+tab+'"]'),n);
+ for(const b of document.querySelectorAll('.ne-community-thread'))communityBadge(b,neInbox.unread.get(b.dataset.thread));
+}
+function communityEnsureInbox(){
+ const uid=currentAuthUser.id;
+ if(neInbox.uid===uid)return;
+ if(neInbox.channel)neSupabase.removeChannel(neInbox.channel);
+ neInbox.uid=uid;
+ for(const key of ['sent','unread','drafts','sending','reads','acknowledged','cache'])neInbox[key].clear();
+ Object.assign(neCommunity,{threads:[],requests:[],friends:[],search:[],activeThread:null});
+ neInbox.friendCount=0;
+ neInbox.channel=neSupabase.channel('community-inbox-'+uid)
+  .on('postgres_changes',{event:'*',schema:'public',table:'community_friend_requests'},()=>{
+    if(currentAuthUser?.id!==uid)return;
+    communitySyncInbox();
+    if(document.getElementById('neFriendsList'))communityLoadFriends();
+  })
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_dm_messages'},({new:row})=>{
+    if(currentAuthUser?.id!==uid)return;
+    if(document.getElementById('neCommunityMessages')){
+      if(!neCommunity.threads.some(t=>t.id===row.thread_id))communityLoadThreads();
+      else if(neCommunity.activeThread===row.thread_id)communityLoadMessages(row.thread_id);
+    }
+    communitySyncInbox();
+  }).subscribe();
+}
+async function communitySyncInbox(){
+ if(!authReady||!currentAuthUser||document.hidden)return;
+ communityEnsureInbox();
+ const uid=currentAuthUser.id,seq=++neInbox.version;
+ const [req,unread]=await Promise.all([
+   neSupabase.from('community_friend_requests').select('sender_user_id,receiver_user_id').eq('status','pending'),
+   neSupabase.rpc('community_unread_counts')
+ ]);
+ if(seq!==neInbox.version||uid!==currentAuthUser?.id)return;
+ if(!req.error){
+   const count=req.data.filter(r=>r.receiver_user_id===uid).length;
+   if(neInbox.friendCount!==count&&document.getElementById('neFriendsList'))communityLoadFriends();
+   neInbox.friendCount=count;
+   neInbox.sent=new Set(req.data.filter(r=>r.sender_user_id===uid).map(r=>r.receiver_user_id));
+ }
+ if(!unread.error){
+   const prev=neInbox.unread;
+   neInbox.unread=new Map(unread.data.map(x=>[x.thread_id,Number(x.unread_count)]));
+   const active=neCommunity.activeThread;
+   if(document.getElementById('neCommunityMessages')){
+     if([...neInbox.unread.keys()].some(id=>!neCommunity.threads.some(t=>t.id===id)))communityLoadThreads();
+     else if((neInbox.unread.get(active)||0)>(prev.get(active)||0))communityLoadMessages(active);
+     else communityMarkVisible();
+   }
+ }
+ communityPaintBadges();
+}
+document.addEventListener('visibilitychange',communitySyncInbox);
+setInterval(communitySyncInbox,20000);
+window.addEventListener('scroll',communityMarkVisible,{passive:true});
 async function communityLoadThreads(){
-  communitySetBody('<div class="ne-community-empty">正在读取私信…</div>');
-  const uid=currentAuthUser.id;
-  const {data,error}=await neSupabase.from('community_dm_threads').select('id,user_low,user_high,created_at').or('user_low.eq.'+uid+',user_high.eq.'+uid).order('created_at',{ascending:false});
-  if(error){communitySetBody('<div class="ne-community-empty">私信读取失败：'+escapeHtml(error.message)+'</div>');return;}
-  const threads=data||[];const ids=threads.map(t=>t.user_low===uid?t.user_high:t.user_low);
-  const dir=ids.length?await neSupabase.from('community_member_directory').select('auth_user_id,nickname,explorer_id,avatar_path').in('auth_user_id',ids):{data:[],error:null};
-  const people=Object.fromEntries((dir.data||[]).map(x=>[x.auth_user_id,x]));
-  neCommunity.threads=threads;neCommunity.threadPeople=people;
-  if(!threads.some(t=>t.id===neCommunity.activeThread))neCommunity.activeThread=threads[0]?.id||null;
-  if(state.page!=='community'||neCommunity.tab!=='messages')return;
-  communityRenderThreads(people);communityRefreshInviteCards();communityPollFriendPk();
-  if(neCommunity.activeThread)communityLoadMessages(neCommunity.activeThread);
-}
-function communityRenderThreads(people){
-  const uid=currentAuthUser.id;
-  const current=neCommunity.threads.find(t=>t.id===neCommunity.activeThread);
-  const other=current?(current.user_low===uid?current.user_high:current.user_low):null;
-  const partner=people[other];
-  const chatHeader=partner?'<div class="ne-chat-profile">'+communityProfileAvatar(partner)+'<b>'+escapeHtml(partner.nickname||'探索者')+'</b><button type="button" class="btn secondary" data-user="'+escapeHtml(other)+'" onclick="communityCreateFriendChallenge(this.dataset.user)">发起 PK</button></div>':'';
-  const list=neCommunity.threads.map(t=>{
-    const other=t.user_low===uid?t.user_high:t.user_low;const p=people[other]||{};
-    return '<button class="ne-community-thread '+(t.id===neCommunity.activeThread?'active':'')+'" onclick="communitySelectThread(\''+t.id+'\')">'+escapeHtml(p.nickname||'探索者')+'<br><small>'+escapeHtml(p.explorer_id||'')+'</small></button>';
-  }).join('');
-  communitySetBody('<div class="ne-community-chat"><div class="ne-community-threadlist"><div class="ne-community-muted" style="padding:6px">好友私信</div>'+list+'<div class="ne-community-muted" style="padding:8px 4px">私信仅对会话双方可见。屏蔽后无法继续互发消息。</div></div><div class="ne-community-chatbody">'+chatHeader+'<div id="neDmInvites" class="ne-dm-invites"></div><div id="neCommunityMessages" class="ne-community-messages"><div class="ne-community-muted">选择一个会话。</div></div><div class="ne-community-chat-compose"><input id="neDmInput" class="ne-community-field" maxlength="2000" placeholder="发送一条消息…"><button class="btn" onclick="communitySendDm()">发送</button></div></div></div>');
+ const root=document.getElementById('neCommunityBody'),uid=currentAuthUser.id;
+ if(!communityCurrent('messages',root))return;
+ const seq=root.version=(root.version||0)+1;
+ const valid=()=>communityCurrent('messages',root)&&seq===root.version&&uid===currentAuthUser?.id;
+ try{
+   const {data:threads,error}=await neSupabase.from('community_dm_threads').select('id,user_low,user_high,created_at')
+     .or('user_low.eq.'+uid+',user_high.eq.'+uid).order('created_at',{ascending:false});
+   if(error)throw error;
+   if(!valid())return;
+   const ids=threads.map(t=>t.user_low===uid?t.user_high:t.user_low);
+   const dir=ids.length?await neSupabase.from('community_member_directory').select('auth_user_id,nickname,explorer_id,avatar_path').in('auth_user_id',ids):{data:[]};
+   if(dir.error)throw dir.error;
+   if(!valid())return;
+   neCommunity.threads=threads;
+   neCommunity.threadPeople=Object.fromEntries(dir.data.map(p=>[p.auth_user_id,p]));
+   if(!threads.some(t=>t.id===neCommunity.activeThread))neCommunity.activeThread=threads.find(t=>neInbox.unread.has(t.id))?.id||threads[0]?.id||null;
+   if(!root.querySelector('.ne-community-chat')){
+     communitySetBody(`<div class="ne-community-chat">
+       <div class="ne-community-threadlist" aria-label="好友私信"></div>
+       <div class="ne-community-chatbody"><div id="neThreadHeader"></div><div id="neDmInvites" class="ne-dm-invites"></div>
+         <div id="neCommunityMessages" class="ne-community-messages" role="log"></div>
+         <form class="ne-community-chat-compose"><input id="neDmInput" class="ne-community-field" maxlength="2000" autocomplete="off" placeholder="发送一条消息…" aria-label="私信内容">
+         <button class="btn" id="neDmSend" type="submit">发送</button></form>
+         <div role="status" id="neDmStatus"></div>
+       </div></div>`);
+     const input=root.querySelector('#neDmInput');
+     input.oninput=()=>neInbox.drafts.set(input.dataset.thread,input.value);
+     input.form.onsubmit=e=>{e.preventDefault();communitySendDm();};
+     root.querySelector('#neCommunityMessages').onscroll=communityMarkVisible;
+   }
+   const list=root.querySelector('.ne-community-threadlist');
+   const html=threads.map(t=>{
+     const p=neCommunity.threadPeople[t.user_low===uid?t.user_high:t.user_low];
+     return '<button class="ne-community-thread" data-thread="'+t.id+'"><b>'+escapeHtml(p?.nickname||'探索者')+'</b><small>'+escapeHtml(p?.explorer_id||'')+'</small></button>';
+   }).join('');
+   if(list.lastHTML!==html){
+     list.innerHTML=html||'<div class="ne-community-muted">还没有会话</div>';
+     list.lastHTML=html;
+     list.onclick=e=>{const btn=e.target.closest('[data-thread]');if(btn)communitySelectThread(btn.dataset.thread);};
+   }
+   communitySelectThread(neCommunity.activeThread);
+   communityPollFriendPk();
+ }catch(e){
+   if(!valid())return;
+   if(root.querySelector('.ne-community-chat'))toast('私信刷新失败，保留原会话。');
+   else communitySetBody('<div class="ne-community-empty">私信暂时无法读取。<button onclick="communityLoadThreads()">重试</button></div>');
+ }
 }
 function communitySelectThread(id){
-  neCommunity.activeThread=id;communityLoadThreads();
+ const input=document.getElementById('neDmInput'),log=document.getElementById('neCommunityMessages');
+ const t=neCommunity.threads.find(t=>t.id===id);
+ const other=t&&(t.user_low===currentAuthUser.id?t.user_high:t.user_low);
+ const p=neCommunity.threadPeople[other];
+ neCommunity.activeThread=id;
+ for(const b of document.querySelectorAll('.ne-community-thread'))b.classList.toggle('active',b.dataset.thread===id);
+ communityPaintBadges();
+ if(input.dataset.thread!==(id||'')){
+   const selected=document.querySelector('.ne-community-thread.active');
+   if(selected){
+     const container=selected.parentElement;
+     if(innerWidth<=760)container.scrollLeft+=selected.getBoundingClientRect().left-container.getBoundingClientRect().left-8;
+   }
+   input.dataset.thread=id||'';
+   input.value=neInbox.drafts.get(id)||'';
+   document.getElementById('neDmStatus').textContent='';
+   document.getElementById('neThreadHeader').innerHTML=p?
+     '<div class="ne-chat-profile">'+communityProfileAvatar(p)+'<b>'+escapeHtml(p.nickname||'探索者')+'</b><button type="button" class="btn secondary" data-user="'+escapeHtml(other)+'" onclick="communityCreateFriendChallenge(this.dataset.user)">发起 PK</button></div>':'';
+   log.replaceChildren();
+   if(!t)log.innerHTML='<div class="ne-community-muted">从好友列表点「私信」开始聊天。</div>';
+   else if(neInbox.cache.has(id))communityPaintMessages(log,neInbox.cache.get(id),true);
+   else log.innerHTML='<div class="ne-community-muted">正在读取这段对话…</div>';
+ }
+ input.disabled=!t;
+ communitySendState();
+ communityRefreshInviteCards();
+ if(t)communityLoadMessages(id);
 }
-async function communityLoadMessages(threadId){
-  if(neCommunity.dmChannel){neSupabase.removeChannel(neCommunity.dmChannel);neCommunity.dmChannel=null;}
-  const {data,error}=await neSupabase.from('community_dm_messages').select('id,sender_user_id,content,created_at').eq('thread_id',threadId).order('created_at',{ascending:true}).limit(100);
-  const root=document.getElementById('neCommunityMessages');if(!root||state.page!=='community'||neCommunity.tab!=='messages'||neCommunity.activeThread!==threadId)return;
-  if(error){root.textContent='消息读取失败：'+error.message;return;}
-  root.innerHTML=(data||[]).map(m=>'<div class="ne-community-bubble '+(m.sender_user_id===currentAuthUser.id?'mine':'')+'">'+escapeHtml(m.content)+'<div class="ne-community-meta">'+escapeHtml(communityTime(m.created_at))+'</div></div>').join('')||'<div class="ne-community-muted">会话已建立，发送第一条消息吧。</div>';
-  root.scrollTop=root.scrollHeight;
-  neCommunity.dmChannel=neSupabase.channel('ne-dm-'+threadId).on('postgres_changes',{event:'INSERT',schema:'public',table:'community_dm_messages',filter:'thread_id=eq.'+threadId},function(){if(state.page==='community'&&neCommunity.tab==='messages')communityLoadMessages(threadId);}).subscribe();
+function communitySendState(){
+ const btn=document.getElementById('neDmSend');
+ if(!btn)return;
+ const busy=neInbox.sending.has(neCommunity.activeThread);
+ btn.disabled=busy||!neCommunity.activeThread;
+ btn.textContent=busy?'发送中…':'发送';
+}
+function communityAtBottom(root){return root.scrollHeight-root.clientHeight-root.scrollTop<35;}
+function communityPaintMessages(root,rows,jump){
+ const follow=jump||communityAtBottom(root);
+ const oldTop=root.scrollTop;
+ if(!rows.length){
+   root.innerHTML='<div class="ne-community-muted">会话已建立，发送第一条消息吧。</div>';
+   return;
+ }
+ const current=new Map([...root.children].map(node=>[node.dataset.id,node]));
+ const ids=new Set(rows.map(r=>r.id));
+ for(const [id,node] of current)if(!ids.has(id))node.remove();
+ let next=root.firstElementChild;
+ for(const row of rows){
+   let node=current.get(row.id);
+   if(!node){
+     node=document.createElement('div');
+     node.className='ne-community-bubble'+(row.sender_user_id===currentAuthUser.id?' mine':'');
+     node.dataset.id=row.id;
+     node.textContent=row.content;
+     const date=document.createElement('div');
+     date.className='ne-community-meta';date.textContent=communityTime(row.created_at);node.appendChild(date);
+     root.insertBefore(node,next);
+   }
+   next=node.nextElementSibling;
+ }
+ root.scrollTop=follow?root.scrollHeight:oldTop;
+}
+async function communityLoadMessages(id,jump=false){
+ const root=document.getElementById('neCommunityMessages');
+ if(!root||neCommunity.activeThread!==id)return;
+ const seq=root.version=(root.version||0)+1;
+ const {data,error}=await neSupabase.from('community_dm_messages').select('id,sender_user_id,content,created_at,read_at')
+   .eq('thread_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
+ if(!root.isConnected||neCommunity.activeThread!==id||seq!==root.version)return;
+ if(error){document.getElementById('neDmStatus').textContent='消息加载失败。请重新选择会话。';return;}
+ const rows=data.reverse();
+ neInbox.cache.set(id,rows);
+ communityPaintMessages(root,rows,jump);
+ communityMarkVisible();
+}
+async function communityMarkVisible(){
+ const id=neCommunity.activeThread,log=document.getElementById('neCommunityMessages');
+ if(!id||!log||document.hidden||neInbox.reads.has(id)||!communityAtBottom(log))return;
+ const rows=neInbox.cache.get(id),uid=currentAuthUser?.id;
+ const incoming=rows?.findLast(m=>m.sender_user_id!==uid&&!m.read_at);
+ if(!incoming||neInbox.acknowledged.get(id)===incoming.id)return;
+ const rect=log.lastElementChild?.getBoundingClientRect();
+ const nav=document.querySelector('.ne-mobile-nav')?.getBoundingClientRect();
+ if(!rect||rect.bottom<75||rect.top>=(innerWidth<=600&&nav?nav.top:innerHeight))return;
+ neInbox.reads.add(id);
+ try{
+   const last=rows.at(-1),now=new Date().toISOString();
+   const {error}=await neSupabase.from('community_dm_messages').update({read_at:now})
+     .eq('thread_id',id).neq('sender_user_id',uid).is('read_at',null).lte('created_at',last.created_at);
+   if(error)throw error;
+   if(currentAuthUser?.id!==uid)return;
+   // Ignore a stale read from an overlapping fetch. The next inbox poll reconciles
+   // counts without recursively loading this same thread and writing again.
+   neInbox.acknowledged.set(id,incoming.id);
+   const latest=neInbox.cache.get(id)||rows;
+   for(const row of latest)if(row.sender_user_id!==uid&&!row.read_at&&row.created_at<=last.created_at)row.read_at=now;
+   if(latest.some(m=>m.sender_user_id!==uid&&!m.read_at)){
+     requestAnimationFrame(communityMarkVisible);
+     return;
+   }
+   neInbox.version++;
+   neInbox.unread.delete(id);
+   communityPaintBadges();
+ }catch(e){console.warn('Read status unavailable',e);}
+ finally{neInbox.reads.delete(id);}
 }
 async function communitySendDm(){
-  const input=document.getElementById('neDmInput');const content=input?.value.trim();if(!content||!neCommunity.activeThread)return;
-  const {error}=await neSupabase.from('community_dm_messages').insert({thread_id:neCommunity.activeThread,sender_user_id:currentAuthUser.id,content});
-  if(error){toast('消息发送失败：'+error.message);return;}
-  input.value='';communityLoadMessages(neCommunity.activeThread);
+ const input=document.getElementById('neDmInput'),id=neCommunity.activeThread;
+ const draft=input?.value||'',content=draft.trim();
+ if(!input||!id||input.dataset.thread!==id){toast('请先从好友列表选择私信对象。');return;}
+ if(!content){toast('请先输入消息。');return;}
+ if(neInbox.sending.has(id))return;
+ const uid=currentAuthUser.id;
+ neInbox.sending.add(id);
+ communitySendState();
+ const status=document.getElementById('neDmStatus');
+ status.textContent='';
+ try{
+   const {error}=await neSupabase.from('community_dm_messages').insert({thread_id:id,sender_user_id:uid,content});
+   if(error)throw error;
+   if(uid!==currentAuthUser?.id)return;
+   if(neInbox.drafts.get(id)===draft)neInbox.drafts.delete(id);
+   if(input.dataset.thread===id&&input.value===draft)input.value='';
+   if(neCommunity.activeThread===id)communityLoadMessages(id,true);
+ }catch(e){
+   const msg='消息发送失败，请检查连接和好友关系后重试。';
+   if(input.dataset.thread===id)status.textContent=msg;
+   else toast(msg);
+ }finally{neInbox.sending.delete(id);communitySendState();}
 }
 async function communityLoadArena(){
-  communitySetBody('<div class="ne-community-empty">正在连接文明竞技场…</div>');
+  const arena=document.getElementById('neCommunityBody');
   const uid=currentAuthUser.id;
   const {data,error}=await neSupabase.from('pk_matches').select('id,challenger_user_id,opponent_user_id,challenge_type,status,max_vocab_level,created_at').or('challenger_user_id.eq.'+uid+',opponent_user_id.eq.'+uid).in('status',['open','in_progress']).order('created_at',{ascending:false}).limit(30);
+  if(!communityCurrent('arena',arena))return;
   if(error){communitySetBody('<div class="ne-community-empty">竞技场暂时无法读取：'+escapeHtml(error.message)+'</div>');return;}
   neCommunity.arenaMatches=data||[];
   const open=neCommunity.arenaMatches.filter(m=>m.status==='open'&&m.challenger_user_id!==uid);
@@ -592,6 +950,7 @@ async function communityLoadArena(){
   const dir=dirIds.length?await neSupabase.from('community_member_directory').select('auth_user_id,nickname,explorer_id').in('auth_user_id',dirIds):{data:[]};
   const people=Object.fromEntries((dir.data||[]).map(x=>[x.auth_user_id,x]));
   const aiRes=await neSupabase.from('ai_players').select('code,display_name,vocabulary_level').eq('is_official',true).eq('is_active',true).order('vocabulary_level');
+  if(!communityCurrent('arena',arena)||neCommunity.timer)return;
   const tiers=(aiRes.data||[]).filter(a=>['PATHFINDER','SENTINEL','ARCHITECT','NEW_EARTH_AI'].includes(a.code));
   const tierCards=tiers.map((a,i)=>'<button type="button" class="ne-ai-tier tier-'+i+'" onclick="communityStartAiPk(\''+a.code+'\')"><span class="ne-ai-orb" aria-hidden="true">0'+(i+1)+'</span><span class="ne-ai-code">LEVEL 0'+(i+1)+' / AI SIMULATOR</span><b>'+escapeHtml(a.display_name)+'</b><strong>'+Number(a.vocabulary_level).toLocaleString()+'</strong><small>模拟词汇等级 · '+['入门','进阶','高阶','顶级'][i]+'</small><span class="ne-ai-action">挑战 →</span></button>').join('');
   communitySetBody('<div class="ne-community-layout"><div class="ne-community-stack"><section class="ne-community-panel ne-ai-command"><div class="ne-community-kicker">OFFICIAL AI CHALLENGE / 竞技控制中心</div><h3>选择你的 AI 对手</h3><p class="ne-community-muted">四个独立的服务器端竞技模拟器，拥有不同的模拟正确率与反应速度。</p><div class="ne-ai-grid">'+(tierCards||'<div class="ne-community-empty">AI 列表暂时无法读取，请重新进入竞技场。</div>')+'</div><p class="ne-community-muted">20题 · 150秒 · 12词义 + 8阅读。题库现有119个词条，题目难度档为2,000 / 5,000 / 10,000；8,000档AI暂以现有题库出题。等级不等于实际词库规模。</p></section>'+
@@ -649,7 +1008,8 @@ function communitySetPkState(matchId,type,level,questions,answeredCount,startedA
   const startMs=startedAt?new Date(startedAt).getTime():Date.now();
   neCommunity.secondsLeft=Math.max(0,150-Math.floor((Date.now()-startMs)/1000));
   neCommunity.pk={matchId:matchId,type:type,level:level,questions:questions,index:Math.min(20,answeredCount||0),startedAt:startMs,answers:[],waiting:false,result:null,submitting:false,aiName:aiName||'NEW EARTH AI'};
-  neCommunity.tab='arena';communityRenderPk();
+  if(neCommunity.tab!=='arena')communitySetTab('arena');
+  communityRenderPk();
   if(neCommunity.timer)clearInterval(neCommunity.timer);
   neCommunity.timer=setInterval(function(){
     if(!neCommunity.pk)return;
@@ -660,6 +1020,7 @@ function communitySetPkState(matchId,type,level,questions,answeredCount,startedA
   },500);
 }
 function communityRenderPk(){
+  if(state.page!=='community'||neCommunity.tab!=='arena')return;
   if(neBroadcastSession.active)neStopTicker();
   const pk=neCommunity.pk;if(!pk)return;
   const q=pk.questions[pk.index];
@@ -691,7 +1052,7 @@ async function communityFinishPk(){
   if(error){
     if(pk.type==='human'&&String(error.message).includes('双方尚未完成')){
       pk.waiting=true;
-      communitySetBody('<section class="ne-community-result"><div class="ne-community-kicker">WAITING FOR OPPONENT</div><h3>你的答卷已提交。</h3><p class="ne-community-muted">对手尚未完成答题，比赛结束后会自动显示最终成绩。</p></section>');
+      if(state.page==='community'&&neCommunity.tab==='arena')communitySetBody('<section class="ne-community-result"><div class="ne-community-kicker">WAITING FOR OPPONENT</div><h3>你的答卷已提交。</h3><p class="ne-community-muted">对手尚未完成答题，比赛结束后会自动显示最终成绩。</p></section>');
       communityWatchHumanPk(pk.matchId);return;
     }
     toast('比赛结算失败：'+error.message);return;
@@ -723,10 +1084,12 @@ function communityRenderPkResult(result,type){
 pages.community=communityPage;
 const neOriginalRender=render;
 render=function(page){
+  if(state.page==='community')communityRememberTab();
   if(page!=='community')communityCleanup();
   const result=neOriginalRender(page);
   if(page==='rankings')setTimeout(communityEnhanceRankings,0);
   setTimeout(communityPollFriendPk,0);
+  if(neInbox.uid!==currentAuthUser?.id||page==='community')setTimeout(communitySyncInbox,0);
   setTimeout(nePollGlobalBroadcast,0);
   return result;
 };
@@ -746,9 +1109,14 @@ async function communityEnhanceRankings(){
   (comments.data||[]).forEach(x=>commentCounts[x.building_id]=(commentCounts[x.building_id]||0)+1);
   cards.forEach(card=>{
     const id=card.getAttribute('data-building-id');if(!id)return;
-    const old=card.querySelector('.ne-building-community-actions');if(old)old.remove();
+    const old=card.querySelector('.ne-building-community-actions');
+    if(old){
+      communityPaintLike(old.querySelector('[data-building-like]'),mine.has(id),counts[id]||0);
+      old.querySelector('[data-building-comments]').textContent='评论 '+(commentCounts[id]||0);
+      return;
+    }
     const box=document.createElement('div');box.className='ne-building-community-actions ne-community-actions';box.style.gridColumn='1/-1';
-    box.innerHTML='<button class="'+(mine.has(id)?'active':'')+'" onclick="event.stopPropagation();communityToggleBuildingLike(\''+id+'\')">♡ '+(counts[id]||0)+' 点赞</button><button onclick="event.stopPropagation();communityToggleBuildingComments(\''+id+'\')">评论 '+(commentCounts[id]||0)+'</button><div id="neBuildingComments-'+id+'" style="grid-column:1/-1"></div>';
+    box.innerHTML='<button data-building-like="'+id+'" class="'+(mine.has(id)?'active':'')+'" onclick="event.stopPropagation();communityToggleBuildingLike(\''+id+'\')">♡ '+(counts[id]||0)+' 点赞</button><button data-building-comments="'+id+'" onclick="event.stopPropagation();communityToggleBuildingComments(\''+id+'\',this)">评论 '+(commentCounts[id]||0)+'</button><div data-discussion="'+id+'" style="grid-column:1/-1"></div>';
     box.addEventListener('click',function(e){e.stopPropagation();});
     card.appendChild(box);
   });
@@ -769,7 +1137,7 @@ function communityPublicProfilePage(){
  if(p.error)return '<section class="ne-community-panel"><button class="btn secondary" onclick="communityLeavePlayerProfile()">← 返回</button><h2>档案暂不可用</h2><p>'+escapeHtml(p.error)+'</p></section>';
  const n=v=>Number(v||0).toLocaleString();
  const items=(arr,fn)=>arr?.length?arr.map(fn).join(''):'<p class="ne-community-muted">暂无公开记录。</p>';
- const actions=p.is_self?'':p.is_friend?'<button class="btn" data-user="'+escapeHtml(p.user_id)+'" onclick="communityOpenDm(this.dataset.user)">私信</button><button class="btn secondary" data-user="'+escapeHtml(p.user_id)+'" onclick="communityCreateFriendChallenge(this.dataset.user)">发起 PK</button>':'<button class="btn" data-user="'+escapeHtml(p.user_id)+'" onclick="communitySendProfileFriend(this.dataset.user)">加好友</button>';
+ const actions=p.is_self?'':p.is_friend?'<button class="btn" data-user="'+escapeHtml(p.user_id)+'" onclick="communityOpenDm(this.dataset.user)">私信</button><button class="btn secondary" data-user="'+escapeHtml(p.user_id)+'" onclick="communityCreateFriendChallenge(this.dataset.user)">发起 PK</button>':'<button class="btn" data-user="'+escapeHtml(p.user_id)+'" onclick="communitySendFriendRequest(this.dataset.user,this)"'+(neInbox.sent.has(p.user_id)?' disabled>申请已发送':' >加好友')+'</button>';
  return '<div class="ne-public-profile"><button class="btn secondary" onclick="communityLeavePlayerProfile()">← 返回上一页</button><section class="ne-profile-hero"><div class="ne-community-kicker">EXPLORER DOSSIER / 玩家主页</div><div class="ne-profile-identity">'+communityProfileAvatar(p)+'<div><h2>'+escapeHtml(p.nickname)+'</h2><p>'+escapeHtml(p.explorer_id)+' · '+escapeHtml(p.faction_code||'')+'</p></div></div><div class="ne-community-row">'+actions+(!p.is_self?'<button class="btn secondary" data-user="'+escapeHtml(p.user_id)+'" onclick="communityBlockUser(this.dataset.user)">屏蔽</button>':'')+'</div></section><div class="grid three ne-profile-metrics"><div class="panel"><div class="eyebrow">词汇估算</div><div class="metric">'+(p.assessment_completed?n(p.vocabulary_estimate):'未测评')+'</div></div><div class="panel"><div class="eyebrow">个人造物影响力</div><div class="metric">'+n(p.creation_influence)+'</div></div><div class="panel"><div class="eyebrow">世界遗产影响力</div><div class="metric">'+n(p.heritage_influence)+'</div></div></div><div class="grid two"><section class="ne-community-panel"><h3>个人造物</h3>'+items(p.creations,x=>'<div class="leader"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.style||'')+' · '+n(x.level)+'级</small></div><span class="score">'+n(x.influence_points)+'</span></div>')+'</section><section class="ne-community-panel"><h3>已重建世界遗产</h3>'+items(p.heritage,x=>'<div class="leader"><div><strong>'+escapeHtml(x.name_zh||x.name_en)+'</strong></div><span class="score">'+n(x.game_influence)+'</span></div>')+'</section></div></div>';
 }
 pages.playerPublic=communityPublicProfilePage;
@@ -787,10 +1155,6 @@ async function communityOpenPlayerProfile(explorerId){
  const main=document.getElementById('main');if(main&&state.page==='playerPublic')main.innerHTML=communityPublicProfilePage();
 }
 function communityLeavePlayerProfile(){++neProfileGeneration;render(pages[neProfileBack]?neProfileBack:'rankings')}
-async function communitySendProfileFriend(uid){
- const {error}=await neSupabase.from('community_friend_requests').insert({sender_user_id:currentAuthUser.id,receiver_user_id:uid,status:'pending'});
- toast(error?(error.code==='23505'?'好友申请已经发送。':'申请未发送。'):'好友申请已发送。');
-}
 const neInviteState={rows:[],seen:new Set(),polling:false,uid:null,channel:null,acting:false,shown:null};
 function communityInviteActions(m){
  const id=escapeHtml(m.id),mine=m.challenger_user_id===currentAuthUser.id;
@@ -808,6 +1172,7 @@ function communityRefreshInviteCards(){
  const t=neCommunity.threads.find(x=>x.id===neCommunity.activeThread);if(!t){root.innerHTML='';return;}
  const uid=currentAuthUser.id,other=t.user_low===uid?t.user_high:t.user_low;
  const rows=neInviteState.rows.filter(m=>m.other_user_id===other).slice(0,10).reverse();
+ const signature=JSON.stringify(rows);if(root.inviteSignature===signature)return;root.inviteSignature=signature;
  root.innerHTML=rows.length?'<div class="ne-community-muted">对战邀请记录</div>'+rows.map(communityInviteCard).join(''):'';
 }
 function communityDismissInvite(){
@@ -844,7 +1209,7 @@ async function communityPollFriendPk(){
   const {data,error}=await neSupabase.rpc('get_friend_pk_inbox');
   if(error)throw error;
   if(currentAuthUser?.id!==uid)return;
-  neInviteState.rows=Array.isArray(data)?data:[];communityRefreshInviteCards();communityMaybeShowInvite();
+  neInviteState.rows=Array.isArray(data)?data:[];communityPaintBadges();communityRefreshInviteCards();communityMaybeShowInvite();
  }catch(e){console.warn('Friend invite sync unavailable',e);}
  finally{neInviteState.polling=false;}
 }
@@ -865,7 +1230,7 @@ async function communityRespondInvite(id,action){
   const {data,error}=await neSupabase.rpc('get_pk_match_questions',{p_match_id:id});if(error)throw error;
   if(!data.questions||data.questions.length!==20)throw Error('比赛题目尚未准备好。');
   communityDismissInvite();neCommunity.inviteJoining=true;
-  neCommunity.tab='arena';render('community');
+  communitySetTab('arena');
   communitySetPkState(id,'human',data.max_vocab_level,data.questions,data.answered_count||0,data.started_at,data.ai_name);
  }catch(e){toast('邀请操作未完成：'+(e.message||'请稍后重试'));}
  finally{neCommunity.inviteJoining=false;neInviteState.acting=false;communityPollFriendPk();}

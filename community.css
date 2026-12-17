@@ -269,3 +269,56 @@ html:has(.ne-community-dialog[open]){overflow:hidden;scroll-behavior:auto}
  .ne-rival small{font-size:9px}
  .ne-overview-links button{font-size:11px;gap:3px}
 }
+
+/* Keep notification counts outside the label's line box. */
+.ne-community-tabs{scroll-margin-top:94px}
+.ne-community-tabs button,.ne-community-thread,[data-ne-group="social"]{position:relative}
+.ne-unread{
+ position:absolute;right:-5px;top:-7px;z-index:2;pointer-events:none;
+ display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;
+ border-radius:12px;background:#d93453;color:white;box-shadow:0 0 0 2px #071622;
+ font:700 10px/1 var(--sans);letter-spacing:0
+}
+.ne-unread.dot{width:9px;min-width:0;height:9px;padding:0;top:50%;right:14px;transform:translateY(-50%);background:#ff5269}
+.ne-community-tabs button{min-height:39px}
+.ne-community-thread .ne-unread{right:4px;top:5px}
+.ne-community-thread{padding:10px 24px 10px 9px;min-width:0}
+.ne-community-thread b,.ne-community-thread small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ne-community-thread b{font-size:13px;font-weight:600;line-height:1.55}
+.ne-community-thread small{font:10px var(--mono);color:#89a9bc;margin-top:3px}
+.ne-community-thread.active{color:#d8f8ff;background:#15394e;border-color:#4089a4}
+.ne-community-thread.active b{color:#8cecff}
+.ne-community-bubble{font-size:13px;flex-shrink:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ne-community-messages{overscroll-behavior:contain}
+.ne-community-chat-compose button{flex:none}
+.ne-community-chat-compose input{font-size:14px}
+#neDmStatus:not(:empty){padding:0 12px 10px;font-size:12px;color:#ffb5a2}
+.ne-community button:disabled{opacity:.63;cursor:default}
+.ne-community-actions button[aria-pressed=true]{color:#98eeff;background:#174359;border-color:#54bcd7}
+.ne-community-comment .btn{flex:none}
+.ne-community-post{overflow-anchor:auto}
+.ne-chat-profile b{font-size:14px}
+@media(max-width:900px){
+ .ne-unread.dot{top:7px;right:calc(50% - 24px);transform:none}
+ .ne-community-tabs{scroll-margin-top:182px}
+}
+@media(max-width:760px){
+ .ne-community-chat{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0}
+ .ne-community-threadlist{display:flex;align-items:center;gap:6px;max-height:none;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px;overscroll-behavior-x:contain}
+ .ne-community-thread{flex:0 0 146px;padding:7px 21px 8px 9px;margin:0}
+ .ne-community-thread b{font-size:12px}
+ .ne-community-thread small{font-size:9px}
+ .ne-community-messages{min-height:200px;height:clamp(210px,37dvh,385px);flex:auto;max-height:none;padding:12px;gap:10px}
+ .ne-community-chat-compose .ne-community-field,.ne-community-comment input{font-size:16px}
+ .ne-chat-profile{flex-wrap:nowrap}
+ .ne-chat-profile .btn{flex:none}
+ .ne-community-chat-compose{padding:9px}
+ .ne-community-chat-compose .btn{min-width:62px}
+ .ne-community-bubble{max-width:90%}
+}
+@media(max-width:600px){
+ .ne-community-tabs{scroll-margin-top:74px}
+ .ne-unread.dot{top:3px;right:calc(50% - 16px)}
+ .ne-community-tabs button{padding:9px 10px}
+}
+@media(max-width:365px){.ne-community-tabs button{padding:9px 6px}}
