@@ -107,3 +107,66 @@
  #main .hero-command .hero-hud-top{left:12px;right:12px;font-size:7px}
 }
 @media(prefers-reduced-motion:reduce){#worldScene .wf-map,.hero-command .orbit-ring{animation:none}}
+
+/* Intrinsic rows keep every archive entry legible, even at 100 sites. */
+#heritageArchiveList{grid-auto-rows:max-content;min-height:0;overflow-y:auto;scrollbar-color:#377999 #0b2033}
+#heritageArchiveList .archive-site-row{min-height:180px;position:relative}
+#heritageArchiveList .archive-site-thumb{flex-shrink:0;background:radial-gradient(ellipse at center,#135676,#0c2037)}
+#heritageArchiveList .archive-site-copy{flex:none;width:100%;text-align:left}
+#heritageArchiveList .archive-site-copy strong{font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#heritageArchiveList .archive-site-copy small{font-size:10px}
+.archive-left .archive-filters,.archive-left .archive-search,.archive-left .archive-panel-heading,.archive-left .archive-list-footer{flex-shrink:0}
+#main .ne-pulse{position:relative;isolation:isolate;overflow:hidden;border:1px solid #75c7ff69;border-radius:15px;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 3.4%;margin-bottom:17px;background:#071731}
+.ne-pulse small{display:flex;gap:12px;align-items:center;font:600 11px/1.4 var(--mono);letter-spacing:.18em;color:#77faff}
+.ne-pulse small:before{content:'';width:26px;height:9px;transform:skew(-25deg);background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);filter:drop-shadow(0 0 6px #51f4ff)}
+#main .ne-pulse h1{font:800 clamp(25px,3vw,42px)/1.32 system-ui;letter-spacing:.05em;margin:10px 0 8px;color:#edfaff;text-wrap:balance;text-shadow:0 0 20px #409dff89}
+.ne-pulse p{color:#c3def0;line-height:1.7;font-size:13px;margin:4px 0 0;text-wrap:pretty}
+.ne-pulse button{flex:none}
+#main .ne-signal{background:linear-gradient(100deg,#061a39 5%,#08377390 50%,transparent 72%),url(assets/aurora.svg) right center/auto 100% no-repeat,radial-gradient(ellipse at 77% 53%,#006ed2,#38297b 34%,#081936 78%)}
+#main .ne-signal .btn{background:#041d3bdf;border:1px solid #83faff;color:#e6ffff;box-shadow:0 0 24px #3bb7ff55,inset 0 0 13px #3678fe66}
+#main .ne-base-head{background:linear-gradient(92deg,#051d30 10%,#053243c9 54%,#0a234733),url(assets/aurora.svg) right center/auto 100% no-repeat,#0d3c59}
+#main .ne-base-head h1{font-size:clamp(23px,2.3vw,38px)}
+.ne-base-head .ne-base-risk{color:#ffdfa0;padding:5px 0 5px 12px;border-left:3px solid #ffc676;font-size:15px;margin:12px 0;background:linear-gradient(90deg,#d6681329,transparent)}
+#main .ne-forge{background:linear-gradient(90deg,#070e28 0%,#101536 20%,#101536bc 43%,transparent 70%),url(assets/storm-city.svg) right center/auto 100% no-repeat,#101536;min-height:210px}
+.ne-forge small{color:#bbcbff}
+#main .ne-forge h1{text-shadow:0 2px 5px #090931,0 0 21px #9684ff}
+#main[data-ne-view=workshop]>.grid>.panel:first-child{background:radial-gradient(ellipse at 91% 0,#4642a44a,transparent 36%),#091a30!important;border-radius:15px;border-color:#807cff78!important}
+#main[data-ne-view=workshop] .choice button{border-radius:7px}
+#main[data-ne-view=workshop] .choice button.selected{background:linear-gradient(110deg,#2446a6,#433886);color:white;border-color:#96dcff;box-shadow:inset 0 0 12px #6ceaff38,0 0 12px #8568ff55}
+#worldScene .wf-sphere{box-shadow:0 0 1px 2px #d0ffff,0 0 12px 5px #38eaff,0 0 30px 9px #008bff,0 0 68px 21px #124bffaf,0 0 104px 35px #532cfc5c}
+#worldScene .wf-sphere:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset -9px 7px 21px #177aff99,inset 6px -5px 18px #02dfff99;pointer-events:none}
+#worldScene .wf-orbit{border-color:#77efffad;box-shadow:0 0 7px #2991ff7a}
+#worldScene .wf-orbit-two{display:block;inset:36% -9%;transform:rotate(23deg);border:1px solid #849cff8a;box-shadow:0 0 8px #4476fa77}
+#worldScene .wf-orbit-two:after{content:"";position:absolute;right:12%;top:15%;background:#fff;border-radius:50%;width:6px;height:6px;box-shadow:0 0 11px 3px #739dff}
+#main .hero-command h2{font-family:'Arial Black',system-ui,sans-serif;font-weight:900;line-height:1.11;letter-spacing:-.025em;font-size:clamp(22px,4.32cqw,58px);text-shadow:0 0 20px #338aff55;transform:skew(-5deg);color:#f1fbff}
+#main .hero-command .eyebrow{letter-spacing:.24em;color:#81f5ff}
+@supports(background-clip:text){
+ #main .hero-command h2 span,#main .ne-signal h1{background:linear-gradient(109deg,#fff 3%,#89ffff 35%,#8abfff 67%,#eac6ff 92%);background-clip:text;color:transparent;filter:drop-shadow(0 0 9px #27c3ff53);text-shadow:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ne-forge:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 77% 39%,#86cdff65,transparent 34%);animation:neThunder 8s ease-in-out infinite}
+ @keyframes neThunder{0%,52%,86%,100%{opacity:0}64%{opacity:.85}}
+}
+@container(max-width:680px){#main .hero-command h2{font-size:clamp(22px,7.8cqw,37px)}}
+@media(max-width:950px){
+ #main .ne-signal{align-items:start;flex-direction:column;gap:14px;background-size:auto,auto 100%,auto;background-position:center,120% center,center}
+ #main .ne-signal p,.ne-forge p{max-width:70%}
+}
+@media(max-width:650px){
+ #main .ne-pulse{padding:18px 16px}
+ .ne-pulse small{font-size:9px;letter-spacing:.1em}
+ .ne-pulse p{font-size:12px}
+ #main .ne-signal{background:linear-gradient(90deg,#031a36f5,#103272a6 66%,transparent),url(assets/aurora.svg) 53% center/auto 100%,#2c3486}
+ #main .ne-signal h1{font-size:clamp(20px,6vw,29px)}
+ #main .ne-signal p{max-width:85%}
+ #main .ne-base-head h1{font-size:clamp(19px,5.6vw,25px)}
+ .ne-base-head .ne-base-risk{font-size:13px}
+ #main .ne-forge{align-items:end;min-height:237px;background:linear-gradient(0deg,#07142b 4%,#091333e6 39%,transparent 74%),url(assets/storm-city.svg) 80% top/auto 75% no-repeat,#07142b}
+ #main .ne-forge p{max-width:100%}
+ #main .ne-forge h1{font-size:clamp(19px,5.65vw,26px);margin:6px 0}
+}
+.ne-base-head :is(h1,.ne-base-risk) span{display:inline-block}
+@media(max-width:650px){
+ #main .ne-base-head h1 span{display:block}
+ #main .ne-signal{background-position:0,31% center,0}
+}

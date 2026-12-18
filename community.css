@@ -608,3 +608,33 @@ html:has(.ne-community-dialog[open]){overflow:hidden;scroll-behavior:auto}
  .ne-community-post > .ne-broadcast.ne-broadcast-iceblue > .ne-broadcast-body{max-width:100%;font-size:12px}
  .ne-community-post > .ne-broadcast.ne-broadcast-iceblue > .ne-broadcast-kicker{max-width:100%;font-size:10px}
 }
+
+/* Light writing surface and feed. Rich media keep their original palettes. */
+#neCommunityFeed>.ne-community-post,#neCommunityBody>.ne-community-panel:has(#neCommunityText){
+ color:#102e46;background:radial-gradient(ellipse at top right,#a5fff5a6,transparent 42%),linear-gradient(120deg,#f5fdff,#dcf5ff);
+ border:1px solid #74f4ff;border-radius:15px;box-shadow:0 5px 20px #0002,inset 4px 0 #2cdde8;
+ padding:clamp(14px,2vw,22px)
+}
+#neCommunityFeed .ne-community-posthead :is(.ne-community-author,.ne-community-meta){overflow-wrap:anywhere;color:#122f44}
+#neCommunityFeed .ne-community-posthead .ne-community-author{font:750 15px system-ui}
+#neCommunityFeed .ne-community-posthead .ne-community-meta{font:11px/1.55 system-ui;color:#426278}
+#neCommunityFeed .ne-community-pill,#neCommunityFeed .ne-community-actions-btn{background:#ffffff8c;color:#255c72;border:1px solid #94c8d4;font-size:11px;border-radius:12px;padding:4px 8px}
+#neCommunityFeed .ne-community-content{color:#102e46;font:500 15px/1.75 system-ui}
+#neCommunityFeed article.ne-community-post>.ne-community-actions{border-color:#89bfce82}
+#neCommunityFeed article.ne-community-post>.ne-community-actions button{color:#125372;border:1px solid #9bc9d8;background:#ffffff91;border-radius:18px;font-weight:600;font-size:12px;padding:8px 14px}
+#neCommunityFeed article.ne-community-post>.ne-community-actions button:hover{background:white}
+#neCommunityFeed article.ne-community-post>.ne-community-actions button.active{color:#9a1749;background:#ffe1ed;border-color:#fcacc5}
+#neCommunityFeed .ne-community-post>[id^=neComments-]:not(.hidden){padding:10px;border-radius:10px;color:#dcf5ff;background:#112d43;margin-top:10px}
+#neCommunityFeed .ne-post-creation{color:#e0f5ff}
+#neCommunityBody>.ne-community-panel:has(#neCommunityText) :is(h3,strong){color:#103956}
+#neCommunityBody>.ne-community-panel:has(#neCommunityText) .ne-community-muted{color:#3b6075}
+#neCommunityBody :is(#neCommunityText,#neCommunityFiles,#neCommunityBuilding){color:#153d53!important;background:#ffffffd9!important;border-color:#9ecdda!important;border-radius:9px;color-scheme:light}
+#neCommunityText::placeholder{color:#557388}
+#neCommunityPublish{color:white;background:#006a95;border-color:#0873a0}
+#neCommunityFeed{scroll-margin-top:90px}
+#neCommunityText{font-size:15px;line-height:1.55}
+@media(max-width:600px){
+ #neCommunityBody #neCommunityText{font-size:16px}
+ #neCommunityBody .ne-community-row:has(#neCommunityFiles){display:grid;grid-template-columns:minmax(0,1fr) auto}
+ #neCommunityFiles{grid-column:1/-1}
+}

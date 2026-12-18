@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260">
+ <defs>
+  <linearGradient id="night" x2=".1" y2="1">
+   <stop stop-color="#080e39"/><stop offset=".38" stop-color="#33267a"/><stop offset=".74" stop-color="#8d5be9"/><stop offset="1" stop-color="#06dcff"/>
+  </linearGradient>
+  <radialGradient id="arc"><stop stop-color="#b6eaff"/><stop offset=".19" stop-color="#699dff"/><stop offset="1" stop-color="#383dff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x2=".8" y2=".2"><stop stop-color="#5492d9"/><stop offset=".2" stop-color="#1d477e"/><stop offset=".95" stop-color="#10163f"/><stop offset="1" stop-color="#6aefff"/></linearGradient>
+  <linearGradient id="edge" x2=".4" y2="1"><stop stop-color="#efffff"/><stop offset=".6" stop-color="#69ebff"/><stop offset="1" stop-color="#466bfb"/></linearGradient>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#2787ff" stop-opacity="0"/><stop offset="1" stop-color="#030e2a"/></linearGradient>
+  <pattern id="grids" width="27" height="26" patternUnits="userSpaceOnUse">
+   <path stroke="#518ed7" stroke-width="1.1" d="M0 2h27M0 7h27M0 12h27M0 17h27M0 22h27"/>
+   <path stroke="#7bfaff" stroke-width="1.6" d="M3 7h6m5 0h2M12 17h12M3 22h2M21 2h4"/>
+  </pattern>
+  <filter id="halo" x="-80%" y="-60%" width="260%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+  <path id="bolt" d="M522-7l-25 34-3 13-42 33 27-6-31 42-16 8-25 47M809-3l-11 35-28 28 14-3-35 36 21-4-32 49-8 14-23 18"/>
+  <g id="spire">
+   <path fill="url(#glass)" stroke="url(#edge)" d="M-43 248V104L-26 79V61L0 26 24 71V86L39 108V248Z"/>
+   <path fill="#0b153e" d="M0 26L24 71V86L39 108V248H0Z"/>
+   <path fill="url(#grids)" opacity=".75" d="M-38 246V114L-6 76V246ZM7 80L34 121V246H7Z"/>
+   <path fill="none" stroke="url(#edge)" stroke-width="2" d="M-43 245V104L-3 49V237M4 234V51L38 109V239M-25 66L0 24 23 68M0 26V0"/>
+   <path stroke="#b99fff" stroke-width="2" d="M15 100v122M28 118v57M-34 138v85"/>
+   <path d="M-42 146L0 116 39 146M-42 192L0 165 39 192" fill="none" stroke="#78ecff" stroke-width="3"/>
+   <path d="M0 1L2 17 14 19 2 20 0 36-2 20-14 19-2 17Z" fill="white"/>
+  </g>
+  <g id="block">
+   <path d="M0 0L32-12 51 2V165H0Z" fill="#0a1840" stroke="#589bff"/>
+   <path d="M4 4L30-5V158H4Z" fill="url(#grids)"/>
+   <path d="M0 49V0L32-12 51 2M33-10V136" fill="none" stroke="#8accff" stroke-width="2"/>
+  </g>
+ </defs>
+ <path fill="url(#night)" d="M0 0H900V260H0Z"/>
+ <ellipse cx="617" cy="141" rx="342" ry="188" fill="url(#arc)"/>
+ <path fill="#070e42" opacity=".31" d="M0 86L315 38 407 50 534 6 637 11 725 0H0ZM900 49L733 53 678 73 786 64 900 118Z"/>
+ <g fill="none" stroke-linejoin="miter">
+  <use href="#bolt" stroke="#7af3ff" stroke-width="8" filter="url(#halo)"/>
+  <use href="#bolt" stroke="#f1ffff" stroke-width="2.1"/>
+  <path stroke="#bce7ff" d="M481 50l-39 11-24 20-42 14m72 14 1 16-21 37 4 23M783 47l9 18 5 2-5 36 12 26M768 88l-42 15-17 21M546 0l-11 22-71 47"/>
+  <ellipse cx="615" cy="115" rx="213" ry="72" transform="rotate(-14 615 115)" stroke="#93faff" opacity=".6"/>
+  <circle cx="624" cy="150" r="126" stroke="#a3dcff" stroke-dasharray="2 6"/>
+ </g>
+ <g fill="#332b83" opacity=".75"><path d="M0 230V147H320V181H345V138H387V176H412V152H447V191H515V108H564V140H636V163H671V110H698V127H745V162H806V144H833V96H900V260H0Z"/></g>
+ <use href="#block" x="390" y="163"/><use href="#block" x="439" y="193"/>
+ <use href="#spire" transform="translate(524 72) scale(.71 .94)"/>
+ <use href="#spire" transform="translate(701 62) scale(.66 .96)"/>
+ <use href="#block" x="747" y="170"/><use href="#block" x="796" y="122"/><use href="#block" x="849" y="144"/>
+ <use href="#spire" transform="translate(620 0) scale(1.18 1.13)"/>
+ <path fill="none" stroke="#a4fdff" stroke-width="1.5" d="M440 200Q613 144 776 199M452 205Q624 150 771 203"/>
+ <use href="#block" x="479" y="203"/><use href="#block" x="541" y="174"/><use href="#block" x="646" y="192"/><use href="#block" x="724" y="217"/>
+ <path fill="url(#mist)" d="M0 184H900V260H0Z"/>
+ <path stroke="#60ecff" fill="none" d="M394 260Q483 219 900 244M720 223L900 204M696 232L900 211"/>
+</svg>

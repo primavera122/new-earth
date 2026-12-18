@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" fill="none">
+ <defs>
+  <linearGradient id="wave"><stop stop-color="#246cff" stop-opacity="0"/><stop offset=".32" stop-color="#49eeff"/><stop offset=".67" stop-color="#6a80ff"/><stop offset="1" stop-color="#ff73f4"/></linearGradient>
+  <pattern id="stars" width="101" height="49" patternUnits="userSpaceOnUse"><path stroke="#acfaff" d="M5 6h1M61 43h1M84 21h1M39 31h2"/><circle cx="27" cy="14" r="1" fill="white"/></pattern>
+  <path id="stripe" d="M-40 52C126 291 182-48 382 101S575 192 754-61"/>
+  <g id="ribbon" stroke="url(#wave)" stroke-width="1">
+   <use href="#stripe"/><use href="#stripe" y="4"/><use href="#stripe" y="8"/><use href="#stripe" y="12"/><use href="#stripe" y="16"/>
+  </g>
+ </defs>
+ <path fill="url(#stars)" opacity=".72" d="M0 0H700V200H0Z"/>
+ <g opacity=".62"><use href="#ribbon"/><use href="#ribbon" transform="rotate(6 402 111) translate(0 20)"/><use href="#ribbon" transform="rotate(12 402 111) translate(0 40)"/></g>
+ <g stroke="#87deff" transform="translate(420 103) rotate(-20)" opacity=".74">
+  <circle r="120" stroke-dasharray="1 6" stroke-width="6"/><circle r="109"/><circle r="98" stroke-width="3" stroke-dasharray="91 12 3 6 21 175"/>
+  <ellipse rx="196" ry="29"/><circle cx="-196" r="4" fill="white"/>
+ </g>
+ <path d="M420 5L423 96 531 103 423 108 420 192 416 108 310 103 416 99Z" fill="#c8ffff"/>
+ <circle cx="420" cy="103" r="31" stroke="#cff" stroke-width="1" stroke-dasharray="3 3"/>
+</svg>
