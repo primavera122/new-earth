@@ -1791,7 +1791,7 @@ function neMyProfilePage(){
  const gen=++neMyProfileGeneration,uid=currentAuthUser?.id;
  neMyProfileData=null;
  queueMicrotask(()=>neLoadMyProfile(gen,uid));
- return '<div class="ne-my-profile-shell"><div id="neMyProfileHero" class="ne-my-profile-hero"><div class="ne-own-loading">正在同步个人文明档案…</div></div><details class="ne-own-settings"><summary><span>账户与身份设置 <small>ACCOUNT &amp; IDENTITY</small></span><span aria-hidden="true">＋</span></summary><div class="ne-own-settings-body">'+profilePage(true)+'</div></details></div>';
+ return '<div class="ne-my-profile-shell"><div id="neMyProfileHero" class="ne-my-profile-hero"><div class="ne-own-loading">正在同步个人文明档案…</div></div><details class="ne-own-settings"><summary><span>账户与身份设置 <small>ACCOUNT &amp; IDENTITY</small></span><span aria-hidden="true">＋</span></summary><div class="ne-own-settings-body"><button class="btn secondary" onclick="window.inheritance?.replay()">重看序章 · 最后的遗产</button>'+profilePage(true)+'</div></details></div>';
 }
 async function neLoadMyProfile(gen,uid){
  const root=document.getElementById('neMyProfileHero');

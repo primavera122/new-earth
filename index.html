@@ -1011,16 +1011,17 @@ body{
 #neSound output{text-align:right;font:13px monospace;color:#85eaff}
 @media(max-width:600px){.topbar .topright{gap:6px}.topbar .brandtag{display:none}}
 </style>
-<script defer src="./ne-audio.js?v=1"></script>
-</head>
+<script defer src="./ne-audio.js?v=2"></script>
+<link rel="stylesheet" href="./film/film.css"><script defer src="./film/story.js"></script><script defer src="./film/render.js"></script><script defer src="./film/play.js"></script><style>#intro.hidden{display:none!important}#intro:not(.hidden){position:fixed;inset:0}#filmSkip{position:absolute;right:3%;top:4%}</style></head>
 <body>
-<div id="intro" aria-label="NEW EARTH cinematic prologue">
- <div class="intro-scene" id="introScene" data-scene="impact"></div><div class="intro-meteor"></div><div class="intro-grid"></div><div class="intro-vignette"></div>
- <div class="intro-box" id="introBox"><div class="intro-kicker" id="introKicker">NEW EARTH · PROLOGUE 01 / 06</div>
- <h1 id="introTitle">THE LAST LIGHT.</h1><p class="intro-cn" id="introCN">当最后的黎明降临，地球文明走到了崩塌边缘。</p><p class="intro-en" id="introEN">When the final dawn arrived, Earth’s civilization stood at the edge of collapse.</p>
- <div class="intro-progress" id="introProgress"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="intro-note" id="introNote">A WORLD ON THE EDGE · 一个世界的终章</div>
- <div class="intro-bottom"><div class="intro-step" id="introStep">01 — THE IMPACT</div><div class="intro-actions"><button class="btn secondary" onclick="skipIntro()">跳过序章</button><button class="btn secondary" id="introVocabulary" onclick="enterVocabularyFromIntro()">先做词汇测试（推荐）</button><button class="btn" onclick="nextIntro()" id="introNext">继续 →</button></div></div></div>
-</div>
+<div id="intro" aria-label="最后的遗产 · The Last Inheritance">
+<canvas id="screen"></canvas>
+<div id="filmSubs"><div></div><div lang="en"></div><small></small></div>
+<button id="filmSkip" onclick="window.inheritance?inheritance.leave('world'):enterAfterPrologue('world')">跳过序章　SKIP</button>
+<button id="filmStart" onclick="location.reload()">轻触开启声音　·　PLAY</button>
+<button id="filmNext" hidden>轻触继续　›</button>
+<div id="filmEnd" hidden><div>✧</div><strong>NEW EARTH</strong><section><button onclick="inheritance.leave('vocabulary')">测定词汇量<small>BEGIN ASSESSMENT</small></button><button onclick="inheritance.leave('world')">进入新世界<small>ENTER NEW EARTH</small></button></section></div>
+<noscript>请启用 JavaScript</noscript></div>
 <div id="app" class="hidden">
 <header class="topbar"><div class="brand"><div class="brandmark"><span>✧</span></div><div><div class="brandname">NEW EARTH</div><div class="brandtag">REBUILD WHAT WE LOST</div></div></div><div class="topright"><details id="neSound"><summary aria-label="调节游戏音量" title="音乐与音效">♫</summary>
 <div><label>背景音乐<input name="music" type="range" min="0" max="100" value="32"><output>32%</output></label>
@@ -1359,21 +1360,6 @@ async function initializeAuth() {
   }
 }
 
-const introSlides=[
-{scene:'impact',image:'https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=2400&q=90',title:'THE LAST LIGHT.',cn:'一颗巨大的天体逼近地球。熟悉的世界，在冲击中走向终结。',en:'A celestial body approaches Earth. The world we knew is pushed toward its final hour.',step:'01 — THE IMPACT',note:'A WORLD ON THE EDGE · 一个世界的终章'},
-{scene:'heritage',image:'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=2400&q=90',title:'WHEN HISTORY FELL.',cn:'城市沉寂，长城与古老地标失去守望。人类共同的文明记忆濒临失落。',en:'Cities fall silent. The landmarks of human memory are left in ruins.',step:'02 — THE FALL OF CIVILIZATION',note:'OUR SHARED MEMORY · 人类共同的记忆'},
-{scene:'voyage',image:'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=2400&q=90',title:'BEYOND THE BLUE.',cn:'幸存者离开地球，带走知识、记忆，以及重建文明的希望。',en:'Survivors leave Earth carrying knowledge, memory, and the hope of beginning again.',step:'03 — THE EXODUS',note:'A JOURNEY INTO THE UNKNOWN · 驶向未知'},
-{scene:'learning',image:'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=2400&q=90',title:'KNOWLEDGE IS THE KEY.',cn:'在 NEW EARTH，词汇就是最初的资源。通过文明记忆系统的五次学习与复习，每个词累计可获得 20 NEC；每日最多记录 100 个新词。',en:'Vocabulary powers reconstruction. Each word earns up to 20 NEC across five memory stages. Learn up to 100 new words per UTC day.',step:'04 — LEARN TO REBUILD',note:'20 NEC / WORD · FIVE MEMORY STAGES'},
-{scene:'assessment',image:'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=2400&q=90',title:'MEASURE YOUR KNOWLEDGE.',cn:'首次词汇评估会建立你的起点，并发放一次性 500 至 20,000 NEC 奖励；每位探索者另有 500 NEC 基地启动补助。之后可重新测试更新词汇排名，但不会重复领取初始奖励。',en:'Your first vocabulary assessment establishes your starting point and grants a one-time reward of 500–20,000 NEC. Every explorer also receives a one-time 500 NEC base subsidy. Retests update your ranking but do not repeat the initial reward.',step:'05 — YOUR FIRST ASSESSMENT',note:'ONE-TIME REWARD · RETESTS UPDATE YOUR RECORD'},{scene:'base',image:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=90',title:'A PLACE TO SURVIVE.',cn:'每位探索者拥有唯一的个人基地。初始建造需要 500 NEC，基地以完整度抵御风暴；升级等级可以降低每次风暴造成的损失。',en:'Every explorer has one personal base. It costs 500 NEC to establish; its integrity withstands storms, while upgrades reduce storm damage.',step:'06 — BUILD YOUR SHELTER',note:'ONE BASE · TEN STARTING LEVELS DEFINED'},
-{scene:'creation',image:'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=2400&q=90',title:'CREATE YOUR OWN.',cn:'在基地保护下，你可以建设多个个人造物。每件造物独立升级；每实际消耗 25 NEC，转化为 1 点个人造物影响力。',en:'Build multiple personal creations under your base’s protection. Each creation upgrades independently; every 25 NEC actually spent yields 1 influence point.',step:'07 — YOUR CREATIONS',note:'BUILD · UPGRADE · LEAVE A LEGACY'},
-{scene:'heritage',image:'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=2400&q=90',title:'RESTORE OUR HERITAGE.',cn:'当词汇量达到 8,000 词，你便具备登记世界遗产的资格。每项遗产全球仅能登记一次；遗产影响力按其游戏分级固定计算。',en:'At 8,000 estimated words, you qualify to register world heritage. Each site can be claimed only once globally, with fixed influence by game tier.',step:'08 — REBUILD SHARED MEMORY',note:'8,000 WORDS · ONE GLOBAL REGISTRANT PER SITE'},
-{scene:'rankings',image:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90',title:'YOUR LEGACY, RECORDED.',cn:'你的成长将被四种方式记录：词汇能力、个人造物、世界遗产重建，以及个人总影响力。',en:'Your progress is recorded across four independent rankings: vocabulary, personal creations, heritage reconstruction, and total personal influence.',step:'09 — FOUR GLOBAL RANKINGS',note:'KNOWLEDGE · CREATION · HERITAGE · INFLUENCE'},
-{scene:'rebirth',image:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=90',title:'BUILD THE NEXT WORLD.',cn:'从词汇开始，积累 NEC，守护基地，创造个人造物，重建人类共同的文明记忆。完整计算方式可随时在「世界法则」中查阅。',en:'Begin with words. Earn NEC, protect your base, create, and restore our shared heritage. Every published formula is available in the World Laws archive.',step:'10 — YOUR JOURNEY BEGINS',note:'LEARN · EARN · BUILD · RESTORE'}];
-let introIndex=0;
-function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE '+String(introIndex+1).padStart(2,'0')+' / '+String(introSlides.length).padStart(2,'0');document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.getElementById('introProgress').innerHTML=introSlides.map((_,i)=>'<i class="'+(i===introIndex?'active':'')+'"></i>').join('');document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';const vocabCta=document.getElementById('introVocabulary');if(vocabCta){vocabCta.style.display='none';}void box.offsetWidth;box.classList.add('reveal')},260)}
-function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();window.neAudio?.intro(introIndex);return}enterAfterPrologue()}
-function skipIntro(){enterAfterPrologue('world')}
-function enterVocabularyFromIntro(){enterAfterPrologue('vocabulary')}
 const explorerAvatars=['✦','◈','❖','✧','☼','☾','♜','♞','♛','⚓','❀','⬡'];
 function avatarPickerHtml(selected,id){const glyph=explorerAvatars.includes(selected)?selected:'✦';return '<div class="avatar-picker" id="'+id+'" data-value="'+escapeHtml(selected||glyph)+'">'+explorerAvatars.map(a=>'<button type="button" class="avatar-choice '+(a===glyph?'selected':'')+'" data-avatar="'+a+'" onclick="chooseAvatar(\''+id+'\',\''+a+'\')">'+a+'</button>').join('')+'</div>'}
 function chooseAvatar(id,value){const root=document.getElementById(id);if(!root)return;root.dataset.value=value;root.querySelectorAll('.avatar-choice').forEach(b=>b.classList.toggle('selected',b.dataset.avatar===value));if(pendingAvatarFile){pendingAvatarFile=null;const preview=document.getElementById(id+'Preview');if(preview){preview.src='';preview.classList.add('hidden')}}}
@@ -1386,6 +1372,8 @@ async function prepareAvatarBlob(file){const objectUrl=URL.createObjectURL(file)
 async function persistAvatarSelection(selected){if(!pendingAvatarFile)return selected;const {blob,ext,type}=await prepareAvatarBlob(pendingAvatarFile);const path=currentAuthUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.'+ext;const {error}=await neSupabase.storage.from('avatars').upload(path,blob,{cacheControl:'31536000',contentType:type,upsert:false});if(error)throw error;return path}
 function clearPendingAvatar(){pendingAvatarFile=null;if(pendingAvatarPreviewUrl)URL.revokeObjectURL(pendingAvatarPreviewUrl);pendingAvatarPreviewUrl=null}
 function showVocabularyPrompt(){
+ if(state.preferredStartPage==='vocabulary'){render('vocabulary');return}
+ if(state.preferredStartPage==='direct'){render('world');return}
  const completed=!!state.latestAssessmentAt;
  document.getElementById('modalContent').innerHTML=completed
  ? '<div class="eyebrow">FIRST MISSION · VOCABULARY RECORD</div><h2 style="font-size:28px;margin:10px 0">你的词汇档案已建立。</h2><p class="muted" style="font-size:13px;line-height:1.9">当前记录约 '+Number(state.vocabularyEstimate||0).toLocaleString()+' 词。你可以重新测试以更新词汇排行榜；已经领取过的初始 NEC 奖励不会重复发放。</p><div class="notice">词汇测试不是进入世界的强制条件。你可以现在重新测定，也可以直接开始建设。</div><button class="btn" style="width:100%;margin-top:18px" onclick="startFirstVocabularyAssessment()">重新测定词汇量 →</button><button class="btn secondary" style="width:100%;margin-top:9px" onclick="skipVocabularyPrompt()">进入 NEW EARTH</button>'
@@ -1408,7 +1396,7 @@ async function startAuthInitialization(){
   return authInitPromise;
 }
 async function enterAfterPrologue(targetPage='world'){
-  state.preferredStartPage=targetPage;
+  state.preferredStartPage=window.inheritance?.finished && targetPage==='world'?'direct':targetPage;
   if(introEntering)return;
   introEntering=true;
   const next=document.getElementById('introNext');
@@ -2471,10 +2459,9 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
  }
 }
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
-setIntro();
 startAuthInitialization();
 </script>
-<script src="./community.js?v=20261218-audio1"></script>
+<script src="./community.js?v=inheritance1"></script>
 <script src="./ui-shell.js?v=20261217-earth"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>

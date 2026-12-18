@@ -1,0 +1,24 @@
+#intro{background:#020408!important;display:grid!important;place-items:center;touch-action:manipulation;user-select:none;isolation:isolate;z-index:9999;cursor:pointer}
+#intro.hidden,#intro [hidden]{display:none!important}
+#screen{position:absolute;width:100%;height:min(100%,42vw);inset:0;margin:auto}
+#intro button{background:transparent;color:#dce5eb;border:none;cursor:pointer;font:13px system-ui;letter-spacing:.1em;padding:12px 16px;text-shadow:0 2px 6px black}
+#intro button:hover{color:white;background:#ffffff14}
+#filmSkip,#filmStart,#filmNext{position:absolute;z-index:2}
+#filmSkip{right:3%;top:max(3%,env(safe-area-inset-top));animation:filmShow .6s 3s both}
+#filmStart,#filmNext{bottom:max(4%,env(safe-area-inset-bottom));animation:filmShow .5s 3s both}
+#filmNext,#filmStart.ready,#filmSkip.ready{animation-delay:0s}
+@keyframes filmShow{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+#filmSubs{position:absolute;bottom:12%;width:100%;padding:38px 9% 12px;text-align:center;pointer-events:none;color:#f5f7fb;text-shadow:0 1px 5px #000,0 1px 10px #000;font:400 clamp(20px,1.55vw,24px)/1.55 "Noto Sans SC","Microsoft Yahei",sans-serif;background:linear-gradient(transparent,#010308ac 60%,transparent);text-wrap:balance}
+#filmSubs div[lang]{font:400 clamp(15px,1.22vw,18px)/1.45 Inter,Arial,sans-serif;color:#dce5eb;margin-top:6px}
+#filmSubs small{color:#e5bd76;font-size:12px}
+#filmEnd{position:relative;text-align:center;color:#fff;animation:filmShow 1.4s both;text-shadow:0 0 30px #72d9ff}
+#filmEnd strong,#filmEnd>div{font:500 clamp(32px,5vw,88px) Arial;letter-spacing:.19em}
+#filmEnd section{display:flex;gap:15px;justify-content:center;margin-top:8vh}
+#intro #filmEnd button{border:1px solid #87c6db88;background:#071526bb;font-size:16px;min-width:172px}
+#intro #filmEnd button:first-child{background:#ceeff9;color:#081526;text-shadow:none}
+#filmEnd small{display:block;font:10px monospace;letter-spacing:.1em;margin-top:5px}
+@media(max-aspect-ratio:1/1){#screen{height:100%}#filmSubs{padding:42px 5% 10px;font-size:16px}#filmSubs div[lang]{font-size:13px}#filmEnd section{flex-direction:column}}
+@media(max-height:500px){#filmSubs{font-size:15px;bottom:10%}#filmSubs div[lang]{font-size:12px}#filmNext,#filmStart{bottom:0}}
+#intro #filmSubs{width:100vw;left:0;box-sizing:border-box}
+#intro #filmStart,#intro #filmNext{left:50%;transform:translateX(-50%);white-space:nowrap}
+#intro #filmEnd[hidden]{display:none!important}

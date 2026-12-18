@@ -90,12 +90,11 @@
     music.play().catch(() => {});
   };
   function gesture(e) {
-    if (!ctx && !entered && !e.target.closest?.('button')) cue('intro0').catch(console.warn);
-    else unlock();
+    if (entered || e.target.closest?.('#intro button')) unlock();
   }
   for (const event of ['pointerdown','keydown','click']) document.addEventListener(event, gesture, true);
   window.neAudio = {
-    intro(i) { if (i && !entered) cue('intro' + i).catch(console.warn); },
+    suspend() { entered=false; music.pause(); stop(); },
     enter() {
       if (entered) return;
       entered = true;
