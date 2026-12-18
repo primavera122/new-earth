@@ -1,0 +1,114 @@
+// Answers, deck, progress and reward eligibility stay on the server.
+window.NEVocabulary = (() => {
+  let scan = null, pending = false, failed = false, owner = null;
+  // Keep original reference keys stable while presenting standard orthography.
+  const forms=new Map(Object.entries({
+    softdrink:'soft drink',zipcode:'zip code',handtruck:'hand truck',beancurd:'bean curd',
+    gettogether:'get-together',boatrace:'boat race',coldblooded:'cold-blooded',
+    'step-mother':'stepmother','see-saw':'seesaw','night-club':'nightclub','trolley-bus':'trolleybus',
+    'mid-autumn':'Mid-Autumn','t-shirt':'T-shirt','cd-rom':'CD-ROM',
+    walkman:'Walkman',cd:'CD',dvd:'DVD',tv:'TV',bc:'BC',i:'I',aids:'AIDS',ok:'OK'
+  }));
+  for(const w of 'department-store dining-room ice-cream letter-box pen-friend pencil-box pencil-sharpener phone-booth ring-road service-charge telephone-booth waiting-room washing-machine zebra-crossing'.split(' '))forms.set(w,w.replace('-',' '));
+  for(const w of 'africa african america american antarctic antarctica arab arabic arctic asia asian atlantic australia australian belgium britain british buddhist buddhism canada canadian catholic china chinese christian christmas easter egypt egyptian england english english-speaking europe european france french frenchman german germany greece greek iceland india indian ireland irish italian italy japan japanese london mexican mexico moscow moslem olympic ottawa pacific paris russia russian scotland scottish shanghai spain spanish swiss switzerland tibet tibetan tokyo january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday'.split(' ')){
+    if(!['march','may'].includes(w))forms.set(w,w[0].toUpperCase()+w.slice(1));
+  }
+  const reverse=new Map([...forms].map(([key,val])=>[val.toLowerCase(),key]));
+  const display=w=>forms.get(w)||w;
+  const spelling=s=>reverse.get(String(s||'').trim().toLowerCase())||s;
+  const example=s=>s?.replace(/\b[a-z]+(?:-[a-z]+)*\b/g,t=>forms.has(t)&&/[ -]/.test(display(t))?display(t):t);
+  const fmt = n => Number(n).toLocaleString('zh-CN');
+  const button = (action, title, secondary=false) =>
+    `<button type="button" class="btn ${secondary?'secondary':''}" data-step="${action}">${title}</button>`;
+  const meter = (a) => {
+    const n = a?.asked || 0;
+    const stage = !a ? '词义识别' : a.finished ? '测验报告' : n<40 ? '基础测试' : '自选加测';
+    const stop = n<40 ? 40 : a.item ? (Math.floor(n/20)+1)*20 : n;
+    const detail = !a ? '按词频分组抽题，答题进度逐题保存。'
+      : n===0 ? '答完第一题后开始估算。'
+      : n<10 ? '样本还少，估计值可能大幅变化。'
+      : '仅估算本次词库的词义识别量，已做猜测修正。';
+    return `<header class="vs-meter">
+      <div class="vs-tag"><i></i> NEW EARTH　/　VOCABULARY</div>
+      <div class="vs-total" aria-live="polite">${!a ? '<h1>词汇量测试</h1>' :
+        `<span>词库内预估词汇量</span><div><b>${n?fmt(a.estimate):'—'}</b> / ${fmt(a.pool)} 词</div>`}
+      </div>
+      <p>${detail}</p>
+      <div class="vs-row"><strong>${stage}</strong><span>${a?.finished?'已完成 '+n+' 题':n+' / '+stop+' 题'}</span></div>
+      <progress aria-label="答题进度" max="${stop||40}" value="${n}"></progress>
+    </header>`;
+  };
+  function body(a){
+    if(failed) return `<h2>进度待同步</h2><p>网络中断或本题已在其他页面提交。重新读取服务器记录即可继续。</p>${button('open','恢复进度')}`;
+    if(!a) return `<h2>40 题基础测试</h2>
+      <p>从四个词频组各抽 10 题。答完第 40 题，系统自动结算基础成绩。之后每次可加测 20 题，最多 120 题。</p>
+      <div class="vs-note">${state.initialRewardClaimed?'首次奖励已领取。重测会更新游戏排名。':'首次完成可得 500–20,000 NEC 评估奖励，基地启动补助另计一次 500 NEC。'}</div>
+      ${button('open','开始测试 / 恢复进度 →')}`;
+    if(a.item){
+      const opts = a.options.map((s,i)=>`<button type="button" data-choice="${i}"><span>${'ABCD'[i]}</span>${escapeHtml(s)}</button>`).join('');
+      return `<div class="vs-row"><span>选择最接近的中文释义</span><span>第 ${a.asked+1} 题</span></div>
+        <h2 class="vs-word" lang="en" tabindex="-1">${escapeHtml(display(a.word))}</h2>
+        <div class="vs-answers">${opts}</div>
+        <button type="button" data-choice="-1" class="vs-unknown">不认识，下一题 →</button>
+        ${a.asked>=40?button('finish','结束加测，查看报告',true):''}
+        ${a.legacy&&a.asked===0?button('legacy','继续未完成的旧版测验',true):''}`;
+    }
+    const amount = a.reward+a.subsidy;
+    return `<h2>${a.finished?'本次测验已完成':a.asked===40?'基础测试已结算':'已完成 '+a.asked+' 题'}</h2>
+      <div class="vs-stats"><div>答对<strong>${a.hits}</strong></div><div>答错<strong>${a.asked-a.hits-a.skipped}</strong></div><div>不认识<strong>${a.skipped}</strong></div></div>
+      <div class="vs-note">基础答对 ${a.base_hits} / 40　·　游戏评估分 ${fmt(a.base_hits*200)}<br>
+      ${amount?'本次已到账 '+fmt(amount)+' NEC（评估 '+fmt(a.reward)+'，基地补助 '+fmt(a.subsidy)+'）':'本次重测不重复发奖。'}</div>
+      ${a.finished?button('new','重新测试',true)+button('home','返回学习'):
+        '<p>加测优先抽取把握较小的词频组，只更新词库估算。基础成绩和奖励保持不变。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)}`;
+  }
+  function content(){
+    return `${meter(scan)}<div class="vs-card">${body(scan)}</div>
+      <details class="vs-info"><summary>估算和游戏分有什么区别？</summary>
+      <p>本词库按词频分为四组，缺少词频的词随机分配。每组用（答对数 − 答错数 ÷ 3）除以作答数来修正四选一猜测，选「不认识」计入作答数。对已测组取平均后换算到本词库，约取整到十位。结果可能升降，不能代表全部英语词汇量。</p>
+      <p>初始奖励、排行榜和遗产资格仍按基础 40 题每答对一题计 200 游戏分，最高 8,000。加测成绩单独保存。</p></details>`;
+  }
+  function page(){
+    if(owner!==currentAuthUser?.id){owner=currentAuthUser?.id;scan=null;failed=false;}
+    return `<section id="vscan" aria-busy="${pending}" onclick="NEVocabulary.handle(event)">${content()}</section>`;
+  }
+  async function handle(e){
+    const el=e.target.closest('[data-step],[data-choice]');
+    if(!el || pending)return;
+    if(!authReady || !currentAuthUser || !neSupabase){toast('正在连接服务器，请稍后再试。');return;}
+    if(owner!==currentAuthUser.id){render('vocabulary');return;}
+    const action=el.dataset.step || 'answer', uid=owner;
+    if(action==='home'){scan=null;render('learning');return;}
+    if(action==='legacy'){scan=null;startVocabularyQuiz();return;}
+    pending=true;
+    const root=e.currentTarget;
+    root.setAttribute('aria-busy','true');
+    root.querySelectorAll('button').forEach(b=>b.disabled=true);
+    el.classList.add('vs-picked');
+    try{
+      const {data,error}=await neSupabase.rpc('ne_vocabulary_scan',{
+        p_action:action,p_id:scan?.id||null,p_item:scan?.item||null,
+        p_choice:action==='answer'?Number(el.dataset.choice):null
+      });
+      if(error || !data?.id)throw error||Error('No session');
+      if(uid!==currentAuthUser?.id)return;
+      failed=false;
+      const settled=data.asked===40 && data.base_hits!=null && scan?.asked!==40;
+      scan=data;
+      if(settled){
+        Promise.allSettled([loadPlayerProgress(),loadGlobalRankings()]).then(()=>{if(uid===currentAuthUser?.id)sync()});
+      }
+    }catch(err){
+      failed=true;
+    }finally{
+      pending=false;
+      const active=document.getElementById('vscan');
+      if(active && uid===currentAuthUser?.id){
+        active.innerHTML=content();
+        active.setAttribute('aria-busy','false');
+        if(active.getBoundingClientRect().top < -80)active.scrollIntoView({block:'start'});
+        active.querySelector('.vs-word')?.focus({preventScroll:true});
+      }
+    }
+  }
+  return {page,handle,display,spelling,example};
+})();
