@@ -5,13 +5,27 @@
  const defaults={music:true,sfx:true,musicVolume:0.22,sfxVolume:0.68};
  let settings={...defaults};
  try{settings={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(_){}
- let ctx=null,master=null,musicGain=null,sfxGain=null,ready=false;
+ let ctx=null,master=null,musicGain=null,sfxGain=null,ready=false,musicNodes=[];
  function save(){try{localStorage.setItem(KEY,JSON.stringify(settings))}catch(_){}}
  function ensure(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
   if(!ctx){ctx=new AC();master=ctx.createGain();musicGain=ctx.createGain();sfxGain=ctx.createGain();musicGain.gain.value=settings.musicVolume;sfxGain.gain.value=settings.sfxVolume;musicGain.connect(master);sfxGain.connect(master);master.connect(ctx.destination);master.gain.value=1;}
   if(ctx.state==='suspended')ctx.resume();
   ready=true;return true;
+ }
+ function startMusic(){
+  if(!ensure()||!settings.music||musicNodes.length)return;
+  const now=ctx.currentTime;
+  [110,164.81,220,329.63].forEach((freq,i)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+   o.type=i===3?'sine':'triangle';o.frequency.value=freq;g.gain.value=[.11,.075,.05,.018][i];
+   lfo.frequency.value=.035+i*.009;lg.gain.value=2.2+i*.5;lfo.connect(lg);lg.connect(o.detune);
+   o.connect(g);g.connect(musicGain);o.start(now);lfo.start(now);musicNodes.push(o,lfo);
+  });
+ }
+ function stopMusic(){
+  if(!ctx||!musicNodes.length)return;
+  const nodes=musicNodes.splice(0);nodes.forEach(n=>{try{n.stop(ctx.currentTime+.12)}catch(_){}});
  }
  function env(g,t,d,a=.025,r=.18){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,a),t+.035);g.gain.setTargetAtTime(.0001,t+d,r);}
  function tone(freq,start,dur,opt={}){
@@ -57,16 +71,16 @@
   document.head.appendChild(style);document.body.appendChild(dock);
   const $=id=>document.getElementById(id),panel=$('neAudioPanel');
   $('neSfxOn').checked=settings.sfx;$('neMusicOn').checked=settings.music;$('neSfxVol').value=Math.round(settings.sfxVolume*100);$('neMusicVol').value=Math.round(settings.musicVolume*100);
-  $('neAudioToggle').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)ensure()};
+  $('neAudioToggle').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){ensure();if(settings.music)startMusic()}};
   $('neAudioClose').onclick=()=>panel.hidden=true;
   $('neSfxOn').onchange=e=>{settings.sfx=e.target.checked;save();if(settings.sfx)ensure()};
-  $('neMusicOn').onchange=e=>{settings.music=e.target.checked;save();if(settings.music)ensure()};
+  $('neMusicOn').onchange=e=>{settings.music=e.target.checked;save();if(settings.music)startMusic();else stopMusic()};
   $('neSfxVol').oninput=e=>{settings.sfxVolume=Number(e.target.value)/100;if(sfxGain)sfxGain.gain.value=settings.sfxVolume;save()};
   $('neMusicVol').oninput=e=>{settings.musicVolume=Number(e.target.value)/100;if(musicGain)musicGain.gain.value=settings.musicVolume;save()};
   $('neTestTrumpet').onclick=()=>{settings.sfx=true;$('neSfxOn').checked=true;save();trumpet()};
   $('neTestHeritage').onclick=()=>{settings.sfx=true;$('neSfxOn').checked=true;save();heritage()};
  }
- const api={playPkVictory:trumpet,playHeritage:heritage,playClick:()=>{if(!ensure()||!settings.sfx)return;const t=ctx.currentTime+.01;tone(880,t,.07,{type:'sine',level:.08})},settings:()=>({...settings})};
+ const api={playPkVictory:trumpet,playHeritage:heritage,startMusic,stopMusic,playClick:()=>{if(!ensure()||!settings.sfx)return;const t=ctx.currentTime+.01;tone(880,t,.07,{type:'sine',level:.08})},settings:()=>({...settings})};
  window.NEAudio=api;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();
