@@ -85,6 +85,7 @@
  }
  function startAmbience(){
   if(!ensure()||!settings.ambience||ambienceSource)return;
+  ambBus.gain.cancelScheduledValues(ctx.currentTime);ambBus.gain.setTargetAtTime(settings.ambienceVolume,ctx.currentTime,.08);
   const src=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),g=ctx.createGain();
   src.buffer=noiseBuffer;src.loop=true;lp.type='lowpass';lp.frequency.value=260;lp.Q.value=.4;
   g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.linearRampToValueAtTime(settings.ambienceVolume,ctx.currentTime+1.8);
