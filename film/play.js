@@ -4,6 +4,14 @@
  for(const scene of window.story||[]) offsets.push(offsets.at(-1)+scene.d);
  const localTime=()=>audio.currentTime-offsets[act];
  const audio=new Audio(),key='ne.inheritance.v1.complete';
+ let introAudioContext=null;
+ try{
+  introAudioContext=new (window.AudioContext||window.webkitAudioContext)();
+  const introSource=introAudioContext.createMediaElementSource(audio);
+  const introGain=introAudioContext.createGain();
+  introGain.gain.value=2.2;
+  introSource.connect(introGain);introGain.connect(introAudioContext.destination);
+ }catch(e){console.warn('Intro audio gain unavailable; using native playback.',e)}
  const boot=performance.now();let act=0,active=true,played=false,waiting=false,full=-1,current=-1,pending=0,lock=0,frame=0,last=0,failed=false,replaying=false,wasPlaying=false,entered=false,preloaded=false,cut=false;
  try{if(localStorage.getItem(key))skip.classList.add('ready')}catch{}
  function resize(){
@@ -17,6 +25,7 @@
  function error(){failed=true;audio.pause();prompt('载入中断 · 点此重试');skip.classList.add('ready')}
  function play(){
   if(!active||waiting||entered)return;
+  if(introAudioContext?.state==='suspended')introAudioContext.resume().catch(()=>{});
   const id=act;
   start.hidden=true;
   audio.play().then(()=>{if(id===act&&active){played=true;start.hidden=true}}).catch(e=>{
