@@ -1001,6 +1001,17 @@ body{
 <link rel="stylesheet" href="./ui-shell.css?v=20261218-flux2">
 <link rel="stylesheet" href="./honors.css?v=20261218-aurora">
 <script defer src="./click-sounds.js?v=3"></script>
+<style>
+#neSound summary{display:grid;place-items:center;cursor:pointer;width:34px;height:34px;border:1px solid #6cddef66;border-radius:50%;font:19px system-ui;color:#98efff;background:#06233b}
+#neSound summary::-webkit-details-marker{display:none}
+#neSound[open] summary{background:#124560}
+#neSound>div{position:absolute;right:12px;top:calc(100% + 6px);width:min(310px,94vw);padding:16px;background:#071929;border:1px solid #488498;border-radius:14px;box-shadow:0 12px 40px #0009}
+#neSound label{display:grid;grid-template-columns:4.5em 1fr 3em;gap:8px;align-items:center;color:#e3f7ff;font-size:14px;line-height:36px}
+#neSound input{accent-color:#66e2f5;width:100%;padding:0;cursor:pointer}
+#neSound output{text-align:right;font:13px monospace;color:#85eaff}
+@media(max-width:600px){.topbar .topright{gap:6px}.topbar .brandtag{display:none}}
+</style>
+<script defer src="./ne-audio.js?v=1"></script>
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
@@ -1011,7 +1022,9 @@ body{
  <div class="intro-bottom"><div class="intro-step" id="introStep">01 — THE IMPACT</div><div class="intro-actions"><button class="btn secondary" onclick="skipIntro()">跳过序章</button><button class="btn secondary" id="introVocabulary" onclick="enterVocabularyFromIntro()">先做词汇测试（推荐）</button><button class="btn" onclick="nextIntro()" id="introNext">继续 →</button></div></div></div>
 </div>
 <div id="app" class="hidden">
-<header class="topbar"><div class="brand"><div class="brandmark"><span>✧</span></div><div><div class="brandname">NEW EARTH</div><div class="brandtag">REBUILD WHAT WE LOST</div></div></div><div class="topright"><div class="status" id="networkStatus">CONNECTING TO NEW EARTH</div><div class="credits">◈ <span id="topCredits">2,450</span> NEC</div></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark"><span>✧</span></div><div><div class="brandname">NEW EARTH</div><div class="brandtag">REBUILD WHAT WE LOST</div></div></div><div class="topright"><details id="neSound"><summary aria-label="调节游戏音量" title="音乐与音效">♫</summary>
+<div><label>背景音乐<input name="music" type="range" min="0" max="100" value="32"><output>32%</output></label>
+<label>场景音效<input name="effects" type="range" min="0" max="100" value="70"><output>70%</output></label></div></details><div class="status" id="networkStatus">CONNECTING TO NEW EARTH</div><div class="credits">◈ <span id="topCredits">2,450</span> NEC</div></div></header>
 <div class="shell"><aside class="sidebar"><div class="navlabel">WORLD SYSTEM</div>
 <button class="navbtn active" data-page="world"><span class="ico">⌂</span><span>世界主界面</span></button>
 <button class="navbtn" data-page="learning"><span class="ico">▤</span><span>学习中心</span></button>
@@ -1358,7 +1371,7 @@ const introSlides=[
 {scene:'rebirth',image:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=90',title:'BUILD THE NEXT WORLD.',cn:'从词汇开始，积累 NEC，守护基地，创造个人造物，重建人类共同的文明记忆。完整计算方式可随时在「世界法则」中查阅。',en:'Begin with words. Earn NEC, protect your base, create, and restore our shared heritage. Every published formula is available in the World Laws archive.',step:'10 — YOUR JOURNEY BEGINS',note:'LEARN · EARN · BUILD · RESTORE'}];
 let introIndex=0;
 function setIntro(){const slide=introSlides[introIndex],scene=document.getElementById('introScene'),box=document.getElementById('introBox');box.classList.remove('reveal');scene.classList.remove('active');document.getElementById('intro').dataset.scene=slide.scene;window.setTimeout(()=>{scene.style.backgroundImage='url("'+slide.image+'")';scene.dataset.scene=slide.scene;scene.classList.add('active');document.getElementById('introKicker').textContent='NEW EARTH · PROLOGUE '+String(introIndex+1).padStart(2,'0')+' / '+String(introSlides.length).padStart(2,'0');document.getElementById('introTitle').textContent=slide.title;document.getElementById('introCN').textContent=slide.cn;document.getElementById('introEN').textContent=slide.en;document.getElementById('introStep').textContent=slide.step;document.getElementById('introNote').textContent=slide.note;document.getElementById('introProgress').innerHTML=introSlides.map((_,i)=>'<i class="'+(i===introIndex?'active':'')+'"></i>').join('');document.getElementById('introNext').textContent=introIndex===introSlides.length-1?'进入 NEW EARTH →':'继续 →';const vocabCta=document.getElementById('introVocabulary');if(vocabCta){vocabCta.style.display='none';}void box.offsetWidth;box.classList.add('reveal')},260)}
-function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();return}enterAfterPrologue()}
+function nextIntro(){if(introIndex<introSlides.length-1){introIndex++;setIntro();window.neAudio?.intro(introIndex);return}enterAfterPrologue()}
 function skipIntro(){enterAfterPrologue('world')}
 function enterVocabularyFromIntro(){enterAfterPrologue('vocabulary')}
 const explorerAvatars=['✦','◈','❖','✧','☼','☾','♜','♞','♛','⚓','❀','⬡'];
@@ -1416,6 +1429,7 @@ async function enterAfterPrologue(targetPage='world'){
     }
     document.getElementById('intro').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
+    window.neAudio?.enter();
     if(currentProfile?.nickname&&currentProfile?.faction_code){if(!currentProfile.avatar_path)showAvatarSetup();else if(targetPage==='vocabulary')render('vocabulary');else showVocabularyPrompt()}else{showOnboarding()}
   } finally {
     introEntering=false;
@@ -2460,7 +2474,7 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
 setIntro();
 startAuthInitialization();
 </script>
-<script src="./community.js?v=20261218-lex1"></script>
+<script src="./community.js?v=20261218-audio1"></script>
 <script src="./ui-shell.js?v=20261217-earth"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>
