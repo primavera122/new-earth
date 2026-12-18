@@ -1,18 +1,25 @@
-// Short, level-matched samples. Volume is baked in for mobile browsers.
+// Both clips are attenuated in the files so mobile playback stays quiet.
 (() => {
-  const sound = new Audio();
-  sound.preload = 'auto';
-  sound.src = './assets/audio/reference/ui-clicks.mp3?v=2';
-
-  let last = -Infinity;
+  function sample(name) {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = './assets/audio/reference/' + name + '.mp3';
+    return audio;
+  }
+  const key = sample('felt-key');
+  const pulse = sample('soft-pulse');
+  const primary = new Set(['today', 'explore', 'build', 'social', 'mine']);
+  let active, last = -Infinity;
   document.addEventListener('click', event => {
-    const button = event.target.closest?.('button, [role="button"], a[href], summary, input[type="submit"], input[type="button"], [data-page]');
+    const button = event.target.closest?.('button, [role="button"], a[href], summary, input[type="submit"], input[type="button"], [data-page], [onclick]');
     if (!button || button.closest(':disabled, [aria-disabled="true"], [inert]') || !event.isTrusted) return;
     const now = performance.now();
     if (now - last < 100) return;
     last = now;
-    sound.pause();
-    sound.currentTime = 0;
-    sound.play().catch(() => {});
+    const mainTab = primary.has(button.dataset.neGroup) && button.matches('.ne-mobile-primary button');
+    active?.pause();
+    active = mainTab || button.dataset.cue === 'heritage-register' ? pulse : key;
+    active.currentTime = 0;
+    active.play().catch(() => {});
   }, true);
 })();

@@ -1000,7 +1000,7 @@ body{
 <link rel="stylesheet" href="./community.css?v=20261218-flux2">
 <link rel="stylesheet" href="./ui-shell.css?v=20261218-flux2">
 <link rel="stylesheet" href="./honors.css?v=20261218-aurora">
-<script defer src="./click-sounds.js?v=3"></script>
+<script defer src="./click-sounds.js?v=4-felt"></script>
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
@@ -2000,7 +2000,7 @@ function heritageQuoteMarkup(q,siteUuid,person=null){
  }
  const can=q.can_purchase===true&&Number.isSafeInteger(Number(q.cost))&&Number(q.cost)>0;
  return '<div class="eyebrow">HERITAGE RESTORATION / 文明重建</div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid rgba(115,227,223,.2)"><div style="min-width:0;flex:1 1 150px;overflow-wrap:anywhere"><strong>游戏分级 · '+escapeHtml(tier)+'</strong><small>'+escapeHtml(status)+'</small></div><span class="score">'+num(q.influence)+' 影响力</span></div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid rgba(115,227,223,.2)"><div style="min-width:0;flex:1 1 150px;overflow-wrap:anywhere"><strong>本次登记费用</strong><small>基础价 '+num(q.base_cost)+' · 已登记 '+num(q.owned_count)+' 处</small></div><span class="score">'+num(q.cost)+' NEC</span></div><div class="muted small" style="line-height:1.8;margin:10px 0">当前余额：'+num(q.balance)+' NEC<br>词汇估算：'+num(q.vocabulary_estimate)+' / 8,000<br>每成功登记一处，下次个人价格倍率增加25%。</div>'+
- (can?'<button type="button" class="btn" data-site="'+escapeHtml(siteUuid)+'" data-cost="'+Number(q.cost)+'" onclick="submitHeritageRegistration(this.dataset.site,Number(this.dataset.cost))" '+(heritagePurchasePending.has(siteUuid)?'disabled':'')+'>确认支付 '+num(q.cost)+' NEC 并登记</button>':'<div class="notice">'+escapeHtml(q.reason||'当前不可登记')+'</div>');
+ (can?'<button type="button" class="btn" data-site="'+escapeHtml(siteUuid)+'" data-cost="'+Number(q.cost)+'" data-cue="heritage-register" onclick="submitHeritageRegistration(this.dataset.site,Number(this.dataset.cost))" '+(heritagePurchasePending.has(siteUuid)?'disabled':'')+'>确认支付 '+num(q.cost)+' NEC 并登记</button>':'<div class="notice">'+escapeHtml(q.reason||'当前不可登记')+'</div>');
 }
 async function refreshHeritagePurchaseQuote(siteUuid){
  const box=heritageQuoteBox(siteUuid);if(!box)return;
