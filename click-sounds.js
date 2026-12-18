@@ -18,7 +18,8 @@
     last = now;
     const mainTab = primary.has(button.dataset.neGroup) && button.matches('.ne-mobile-primary button');
     active?.pause();
-    active = mainTab || button.dataset.cue === 'heritage-register' ? pulse : key;
+    const feature = button.matches('.hero-actions button[onclick="render(\'encyclopedia\')"], .hero-actions button[onclick="render(\'workshop\')"], .archive-site-row, .ne-community-tabs button[data-tab], #neChallengeAI, .ne-overview-links button[data-info="world"]');
+    active = mainTab || feature || button.dataset.cue === 'heritage-register' ? pulse : key;
     active.currentTime = 0;
     active.play().catch(() => {});
   }, true);
