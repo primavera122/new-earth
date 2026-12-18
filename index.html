@@ -999,7 +999,7 @@ body{
 </style></style>
 <link rel="stylesheet" href="./community.css?v=20261218-flux2">
 <link rel="stylesheet" href="./ui-shell.css?v=20261218-flux2">
-<link rel="stylesheet" href="./honors.css?v=20261218-flux2">
+<link rel="stylesheet" href="./honors.css?v=20261218-aurora">
 </head>
 <body>
 <div id="intro" aria-label="NEW EARTH cinematic prologue">
@@ -2076,9 +2076,6 @@ function toggleHonorList(button){
  for(const b of section.querySelectorAll('[data-rank-toggle]')){b.setAttribute('aria-expanded',String(expanded));b.textContent=expanded?'收起 ↑':b.classList.contains('ne-honor-toggle-bottom')?'展开全部（'+count+'）':'展开全部';}
  if(!expanded){section.querySelector('.ne-honor-toggle-top')?.focus({preventScroll:true});section.scrollIntoView({block:'start',behavior:'auto'});}
 }
-function rankHonorMedal(){
- return '<svg viewBox="0 0 200 200" class="ne-honor-medal" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="100" cy="92" r="58" opacity=".42" stroke-dasharray="2 5"/><circle cx="100" cy="92" r="49" stroke-width="1.5"/><circle cx="100" cy="92" r="42" opacity=".45"/><path d="M100 36v112M44 92h112M60 52l80 80M60 132l80-80" opacity=".18"/><path d="M100 44l8 40 40 8-40 8-8 40-8-40-40-8 40-8Z" fill="currentColor" fill-opacity=".22" stroke-width="2"/><path d="M100 44v48h48M100 140V92H52" stroke-width="2"/><path d="M100 12l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z" fill="currentColor"/></g><g fill="currentColor" opacity=".8"><path d="M92 164C49 151 26 119 26 79c7 15 12 23 18 30-10-18-13-30-9-43 10 12 15 22 16 34-4-19-2-31 4-42 7 17 7 30 5 42 8-9 14-12 21-14-3 21-14 31-29 37 9 13 22 23 40 29Z"/><path d="M108 164c43-13 66-45 66-85-7 15-12 23-18 30 10-18 13-30 9-43-10 12-15 22-16 34 4-19 2-31-4-42-7 17-7 30-5 42-8-9-14-12-21-14 3 21 14 31 29 37-9 13-22 23-40 29Z"/></g><path d="M77 163l23 15 23-15M65 170l35 21 35-21" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-}
 function rankSpectrumArt(kind){
  const icon=kind==='creation'?'<g fill="none" stroke="currentColor" stroke-width="1.2"><path d="m82 85 22-12 22 12v30l-22 12-22-12zM104 73V38l33-18 33 18v78l-33 18-33-19M170 72l24-13 24 13v44l-24 13-24-13M104 38l33 18 33-18M137 56v78M194 59v70M82 85l22 12 22-12M104 97v30"/><path d="M116 49v58m9-53v61m25-63v65m10-69v65M87 93v21m8-16v21m84-44v38m25-41v39" opacity=".5"/><ellipse cx="150" cy="126" rx="78" ry="17"/><ellipse cx="150" cy="126" rx="94" ry="23" stroke-dasharray="4 7"/></g>':'<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="150" cy="62" r="47" opacity=".55"/><ellipse cx="150" cy="62" rx="20" ry="47" opacity=".45"/><ellipse cx="150" cy="62" rx="47" ry="20" opacity=".45"/><path d="M103 62h94M150 15v94" opacity=".45"/><path d="M150 120Q117 98 76 106V66Q119 63 150 93Q181 63 224 66V106Q183 98 150 120ZM150 93v27M83 77q34-3 60 22m-60-11q34-3 60 20m14-9q26-25 60-22m-60 31q26-23 60-20"/><path d="M73 72v39q43-7 77 15 34-22 77-15V72" stroke-width="2"/></g>';
  return '<div class="ne-rank-spectrum-art"><div>'+ (kind==='creation'?'创造者 · 全息建筑档案':'知识引擎 · 词汇文明') +'</div><svg viewBox="0 0 250 150" aria-hidden="true">'+icon+'</svg></div>';
@@ -2096,7 +2093,15 @@ function rankingsPage(){
  const vocabularyRows=rows(vocab,(x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+avatar(x)+'<div class="ne-rank-label"><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>答对 '+Number(x.latest_vocab_correct_answers||0)+'/40</small></div><span class="score">'+num(x.vocabulary_estimate)+' 词</span></div>','暂无已完成的词汇评估。');
  const heritageRows=rows(heritage,(x,i)=>'<article class="ne-heritage-honor'+self(x)+'"><div class="ne-heritage-honor-copy"><div class="ne-honor-rank">NO. '+String(i+1).padStart(2,'0')+' · CIVILIZATION ARCHIVE</div><h3>'+escapeHtml(x.name_zh||x.name_en||'世界遗产')+'</h3><em lang="en">'+escapeHtml(x.name_en)+'</em><div class="ne-heritage-value">'+num(x.game_influence)+' <small>遗产影响力</small></div></div>'+neCollectionArt(x)+'<div class="ne-heritage-signature">'+avatar(x)+'<div><small>全球唯一注册者 / RESTORED BY</small><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong></div></div></article>','尚无已完成的世界遗产登记。');
  const totalRows=totals.slice(1).map((x,i)=>'<div class="leader'+self(x)+'"><div class="rank">'+String(i+2).padStart(2,'0')+'</div>'+avatar(x)+'<div class="ne-rank-label"><strong>'+escapeHtml(x.nickname||'匿名探索者')+'</strong><small>'+escapeHtml(x.explorer_id)+'</small></div><span class="score">'+num(x.total_influence)+'</span></div>').join('');
- const first=champion?'<div class="ne-champion'+self(champion)+'"><div class="ne-champion-copy"><div class="ne-honor-rank">冠军 &nbsp; / &nbsp; WORLD NO. 01</div><div class="ne-champion-name">'+avatar(champion)+'<h2>'+escapeHtml(champion.nickname||'匿名探索者')+'</h2></div><div class="ne-champion-score">'+num(champion.total_influence)+' <small>总影响力</small></div><div class="ne-honor-desc">个人造物影响力 + 世界遗产影响力</div></div>'+rankHonorMedal()+'</div>':'<div class="ne-honor-empty">暂无个人总影响力记录。</div>';
+ const first=champion?`<div class="ne-champion${self(champion)}">
+   <div class="ne-champion-copy">
+    <div class="ne-honor-rank"><b><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M0 2L6 6 10 0 14 6 20 2 17 12H3ZM3 14H17V16H3Z"/></svg>冠军</b> WORLD NO. 01</div>
+    <div class="ne-champion-name">${avatar(champion)}<h2>${escapeHtml(champion.nickname||'匿名探索者')}</h2></div>
+    <div class="ne-champion-score"><b>${num(champion.total_influence)}</b><small>总影响力</small></div>
+    <div class="ne-honor-desc">个人造物影响力 + 世界遗产影响力</div>
+   </div>
+   <div class="ne-crest" aria-hidden="true"><img src="./assets/influence-crest.svg" width="380" height="248" alt=""></div>
+ </div>`:'<div class="ne-honor-empty">暂无个人总影响力记录。</div>';
  return `<div class="ne-honors"><header class="ne-honors-head">
    <div><div class="ne-scroll-label">HALL OF HONORS</div><h1>全球排行榜</h1>
    <button type="button" onclick="refreshRankings()">↻ 刷新榜单</button></div>

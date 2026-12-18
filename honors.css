@@ -9,15 +9,8 @@
 .ne-honor-section-head h2{margin:0;color:var(--honor-accent);font-size:19px;letter-spacing:.045em}
 .ne-honor-section-head>span{font:10px var(--mono);color:var(--honor-accent);opacity:.75;white-space:nowrap}
 .ne-honor-gold{--honor-accent:#f1cb83;border-color:#b58d505e;background:radial-gradient(ellipse at 92% 20%,#83633326,transparent 64%),linear-gradient(135deg,#222520,#111b26 80%)}
-.ne-champion{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,31%);align-items:center;gap:10px;padding:16px 0 22px;border-bottom:1px solid #b58d5040}
-.ne-champion-copy{min-width:0;position:relative;z-index:1}
 .ne-honor-rank{font:10px var(--mono);letter-spacing:.14em;color:var(--honor-accent);margin-bottom:12px}
-.ne-champion-name{display:flex;align-items:center;gap:12px}
-.ne-champion-name h2{font-size:clamp(24px,4.4vw,45px);letter-spacing:.01em;line-height:1.15;margin:0;overflow-wrap:anywhere;color:#fff5d9}
-.ne-champion-name .ne-profile-avatar{border-color:#e6bb78;box-shadow:0 0 14px #d4a34835}
-.ne-champion-score{font-size:clamp(32px,5vw,50px);line-height:1.2;font-weight:650;color:#f5ce85;margin:16px 0 6px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ne-champion-score small,.ne-heritage-value small{font-size:11px;font-weight:400;letter-spacing:.04em;color:#abbfcb}
-.ne-honor-medal{width:100%;max-width:190px;justify-self:center;color:#e4be78;filter:drop-shadow(0 0 13px #e0a94b2e)}
 .ne-honor-desc{color:#a0b4bd;font-size:11px;line-height:1.7;margin:8px 0 14px}
 .ne-honor-heritage{--honor-accent:#79e3ca;border-color:#539b8675;background:linear-gradient(150deg,#112c30,#0b1b2a 70%)}
 .ne-heritage-honors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:12px;margin-bottom:14px}
@@ -51,7 +44,7 @@
 .ne-honor-rule summary{cursor:pointer;color:#b0cbd6;min-height:24px}
 .ne-honor-rule p{margin:6px 0}
 .ne-honor-empty{padding:16px 0;color:#a0b3be;font-size:12px;line-height:1.7}
-@media(max-width:700px){.ne-honor-pair{grid-template-columns:1fr}.ne-honors .panel{padding:14px}.ne-heritage-honor{padding:12px}.ne-champion-name{gap:7px;align-items:flex-start}.ne-champion-name .ne-profile-avatar{width:29px;height:29px;flex-basis:29px}.ne-honor-medal{max-width:112px}.ne-honor-section-head h2{font-size:17px}.ne-honors .leader .score{font-size:12px}.ne-honors-head h1{font-size:26px}}
+@media(max-width:700px){.ne-honor-pair{grid-template-columns:1fr}.ne-honors .panel{padding:14px}.ne-heritage-honor{padding:12px}.ne-honor-section-head h2{font-size:17px}.ne-honors .leader .score{font-size:12px}.ne-honors-head h1{font-size:26px}}
 
 /* Spectrum honors: each board owns its own luminous color system. */
 .ne-honors .panel.ne-honor-gold{--spectrum:239,192,105;--spectrum2:255,226,157;--deep:#30251b;--honor-accent:#f8d48f}
@@ -62,9 +55,6 @@
 .ne-honors .panel:is(.ne-honor-gold,.ne-honor-heritage,.ne-honor-creation,.ne-honor-vocab)::before{content:"";position:absolute;z-index:-1;inset:-40% -30%;pointer-events:none;background:radial-gradient(ellipse at 75% 48%,rgba(var(--spectrum2),.27),transparent 32%),repeating-radial-gradient(ellipse at 70% 25%,transparent 0 32px,rgba(var(--spectrum),.12) 33px,transparent 35px 51px),linear-gradient(116deg,transparent 40%,rgba(var(--spectrum),.19) 48%,rgba(var(--spectrum2),.48) 49%,transparent 51%);filter:blur(.25px);animation:neHonorFlow 12s ease-in-out infinite alternate}
 .ne-honors .panel:is(.ne-honor-gold,.ne-honor-heritage,.ne-honor-creation,.ne-honor-vocab)::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 12% 17%,rgba(var(--spectrum2),.8) 0 1px,transparent 2px),radial-gradient(circle at 82% 47%,rgba(var(--spectrum2),.65) 0 1px,transparent 2px),radial-gradient(circle at 45% 83%,rgba(var(--spectrum),.65) 0 1px,transparent 2px);background-size:93px 113px,137px 97px,151px 139px;opacity:.4;box-shadow:inset 0 0 2px rgba(var(--spectrum2),.8)}
 @keyframes neHonorFlow{from{transform:translate(-7%,-3%) rotate(-9deg);opacity:.6}to{transform:translate(8%,3%) rotate(9deg);opacity:1}}
-.ne-honors .ne-champion{background:linear-gradient(110deg,#09152277,transparent);border-radius:8px;padding:16px 8px 20px}
-.ne-honor-medal{filter:drop-shadow(0 0 10px #f6cc7888) drop-shadow(0 0 20px #efa74255);animation:neMedalGlow 6s ease-in-out infinite alternate}
-@keyframes neMedalGlow{from{opacity:.86}to{opacity:1}}
 .ne-honors .ne-heritage-honor{background:linear-gradient(130deg,#073b38be,#091b2bd9);border-color:#7cebd36b;box-shadow:inset 0 0 20px #3bc9bc1a}
 .ne-honors .ne-heritage-art svg{filter:drop-shadow(0 0 7px #74f8d9aa)}
 .ne-honors .ne-honor-list>.leader{background:#081523c4;border-color:rgba(var(--spectrum),.23);border-radius:6px}
@@ -79,7 +69,7 @@
 .ne-rank-spectrum-art>div{font-size:11px;max-width:45%;line-height:1.7;z-index:1}
 .ne-rank-spectrum-art svg{width:53%;height:100px;filter:drop-shadow(0 0 6px rgba(var(--spectrum2),.65))}
 @media(max-width:700px){.ne-honor-section-expanded>.ne-honor-toggle-bottom{bottom:calc(120px + env(safe-area-inset-bottom,0px))}.ne-honor-section-head h2{font-size:16px}.ne-honor-toggle{font-size:10px}.ne-rank-spectrum-art svg{height:90px}}
-@media(prefers-reduced-motion:reduce){.ne-honors .panel::before,.ne-honor-medal{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.ne-honors .panel::before{animation:none!important}}
 
 /* Pavilion of honors */
 .ne-honors{--honor-font:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;gap:16px;max-width:1260px;margin:auto;grid-template-columns:minmax(0,1fr)}
@@ -97,7 +87,6 @@
 .ne-scroll-nav button+button{border-left:1px solid #dfac6244}
 .ne-honors .panel[class*=ne-honor-]{scroll-margin-top:96px;background:linear-gradient(115deg,rgba(var(--spectrum),.085),transparent 60%),#0e182c!important;border:1px solid rgba(var(--spectrum),.36)!important;box-shadow:none;border-radius:16px}
 .ne-honors .panel[class*=ne-honor-]::before,.ne-honors .panel[class*=ne-honor-]::after{content:none}
-.ne-honors .panel.ne-honor-gold{background:radial-gradient(ellipse at 50% 20%,#6131427d,transparent 58%),linear-gradient(120deg,#211a30,#11192d)!important}
 .ne-honors .ne-honor-section-head{margin:0 0 14px}
 .ne-honors .ne-honor-section-head h2{font:700 21px/1.4 var(--honor-font);letter-spacing:.08em}
 .ne-honors .ne-honor-section-head h2:before{content:'✦';font-size:16px;margin-right:9px}
@@ -134,23 +123,96 @@
  .ne-honors-head h1{font-size:23px}
 }
 
-/* Champion spotlight, followed by ranks 02–05. */
-.ne-honors .ne-champion{background:radial-gradient(ellipse at 84% 54%,#d998452b,transparent 41%),linear-gradient(120deg,#291c31,#14152a);border:1px solid #f2bc6157;border-radius:12px;margin-bottom:12px;padding:20px 3.5%;overflow:hidden}
-.ne-honors .ne-champion:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 82% 50%,transparent 0 23px,#ffdf9230 24px,transparent 25px 36px);mask-image:linear-gradient(90deg,transparent 38%,black)}
-.ne-honors .ne-honor-medal{max-width:157px}
-.ne-honors .ne-champion-score{margin:10px 0 4px}
-.ne-honors .ne-champion-name h2{font-size:clamp(24px,3.5vw,42px)}
-.ne-honor-total-list>.leader:first-child .rank{color:#c3e3ff}
-.ne-honor-total-list>.leader:nth-child(2) .rank{color:#ffac89}
-@media(max-width:580px){
- .ne-honors .ne-champion{grid-template-columns:minmax(0,1fr) 28%;gap:6px;padding:15px 10px}
- .ne-honors .ne-champion-name{align-items:center}
- .ne-honors .ne-champion-name h2{font-size:clamp(16px,5.2vw,25px)}
- .ne-champion-score{font-size:28px}
- .ne-champion .ne-honor-desc{margin:4px 0;font-size:10px}
+/* Total influence: a single champion above the ordered standings. */
+.ne-honors .panel.ne-honor-gold{
+ --honor-accent:#ffdf9c;
+ background:radial-gradient(ellipse at 95% 5%,#29306399,transparent 57%),linear-gradient(125deg,#18192f,#090e22 85%)!important;
+ border-color:#e6bd7759!important;
+ container:standings / inline-size
 }
-
-
+.ne-honor-gold .ne-honor-section-head h2{color:#fff0cc}
+.ne-honor-gold .ne-honor-section-head h2:before{color:#ffc166;text-shadow:0 0 12px #ff9954}
+.ne-honors .ne-honor-gold .ne-honor-toggle{color:#ffe2ad;background:#fac4680e;border-color:#eecc845e}
+.ne-honors .ne-honor-gold .ne-honor-toggle:hover{background:#fbc36721;border-color:#ffd385}
+.ne-honors .ne-champion{
+ position:relative;isolation:isolate;display:grid;align-items:center;
+ grid-template-columns:minmax(0,1fr) 37%;gap:0;
+ padding:0 2% 0 4%;margin:0 0 12px;overflow:hidden;
+ background:radial-gradient(ellipse at 80% 48%,#795298 0,#30267b 24%,transparent 53%),linear-gradient(128deg,#1d1e3c,#0b1234 46%,#232669 79%,#182143) padding-box,
+ linear-gradient(120deg,#fff3b9,#bc7841 20%,#ffe4a0 42%,#9b79fd 72%,#95ecff) border-box;
+ border:1px solid transparent;border-radius:14px;box-shadow:inset 0 0 28px #8768f833,0 7px 28px #02051b7a
+}
+.ne-honors .ne-champion:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(90deg,#090f26c7,transparent 55%),url(assets/honor-sky.svg) center/100% 100% no-repeat;
+}
+.ne-champion-copy{min-width:0;padding:24px 0}
+.ne-champion-name{display:flex;align-items:center;gap:16px}
+.ne-champion .ne-honor-rank{display:flex;align-items:center;gap:12px;font:600 11px system-ui;letter-spacing:.2em;color:#ffe5ad;margin:0 0 15px}
+.ne-champion .ne-honor-rank b{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(110deg,#ffca68,#fff6ca,#ffc066);border-radius:5px;padding:4px 10px;font-size:12px;letter-spacing:.11em;color:#462315}
+.ne-champion .ne-honor-rank svg{width:16px;fill:currentColor}
+.ne-champion .ne-honor-rank:after{content:'';height:1px;flex:1;max-width:96px;background:linear-gradient(90deg,#ffda8a99,transparent)}
+.ne-honors .ne-champion-name h2{font:750 clamp(24px,4.5cqw,46px)/1.14 system-ui;letter-spacing:-.02em;margin:0;min-width:0;overflow-wrap:anywhere;color:#fffaf2;text-shadow:0 2px 12px #08103b}
+.ne-honors .ne-champion-name .ne-profile-avatar{width:48px;height:48px;flex-basis:48px;border:2px solid #ffdb87;box-shadow:0 0 0 3px #ffc05824,0 0 18px #ffc36255;background:linear-gradient(150deg,#414a8b,#191938);color:#ffe6ac;font:700 18px Georgia,serif;text-transform:uppercase}
+.ne-honors .ne-champion-score{display:flex;flex-wrap:wrap;gap:3px 13px;align-items:baseline;font:750 clamp(36px,6cqw,62px)/1.1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.035em;color:#ffdb87;overflow-wrap:anywhere;margin:12px 0 6px}
+.ne-champion-score small{color:#ffebc5;font:500 13px system-ui;letter-spacing:.06em}
+.ne-champion-score b{font-weight:inherit;min-width:0}
+@supports(background-clip:text){
+ .ne-champion-score b{background:linear-gradient(173deg,#fff2ba 12%,#fff9c9 35%,#ffc153 65%,#ffebac 87%);background-clip:text;color:transparent;filter:drop-shadow(0 2px 9px #ef803539)}
+}
+.ne-champion .ne-honor-desc{color:#b7c7ef;font-size:12px;margin:0}
+.ne-crest{position:relative;display:grid;place-items:center;pointer-events:none;align-self:stretch}
+.ne-crest img{width:100%;max-width:355px;height:auto;filter:drop-shadow(0 4px 6px #1c0c45b3);z-index:1}
+.ne-crest:before,.ne-crest:after{content:'';position:absolute;aspect-ratio:1;pointer-events:none;border-radius:50%}
+.ne-crest:before{width:92%;background:radial-gradient(circle,#ffebb7 3%,#ffac57a1 32%,#ff9f3d26 48%,transparent 67%)}
+.ne-crest:after{width:76%;border:1px solid #ffd8914f;outline:1px dashed #f8c68363;outline-offset:6px;background:conic-gradient(from 160deg,transparent 0 22%,#ffce8552 26%,transparent 27% 77%,#87faff4d 83%,transparent 84%);mask-image:radial-gradient(circle,transparent 42%,#000 68%)}
+.ne-honors .ne-champion.ranking-self:after{position:absolute;top:10px;right:12px}
+.ne-honors .ne-honor-total-list{gap:7px}
+.ne-honors .ne-honor-total-list>.leader{
+ --metal:#b0c2e6;--glaze:#3d549033;display:grid;grid-template-columns:40px 36px minmax(0,1fr) auto;gap:13px;
+ padding:11px 18px;border-color:#899cef2e!important;background:linear-gradient(102deg,var(--glaze),transparent 54%),#0c142a!important
+}
+.ne-honors .ne-honor-total-list>.leader:first-child{--metal:#ccf4ff;--glaze:#3b85e44f;border-color:#6fbfff6b!important}
+.ne-honors .ne-honor-total-list>.leader:nth-child(2){--metal:#ffc09c;--glaze:#b9556047;border-color:#e8997059!important}
+.ne-honor-total-list .rank{font:650 16px/1 system-ui;text-align:center;letter-spacing:.04em;color:var(--metal)}
+.ne-honor-total-list .leader:nth-child(-n+2) .rank{
+ display:grid;place-items:center;justify-self:center;width:32px;height:35px;padding-bottom:3px;color:#232439;font-size:14px;
+ background:linear-gradient(146deg,#fff 3%,var(--metal) 32%,#ffffffed 34%,var(--metal) 50%,#04083655 130%),var(--metal);
+ clip-path:polygon(50% 0,100% 12%,92% 72%,50% 100%,8% 72%,0 12%)
+}
+.ne-honor-total-list .ne-profile-avatar{border-color:var(--metal)}
+.ne-honor-total-list .ne-rank-label strong{font-size:14px;color:#f2f6ff}
+.ne-honor-total-list .ne-rank-label small{color:#a7b7d7}
+.ne-honors .ne-honor-total-list .leader .score{font:650 19px system-ui;font-variant-numeric:tabular-nums;color:var(--metal)}
+.ne-honors .ne-honor-total-list .leader.ranking-self{border-color:#79fce1a6!important;--glaze:#0e796344}
+.ne-honors .ne-honor-total-list .leader.ranking-self:after{display:none}
+.ne-honor-total-list .ranking-self .ne-rank-label strong:after{content:"我";margin-left:7px;font:600 10px system-ui;color:#9effee;background:#135054;border-radius:4px;padding:1px 5px;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .ne-crest:after{animation:neCrestOrbit 38s linear infinite}
+ .ne-crest:before{animation:neCrestAura 4s ease-in-out infinite alternate}
+ @keyframes neCrestOrbit{to{transform:rotate(1turn)}}
+ @keyframes neCrestAura{from{opacity:.55}to{opacity:1}}
+}
+@container standings (max-width:600px){
+ .ne-honors .ne-champion{padding:0 0 0 4%;grid-template-columns:minmax(0,1fr) 39%}
+ .ne-champion-copy{padding:16px 0}
+ .ne-champion .ne-honor-rank{font-size:9px;letter-spacing:.1em;gap:7px;margin-bottom:12px;white-space:nowrap}
+ .ne-champion .ne-honor-rank b{font-size:10px;padding:3px 6px;gap:3px}
+ .ne-champion .ne-honor-rank svg{width:13px}
+ .ne-honors .ne-champion-name .ne-profile-avatar{width:31px;height:31px;flex-basis:31px;font-size:12px}
+ .ne-honors .ne-champion-name h2{font-size:clamp(17px,6cqw,26px)}
+ .ne-champion-name{gap:9px}
+ .ne-honors .ne-champion-score{font-size:clamp(26px,9cqw,38px);gap:2px 8px}
+ .ne-champion-score small,.ne-champion .ne-honor-desc{font-size:10px}
+ .ne-champion .ne-honor-desc{color:#d4dcf6}
+ .ne-honors .ne-champion:before{background-size:100% 100%,123% 88%;background-position:50%,60% 50%}
+ .ne-honors .ne-honor-total-list>.leader{grid-template-columns:28px 32px minmax(0,1fr) auto;gap:7px;padding:10px 8px}
+ .ne-honor-total-list .leader:nth-child(-n+2) .rank{width:26px;height:29px;font-size:12px}
+ .ne-honor-total-list .ne-profile-avatar{width:32px;height:32px}
+ .ne-honor-total-list .ne-rank-label strong{font-size:12px}
+ .ne-honor-total-list .ne-rank-label small{font-size:9px}
+ .ne-honors .ne-honor-total-list .leader .score{font-size:15px}
+}
 /* Public profile collections and ceremonial honors — isolated components. */
 .ne-public-profile .ne-collectible{position:relative;transition:border-color .2s,box-shadow .2s}
 .ne-public-profile .ne-collectible:has(.ne-collection-open):hover{border-color:#e4c17f;box-shadow:0 4px 22px #bc8b3220}
