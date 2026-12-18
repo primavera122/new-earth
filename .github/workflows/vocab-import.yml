@@ -1,0 +1,50 @@
+name: Vocabulary importer
+on:
+  workflow_dispatch:
+    inputs:
+      exam:
+        description: Reference word list
+        type: choice
+        options: [GAOKAO, CET4, CET6, IELTS, TOEFL]
+        default: GAOKAO
+      max_batches:
+        description: Maximum 500-word matching batches per run
+        type: number
+        default: 20
+  push:
+    paths:
+      - scripts/import_vocab.py
+      - .github/workflows/vocab-import.yml
+permissions:
+  contents: read
+concurrency:
+  group: new-earth-vocab-import
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify importer without database access
+        run: |
+          python3 -m py_compile scripts/import_vocab.py
+          python3 scripts/import_vocab.py self-test
+  match:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    environment: vocabulary-import
+    env:
+      VOCAB_DATABASE_URL: ${{ secrets.VOCAB_DATABASE_URL }}
+      EXAM: ${{ inputs.exam }}
+      MAX_BATCHES: ${{ inputs.max_batches }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check worker configuration
+        run: |
+          test -n "$VOCAB_DATABASE_URL" || { echo "Missing vocabulary-import database connection secret"; exit 1; }
+          command -v psql
+      - name: Prepare and match successive batches
+        run: python3 scripts/import_vocab.py run --exam "$EXAM" --max-batches "$MAX_BATCHES"
