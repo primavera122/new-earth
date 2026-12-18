@@ -252,12 +252,14 @@ function exile(){
    glow(X-w*.255+f*w*.12,Y+H*.09-f*H*.24,w*.065,'#fce5cc',.15*(1-f))
   }
   // Separate memories emerge in the same bank of windblown dust.
-  const wall=ease((t-13.6)/1.1)-ease((t-16.6)/.88),giza=ease((t-17.5)/.83)-ease((t-19.96)/1.12);
-  layer(max(wall,giza),()=>{
+  const dissolve=ease((t-16.9)/.95);
+  layer(ease((t-13.6)/1.1),()=>{
    const im=imgs['memory.webp'];if(!im?.naturalWidth)return;
    const width=max(W,H*1.72),height=width*.494;
    rect(0,0,W,H,'#241b17');
-   c.drawImage(im,0,wall?2:im.height/2+2,im.width,im.height/2-5,X-width/2,0,width,height);
+   const memory=sy=>c.drawImage(im,0,sy,im.width,im.height/2-5,X-width/2,0,width,height);
+   if(dissolve<1)memory(2);
+   layer(dissolve,()=>memory(im.height/2+2));
    for(let j=0;j<12;j++)glow(W*((rand(j)+m*.056)%1),H*(.51+.4*rand(j+6)),U*.42,'#e1b585',.12);
    const fog=c.createLinearGradient(0,H*.5,0,H*.84);fog.addColorStop(0,'#241b1700');fog.addColorStop(1,'#241b17');rect(0,0,W,H,fog);
    dust(180,gold,7)
@@ -273,24 +275,102 @@ function exile(){
   ring(0,0,r*.78,'#624624',2);label('NEC',0,r*.12,r*.44,'#52321b','serif');c.restore()
  }
  const words=['EARTH','MEMORY','SURVIVAL','RESILIENCE','CIVILIZATION','PERSEVERANCE','TRANSCENDENCE','HERITAGE','KNOWLEDGE'];
+ const display=document.createElement('canvas'),dc=display.getContext('2d');
+ display.width=1920;display.height=720;
  function language(){
-  const width=max(W,min(H*1.35,W*1.65)),w=width*.526,h=width*.196,y=H<W?width*.032:Y-h*.85;
-  const top=H<W?0:Y-width*.32;
-  plate('camp.webp',width,Y,H<W?.475:.32);
-  const mid=Y-width*(H<W?.34:.185),b=ease(t/4);
-  layer(.9*(1-b),()=>rect(0,0,W,H,'#020408'));
-  layer(b,()=>{
-    const sy=mid+h*(.5-b);
-    line(X-w*.5,sy,X+w*.5,sy,blue,2);glow(X,sy,w*.54,blue,.29);
-    for(let j=0;j<20;j++)label(words[(j+Math.floor(t*4))%9]+'  /  '+Math.floor(55343*rand(j))+'  '+words[j%9],X,mid+(j-9)*h/21,h/23,'#72d9ff33');
-    layer(ease((t-3)/2)-ease((t-10)/2),()=>{
-     label('NEW EARTH',X,mid,w*.11,ice,'Arial');label('CIVILIZATION RESTORATION PROTOCOL',X,mid+h*.21,w*.022,blue)
-    });
-  });
-  layer(ease((t-9)/3),()=>{for(let j=0;j<55;j++){
-    let f=(m*.18+rand(j))%1;if(f>.79)continue;label(words[j%9],X+w*.65*cos(j*32+m*.23)*(1-f),Y+H*.47*sin(j)*(1-f),9+f*10,blue+'88')
-  }});
-  layer(ease((t-13)/3),()=>{glow(X,Y,w*.47,'#082239');coin(X,Y-U*.045,U*.19,t*1.67)})
+  const photo=imgs['camp.webp'];if(!photo?.naturalWidth)return;
+  const w=min(W*1.71,max(W,H*2)),h=w/2,x=X-w/2,y=max(0,(H-h)*.52);
+  c.drawImage(photo,x,y,w,h);
+  if(y>0)for(let sign of [1,-1]){
+   const edge=sign===1?y:y+h,fade=c.createLinearGradient(0,edge,0,edge+sign*h*.066);
+   fade.addColorStop(0,'#020408');fade.addColorStop(1,'#02040800');rect(0,edge,W,sign*h*.066,fade)
+  }
+  const q=clamp(t/D),cyan='#6EC8E8',bright='#9CE7FF',white='#E8F1F5',key='#E6C67E';
+  dc.fillStyle='#020609';dc.fillRect(0,0,1920,720);
+  function stroke(u,v,a,b,col=cyan,width=2){
+   dc.beginPath();dc.moveTo(u,v);dc.lineTo(a,b);dc.lineWidth=width;dc.strokeStyle=col;dc.stroke()
+  }
+  function type(str,u,v,size,col=white){
+   dc.fillStyle=col;dc.textAlign='center';dc.font='500 '+size+'px "Segoe UI",sans-serif';dc.fillText(str,u,v)
+  }
+  function mark(u,v,r,col){
+   dc.beginPath();dc.arc(u,v,r,0,T);dc.fillStyle=col;dc.fill()
+  }
+  function decode(str,phase,sz){
+   let step=sz*.82;
+   for(let j=0;j<str.length;j++){
+    const f=clamp(phase*1.45-j*.45/str.length);
+    if(str[j]===' '||!f)continue;
+    const ch=f>.65?str[j]:String.fromCharCode(65+(j*11+Math.floor(t*13))%26);
+    type(ch,960+(j-(str.length-1)/2)*step,401,sz,f<.65?cyan:(str==='NEW EARTH'&&j>3?'#F0E2C2':white))
+   }
+  }
+  const wake=ease(q/.11),out=1-ease((q-.955)/.045);
+  dc.globalAlpha=wake;
+  for(let j=0;j<=1920;j+=80)stroke(j,0,j,720,'#6ec8e810');
+  for(let j=0;j<720;j+=8)stroke(0,j,1920,j,j%80?'#9ce7ff08':'#9ce7ff13',1);
+  for(let j=0;j<4;j++){
+   dc.globalAlpha=ease((q-.025*j)/.05)*out;
+   let a=j%2?1860:60,b=j>1?665:55;
+   stroke(a,b,a+(a<960?64:-64),b,bright,4);stroke(a,b,a,b+(b<360?48:-48),bright,4)
+  }
+  dc.globalAlpha=wake*out;
+  type('ARCHIVE   /   03',268,91,29,cyan);type('2749    ·    '+String(Math.floor(100*q)).padStart(2,'0')+'%',1650,91,29,cyan);
+  if(q<.2){
+   const b=700-680*ease(q/.19);
+   dc.shadowColor=cyan;dc.shadowBlur=24;stroke(46,b,1874,b,bright,4);dc.shadowBlur=0;
+   dc.globalAlpha=wake*(1-ease((q-.16)/.04));
+   type('ARCHIVE LINK   ·   ONLINE',960,355,72);
+   type('LANGUAGE CORE     /     INITIALIZING',960,447,39,bright)
+  }else if(q<.6){
+   let idx=min(3,Math.floor((q-.2)*10)),f=(q-.2)*10-idx;
+   const word=['SURVIVAL','MEMORY','KNOWLEDGE','CIVILIZATION'][idx];
+   dc.globalAlpha=ease(f/.13)*(1-ease((f-.82)/.18));
+   for(let side of [-1,1]){
+    let a=960+side*(745-55*ease(f/.2));
+    stroke(a,270,a,455);stroke(a,270,a-28*side,270);stroke(a,455,a-28*side,455)
+   }
+   decode(word,f*2.4,121);
+   type('0'+(idx+1)+'    /    04',960,549,38,key)
+  }else{
+   const collapse=clamp((q-.80)/.062),s=1-collapse;
+   dc.globalAlpha=ease((q-.6)/.035)*s;
+   const nodes=[[410,355],[960,163],[1510,355],[960,557]];
+   for(let k=0;k<4;k++){
+    const [u,v]=nodes[k],[a,b]=nodes[(k+1)%4];
+    const pos=(u,v)=>[960+(u-960)*s,360+(v-360)*s];
+    stroke(...pos(u,v),...pos(a,b),cyan,2);stroke(...pos(u,v),960,360,'#6ec8e88a');
+    mark(...pos(u,v),9+3*sin(m*3+k),key);
+    if(q<.8)type(['SURVIVAL','MEMORY','KNOWLEDGE','CIVILIZATION'][k],u,v+(k===1?-31:k===3?58:99),42);
+    for(let j=1;j<=6;j++){let f=(j/6+m*.12)%1;mark(...pos(u+(a-u)*f,v+(b-v)*f),3,bright)}
+   }
+   dc.beginPath();dc.ellipse(960,360,338*s,111*s,.15*sin(t),0,T*ease((q-.62)/.12));dc.strokeStyle=cyan;dc.stroke();
+   if(q>.86){
+    dc.globalAlpha=out*ease((q-.86)/.022);decode('NEW EARTH',(q-.86)*28,156);
+    type('L A N G U A G E    R E I G N I T E D',960,510,37,bright)
+   }
+  }
+  if(q>.95){
+   dc.globalAlpha=ease((q-.95)/.03);
+   for(let j=-10;j<=10;j++)stroke(960+j*70,180,960+j*165,720,'#6ec8e84c');
+   for(let j=0;j<=9;j++)stroke(0,180+6*j*j,1920,180+6*j*j,'#6ec8e84c');
+  }
+  dc.globalAlpha=1;
+  // Inner glass corners on the 1774 x 887 camera plate. Project each scanline.
+  const pt=(a,b)=>[x+w*a/1774,y+h*b/887];
+  const [tl,tr,br,bl]=[[417,61],[1367,61],[1380,415],[404,415]].map(v=>pt(...v));
+  c.save();c.beginPath();for(let point of [tl,tr,br,bl])c.lineTo(...point);c.closePath();c.clip();
+  const dh=bl[1]-tl[1],rows=Math.ceil(dh),ratio=(br[0]-bl[0])/(tr[0]-tl[0]);
+  for(let j=0;j<rows;j++){
+   const f=j/rows,sy=f*ratio/(1+f*(ratio-1)),u=tl[0]+(bl[0]-tl[0])*f;
+   c.drawImage(display,0,720*sy,1920,720/rows, u,tl[1]+dh*f,tr[0]+(br[0]-tr[0])*f-u,dh/rows+.4)
+  }
+  c.restore();
+  layer(wake*out*.12,()=>{
+   c.globalCompositeOperation='screen';
+   for(let [a,b] of [bl,br,tl,tr])glow(a,b,w*.09,cyan);
+   for(let u of [.22,.39,.51,.69,.83])glow(x+w*u,y+h*.695,w*.06,bright)
+  })
  }
  function build(){
   let storm=ease((t-10)/3)-ease((t-17)/3),rise=ease((t-1)/7);
@@ -461,11 +541,12 @@ function honors(){
   c.save();rect(0,0,W,H,'#020408');
   [impact,exile,language,build,archive,honors,assess,custodian][i](s);
   let v=c.createRadialGradient(X,Y,U*.28,X,Y,max(W,H)*.65);v.addColorStop(0,'#00000000');v.addColorStop(1,'#000000b5');rect(0,0,W,H,v);
-  if(i>0&&i<7){
+  if(i>0&&i<7&&i!==2){
    let a=ease((t-D+2)/2);if(!(i===4&&t>19&&t<27))ember(X+U*(1-a)*.32*sin(m*.48),Y+U*(1-a)*.26*cos(m*.57),1.2+a*2,i===2||i===3?aqua:gold)
   }
-  if(i<7&&t>D-.72)layer(ease((t-D+.72)/.72),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
-  if(i>0)layer(1-ease(t/.75),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
+  if(i<7&&i!==2&&t>D-.72)layer(ease((t-D+.72)/.72),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
+  if(i===2)layer(max(1-ease(t/.75),ease((t-D+.66)/.66)),()=>rect(0,0,W,H,'#020408'));
+  if(i>0&&i!==2)layer(1-ease(t/.75),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
   c.restore()
  }
  return {draw,load,warm,dispose(){releaseSurface();imgs={};planetCache=null;temp.width=temp.height=1;canvas.width=1}}
