@@ -737,15 +737,58 @@ function honors(){
   })
  }
  }
+ function knowledgeOrbit(alpha){
+  const radius=min(U*.263,W*.266),cy=H<W?H*.433:H*.412;
+  const paths=[],letters=[];
+  for(const [tilt,span,lift,speed,phrase,phase] of [
+   [-.39,1.56,.31,.215,'KNOWLEDGE  MEMORY  SURVIVAL  RESILIENCE  ',.62],
+   [.34,1.75,-.29,-.162,'CIVILIZATION  EARTH  HERITAGE  FUTURE  ',2.7]
+  ]){
+   function point(angle){
+    const u=cos(angle),v=sin(angle)*lift,z=sin(angle)*sqrt(1-lift*lift);
+    const k=radius*span/(1-.15*z);
+    return {x:X+k*(u*cos(tilt)-v*sin(tilt)),y:cy+k*(u*sin(tilt)+v*cos(tilt)),z}
+   }
+   for(let side of [-1,1]){
+    let path=new Path2D();
+    for(let i=0;i<=128;i++){let p=point(side*i*PI/128);path.lineTo(p.x,p.y)}
+    paths.push({path,side})
+   }
+   for(let j=0;j<phrase.length;j++){
+    if(phrase[j]===' ')continue;
+    let a=-T*j/phrase.length+phase+speed*(t-25);
+    letters.push({...point(a),ch:phrase[j],tilt,j})
+   }
+  }
+  letters.sort((a,b)=>a.z-b.z);
+  function pass(front){
+   for(const p of paths)if((p.side>0)===front){
+    c.strokeStyle=front?'#9ce7ff32':'#6ec8e81f';c.lineWidth=max(.7,radius*.006);c.stroke(p.path)
+   }
+   c.textAlign='center';c.textBaseline='middle';
+   for(let {x,y,z,ch,tilt,j} of letters){
+    if((z>=0)!==front)continue;
+    const size=radius*(.11+.038*z);
+    layer((front?.57+.23*z:.39+.09*z)*(.43+.57*ease(abs(z)/.33)),()=>{
+     c.translate(x,y);c.rotate(tilt);c.scale(.54+.46*abs(z),1);
+     c.font=(front?'500 ':'300 ')+size+'px Arial';
+     c.fillStyle=j%13===0?'#ead6a1':j%7===0?'#e7f7ff':front?'#9ce7ff':'#6ec8e8';
+     c.shadowColor=front?'#58b1dc':'#427d9d';c.shadowBlur=size*(front?.32:.13);c.fillText(ch,0,0)
+    })
+   }
+  }
+  layer(alpha,()=>{pass(false);planet(X,cy,radius);pass(true)})
+ }
  function assess(){
   const f=ease((t-6)/5),h=ease((t-22)/4),r=U*.305;
   glow(X,Y,U*.82,'#315680',.6);
   c.font='11px monospace';c.fillStyle='#bcecff';
-  for(let j=0;j<(W<800?1250:3200);j++){
+  const dissolve=ease((t-24.65)/1.52);
+  for(let j=0;j<(dissolve===1?0:W<800?1250:3200);j++){
    let v=rand(j)*2-1,a=j*2.39+m*.26,k=sqrt(1-v*v),z=cos(a)*k,b=1/(1-z*.32),q=(rand(j+18)+m*.21)%1;
    let u=X+r*((1-f)*k*sin(a)*b+f*cos(j)*(.55+q*q*2.8)),y=Y+r*((1-f)*v*b+f*sin(j)*(.55+q*q*2.8));
    if(h){let shape=1+.09*sin(11*a)+.11*abs(cos(a));u+=h*(X+r*k*cos(a)*shape*1.1-u);y+=h*(Y+r*v*.71*shape-y)}
-   c.globalAlpha=.38+.29*z;c.fillText(String.fromCharCode(65+j%26),u,y)
+   c.globalAlpha=(1-dissolve)*(.38+.29*z);c.fillText(String.fromCharCode(65+j%26),u,y)
   }c.globalAlpha=1;
   if(t<7)line(X-r,Y-r+2*r*t/7,X+r,Y-r+2*r*t/7,ice,2);
   if(t>7&&t<15)label(words[Math.floor((t-7)*.86)],X,Y,U*.047,ice);
@@ -753,8 +796,8 @@ function honors(){
    label(t<18?Math.floor(t*1417)%20001:'YOUR VOCABULARY — ?',X,Y,U*.045,ice);
    for(let j=0;j<3;j++)coin(X+(j-1)*U*.12,Y+U*.1,U*.047,m*2+j)
   }
-  if(t<27)label(['INITIAL ASSESSMENT    40 QUESTIONS','EXTENDED ASSESSMENT    UP TO 120','INITIAL REWARD    500–20,000 NEC','BASE SUBSIDY    500 NEC'][min(3,Math.floor(t/6.75))],X,Y-U*.39,U*.023,aqua);
-  layer(ease((t-25)/3),()=>planet(X,Y,U*.31));
+  if(t<25)label(['INITIAL ASSESSMENT    40 QUESTIONS','EXTENDED ASSESSMENT    UP TO 120','INITIAL REWARD    500–20,000 NEC','BASE SUBSIDY    500 NEC'][min(3,Math.floor(t/6.75))],X,Y-U*.39,U*.023,aqua);
+  if(dissolve)knowledgeOrbit(dissolve*(1-ease((t-29.7)/1.9)));
   if(t>29)layer(ease((t-29)/2),()=>{glow(X,Y,H,'#020408');ring(X,Y,U*.12,blue,2);glow(X,Y,U*.1,blue)})
  }
  function custodian(){
@@ -789,7 +832,7 @@ function honors(){
   c.save();rect(0,0,W,H,'#020408');
   [impact,exile,language,build,archive,honors,assess,custodian][i](s);
   let v=c.createRadialGradient(X,Y,U*.28,X,Y,max(W,H)*.65);v.addColorStop(0,'#00000000');v.addColorStop(1,'#000000b5');rect(0,0,W,H,v);
-  if(i===1||i===6){
+  if(i===1||i===6&&t<24.8){
    let a=ease((t-D+2)/2);ember(X+U*(1-a)*.32*sin(m*.48),Y+U*(1-a)*.26*cos(m*.57),1.2+a*2,i===2||i===3?aqua:gold)
   }
   if((i<2||i===5||i===6)&&t>D-.72)layer(ease((t-D+.72)/.72),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
