@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-EXAMS = ("GAOKAO", "CET4", "CET6", "IELTS", "TOEFL")
+EXAMS = ("GAOKAO", "CET4", "CET6", "KAOYAN", "IELTS", "TOEFL")
 BATCH = 500
 CHUNK = 25
 WDQS = "https://query.wikidata.org/sparql"

@@ -5,7 +5,7 @@ on:
       exam:
         description: Reference word list
         type: choice
-        options: [GAOKAO, CET4, CET6, IELTS, TOEFL]
+        options: [GAOKAO, CET4, CET6, KAOYAN, IELTS, TOEFL]
         default: GAOKAO
       max_batches:
         description: Maximum 500-word matching batches per run
