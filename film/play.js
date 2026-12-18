@@ -1,5 +1,8 @@
 (() => {
  const $=id=>document.getElementById(id),root=$('intro'),screen=$('screen'),sub=$('filmSubs'),skip=$('filmSkip'),start=$('filmStart'),next=$('filmNext'),end=$('filmEnd');
+ const offsets=[0];
+ for(const scene of window.story||[]) offsets.push(offsets.at(-1)+scene.d);
+ const localTime=()=>audio.currentTime-offsets[act];
  const audio=new Audio(),key='ne.inheritance.v1.complete';
  const boot=performance.now();let act=0,active=true,played=false,waiting=false,full=-1,current=-1,pending=0,lock=0,frame=0,last=0,failed=false,replaying=false,wasPlaying=false,entered=false,preloaded=false,cut=false;
  try{if(localStorage.getItem(key))skip.classList.add('ready')}catch{}
@@ -25,7 +28,9 @@
   clearTimeout(pending);clearTimeout(timer);audio.pause();act=i;full=current=-1;played=waiting=failed=preloaded=false;
   end.hidden=next.hidden=sub.hidden=true;
   visual.load(i,error);
-  audio.src='./film/'+i+'.mp3';audio.load();play();
+  audio.src='./film/inheritance.mp3';audio.load();
+  if(i)audio.currentTime=offsets[i];
+  play();
  }
  audio.onerror=()=>{if(active&&audio.getAttribute('src'))error()};
  let timer;
@@ -34,30 +39,30 @@
  function finish(){
   clearTimeout(pending);audio.pause();waiting=true;
   sub.hidden=true;
-  if(act===7){
+  {
    if(!cut)try{localStorage.setItem(key,'1')}catch{}
    end.hidden=false;skip.hidden=true;next.hidden=true;
-  }else next.hidden=false;
+  }
  }
  audio.onended=finish;
  function advance(){
   if(entered||!end.hidden)return;
   if(failed){load(act);return}
   if(!played){play();return}
-  if(waiting){load(act+1);return}
+  if(waiting)return;
   const cue=story[act].c[current];
-  if(!cue||full!==current&&audio.currentTime<cue[1]-.12)return;
+  if(!cue||full!==current&&localTime()<cue[1]-.12)return;
   cut=true;
   if(current+1<story[act].c.length){
-    audio.currentTime=story[act].c[current+1][0];full=-1;play();
-  }else if(act<7)load(act+1);
-  else {audio.currentTime=story[7].d-.35;play()}
+    audio.currentTime=offsets[act]+story[act].c[current+1][0];full=-1;play();
+  }else if(act<7)audio.currentTime=offsets[act+1];
+  else {audio.currentTime=offsets[8]-.35;play()}
  }
  function tap(){
   const now=performance.now();if(now<lock||!active)return;
   if(!played||failed){advance();lock=now+350;return}
   if(pending){clearTimeout(pending);pending=0;full=current;lock=now+350;return}
-  if(!waiting&&current>=0&&audio.currentTime<story[act].c[current][1]&&full!==current){pending=setTimeout(()=>{pending=0},310);return}
+  if(!waiting&&current>=0&&localTime()<story[act].c[current][1]&&full!==current){pending=setTimeout(()=>{pending=0},310);return}
   const at=current;
   pending=setTimeout(()=>{pending=0;if(at===current)advance()},310)
  }
@@ -67,7 +72,7 @@
  document.addEventListener('keydown',e=>{
   if(!active||e.repeat||!['Enter',' '].includes(e.key)||e.target.closest?.('button'))return;
   e.preventDefault();if(!end.hidden)return;
-  if(played&&!waiting&&current>=0&&audio.currentTime<story[act].c[current][1]&&full!==current)full=current;else advance()
+  if(played&&!waiting&&current>=0&&localTime()<story[act].c[current][1]&&full!==current)full=current;else advance()
  });
  document.addEventListener('visibilitychange',()=>{
   if(!active)return;
@@ -77,7 +82,11 @@
   if(!active)return;
   frame=requestAnimationFrame(tick);
   if(now-last<(innerWidth<750?30:14))return;last=now;
-  const s=story[act],t=waiting?s.d:played?audio.currentTime:Math.min(2.98,(now-boot)/1000);
+  const index=waiting?7:played?Math.min(7,offsets.findLastIndex(o=>o<=audio.currentTime)):act;
+  if(index!==act){
+   clearTimeout(pending);pending=0;act=index;current=full=-1;preloaded=false;visual.load(act,error);
+  }
+  const s=story[act],t=waiting?s.d:played?localTime():Math.min(2.98,(now-boot)/1000);
   if(!preloaded&&t>s.d-4&&act<7){visual.warm(act+1);preloaded=true}
   try{visual.draw(act,t,now/1000,s)}catch(e){console.error(e);cancelAnimationFrame(frame);error();start.onclick=()=>location.reload();return}
   if(waiting)return;

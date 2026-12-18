@@ -356,6 +356,7 @@ function honors(){
   if(i>0&&i<7){
    let a=ease((t-D+2)/2);if(!(i===4&&t>19&&t<27))ember(X+U*(1-a)*.32*sin(m*.48),Y+U*(1-a)*.26*cos(m*.57),1.2+a*2,i===2||i===3?aqua:gold)
   }
+  if(i<7&&t>D-.72)layer(ease((t-D+.72)/.72),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
   if(i>0)layer(1-ease(t/.75),()=>{rect(0,0,W,H,'#020408');ember(X,Y,3)});
   c.restore()
  }
