@@ -1189,7 +1189,6 @@ function communityRenderPkResult(result,type){
   const otherElapsed=type==='ai'?result.ai_elapsed_ms:(challengerIsMe?result.opponent_elapsed_ms:result.challenger_elapsed_ms);
   const humanWon=type==='ai'?result.winner==='player':result.winner_user_id===currentAuthUser.id;
   const tie=type==='human'&&!result.winner_user_id;
-  if(humanWon&&neCommunity.pk&&!neCommunity.pk.audioPlayed){neCommunity.pk.audioPlayed=true;window.NEAudio?.playPkVictory?.();}
   const title=tie?'平局':humanWon?'挑战成功':'对手胜出';
   const opponent=type==='ai'?escapeHtml(result.opponent||'NEW EARTH AI'):'对战探索者';
   return '<section class="ne-community-result"><div class="ne-community-kicker">OFFICIAL MATCH RESULT</div><h3>'+title+'</h3><div class="ne-community-muted">对手：'+opponent+' · 最高难度：'+Number(result.max_vocab_level||0).toLocaleString()+'词级</div><div class="grid three" style="margin-top:16px"><div><div class="metric">'+(myCorrect||0)+'</div><div class="metric-label">你的正确题数</div></div><div><div class="metric">'+(otherCorrect||0)+'</div><div class="metric-label">对手正确题数</div></div><div><div class="metric">'+(result.nec_reward||0)+'</div><div class="metric-label">NEC 奖励</div></div></div><div class="divider"></div><div class="ne-community-muted">你的积分：'+(myScore||0)+' · 对手积分：'+(otherScore||0)+'<br>你的用时：'+Math.round((myElapsed||0)/1000)+' 秒 · 对手用时：'+Math.round((otherElapsed||0)/1000)+' 秒<br>NEC 奖励只发给胜者，失败者不扣币。</div><button class="btn" style="margin-top:14px" onclick="communityLoadArena()">返回竞技场</button></section>';
@@ -1671,7 +1670,7 @@ async function nePollGlobalBroadcast(){
 document.addEventListener('visibilitychange',nePollGlobalBroadcast);
 setInterval(nePollGlobalBroadcast,15000);
 function neHeritageRegistered(site,receipt){
-  if(receipt?.registration?.status==='approved'){window.NEAudio?.playHeritage?.();neQueueHonor({kind:'heritage',key:'heritage:'+receipt.registration.site_id,title:'文明复兴 · 荣耀授予',en:'THE CIVILIZATION RESTORED',name:site?.cn||'世界遗产',nameEn:site?.name||'World Heritage',points:Number(receipt.influence||0)});}
+  if(receipt?.registration?.status==='approved')neQueueHonor({kind:'heritage',key:'heritage:'+receipt.registration.site_id,title:'文明复兴 · 荣耀授予',en:'THE CIVILIZATION RESTORED',name:site?.cn||'世界遗产',nameEn:site?.name||'World Heritage',points:Number(receipt.influence||0)});
   neBroadcastSession.nextPoll=0;
   nePollGlobalBroadcast();
 }
