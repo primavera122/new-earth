@@ -58,11 +58,11 @@ window.NEVocabulary = (() => {
     const stage = !a ? '词义识别' : a.finished ? '测验报告' : n<40 ? '基础测试' : '自选加测';
     const stop = n<40 ? 40 : a.item ? (Math.floor(n/20)+1)*20 : n;
     const detail = !a ? '从简单词开始，难度随答题表现调整。'
-      : n<40 ? '完成 40 题后结算本次游戏评估分。' : '';
+      : n<40 ? '完成 40 题后显示本次估算。' : '';
     return `<header class="vs-meter">
       <div class="vs-tag"><i></i> NEW EARTH　/　VOCABULARY</div>
       <div class="vs-total" aria-live="polite">${!a ? '<h1>词汇量测试</h1>' :
-        `<span>本次游戏评估分</span><div><b>${a.base_hits==null?'—':fmt(a.base_hits*200)}</b> / 8,000</div>`}
+        `<span>本次预估词汇量</span><div><b>${a.estimate==null?'—':fmt(a.estimate)}</b> 词</div>`}
       </div>
       ${detail?`<p>${detail}</p>`:''}
       <div class="vs-row"><strong>${stage}</strong><span>${a?.finished?'已完成 '+n+' 题':n+' / '+stop+' 题'}</span></div>
@@ -73,7 +73,7 @@ window.NEVocabulary = (() => {
     if(failed) return `<h2>进度待同步</h2><p>网络中断或本题已在其他页面提交。重新读取服务器记录即可继续。</p>${button('open','恢复进度')}`;
     if(!a) return `<h2>40 题基础测试</h2>
       <p>从难度 1 开始。每 5 题评估一次，答对至少 4 题升一级，最多答对 2 题降一级。答完第 40 题，系统自动结算基础成绩。之后每次可加测 20 题，最多 120 题。</p>
-      <div class="vs-note">${state.initialRewardClaimed?'可随时重测。本次得分更高时，更新个人词汇总量。':'首次完成可得 500–20,000 NEC 评估奖励，基地启动补助另计一次 500 NEC。'}</div>
+      <div class="vs-note">${state.initialRewardClaimed?'可随时重测。本次估算更高时，更新个人词汇总量。':'首次完成可得 500–20,000 NEC 评估奖励，基地启动补助另计一次 500 NEC。'}</div>
       ${button('open','开始测试 / 恢复进度 →')}`;
     if(a.item){
       const opts = a.options.map((s,i)=>`<button type="button" data-choice="${i}"><span>${'ABCD'[i]}</span>${escapeHtml(s)}</button>`).join('');
@@ -83,14 +83,14 @@ window.NEVocabulary = (() => {
         <button type="button" data-choice="-1" class="vs-unknown">不认识，下一题 →</button>
         ${a.asked>=40?button('finish','结束加测，查看报告',true):''}
         ${a.asked>0?button('restart','重新抽题，从头测试',true):''}
-        ${a.legacy&&a.asked===0?button('legacy','继续未完成的旧版测验',true):''}`;
+        `;
     }
     const amount = a.reward+a.subsidy;
-    const score = a.base_hits*200;
+    const score = a.estimate;
     const previous = a.previous_personal_total;
     const result = previous==null
       ? '个人词汇总量 '+fmt(a.best??score)+' 词'
-      : score>previous
+      : a.best>previous
         ? '已更新个人词汇总量，现为 '+fmt(a.best)+' 词'
         : '已保留原有测试记录，个人词汇总量仍为 '+fmt(a.best)+' 词';
     return `<h2>${a.finished?'本次测验已完成':a.asked===40?'基础测试已结算':'已完成 '+a.asked+' 题'}</h2>
@@ -98,12 +98,12 @@ window.NEVocabulary = (() => {
       <div class="vs-note">${result}<br>基础答对 ${a.base_hits} / 40<br>
       ${amount?'本次已到账 '+fmt(amount)+' NEC（评估 '+fmt(a.reward)+'，基地补助 '+fmt(a.subsidy)+'）':'本次重测不重复发奖。'}</div>
       ${a.finished?button('new','重新测试',true)+button('home','返回学习'):
-        '<p>加测会继续根据答题表现调整难度。基础成绩和奖励保持不变。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}`;
+        '<p>每完成 20 道加测题，系统会结合本轮全部作答重新估算。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}`;
   }
   function content(){
     return `${meter(scan)}<div class="vs-card">${body(scan)}</div>
-      <details class="vs-info"><summary>游戏评估分如何计算？</summary>
-      <p>基础 40 题每答对一题计 200 分，满分 8,000。个人词汇总量按该游戏分记录。加测可以继续练习更适合的难度。</p></details>`;
+      <details class="vs-info"><summary>词汇量如何估算？</summary>
+      <p>从简单词开始，每 5 题调整一次难度。按各级的单词数量和识别率估算，修正四选一猜测的影响。选择「不认识」计作未掌握。未测到的级别暂不计入。结果只反映当前词库中的词义识别能力。</p></details>`;
   }
   function page(){
     if(owner!==currentAuthUser?.id){owner=currentAuthUser?.id;scan=null;failed=false;}
@@ -131,7 +131,7 @@ window.NEVocabulary = (() => {
       if(error || !data?.id)throw error||Error('No session');
       if(uid!==currentAuthUser?.id)return;
       failed=false;
-      const settled=data.asked===40 && data.base_hits!=null && scan?.asked!==40;
+      const settled=data.asked>=40 && data.asked%20===0 && data.asked!==scan?.asked;
       scan=data;
       showBest(uid,data.best);
       if(settled){
