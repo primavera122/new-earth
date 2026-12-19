@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
+from imageio_ffmpeg import get_ffmpeg_exe
 from piper_tts import PiperVoice, SynthesisConfig
 
 parser = argparse.ArgumentParser()
@@ -39,7 +40,7 @@ for offset in range(0, len(words), 100):
     # Use a seekable output so the MP3 carries gapless playback metadata.
     file = output / "speech.tmp.mp3"
     subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1",
+        [get_ffmpeg_exe(), "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1",
          "-i", "-", "-c:a", "libmp3lame", "-b:a", "32k", str(file)],
         input=np.concatenate(clips).astype("<f4").tobytes(), check=True,
     )

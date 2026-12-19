@@ -49,7 +49,7 @@ jobs:
         if: steps.speech-cache.outputs.cache-hit != 'true'
         run: |
           python3 -m venv /tmp/new-earth-speech
-          /tmp/new-earth-speech/bin/pip install piper-tts==1.9.2
+          /tmp/new-earth-speech/bin/pip install piper-tts==1.9.2 imageio-ffmpeg==0.6.0
           model=/tmp/en_GB-alba-medium.onnx
           source=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium
           curl --fail --location --retry 3 "$source/en_GB-alba-medium.onnx" --output "$model"
