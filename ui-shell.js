@@ -63,11 +63,6 @@
  function refinePage(){
   const page=state.page;
   main.dataset.neView=page;syncNav();
-  if(page==='learning'&&state.initialRewardClaimed&&state.baseSubsidyClaimed){
-   const metrics=main.querySelector('.learning-modules');
-   const card=metrics?.nextElementSibling?.firstElementChild;
-   if(card&&card.querySelector('.eyebrow')?.textContent.includes('WORD ASSESSMENT'))fold(card,'词汇评估 · 初始奖励已领取');
-  }
   if(page==='workshop'){
    // Preserve the actual input nodes and all existing event handlers.
    fold(main.querySelector('.arch-component-panel'),'高级编辑 · 自由构件与坐标');
