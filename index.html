@@ -1283,14 +1283,14 @@ async function loadPlayerBuildings(){
   }
   state.createdLoaded=true;
 }
-async function loadGlobalRankings(){
+async function loadGlobalRankings(collection=null){
   if(!neSupabase){state.rankingsError='数据库连接尚未准备好。';return false}
   try{
     const {data,error}=await neSupabase.rpc('get_global_rankings');
     if(error)throw error;
     state.rankings=data||{buildings:[],personal_creations:[],heritage:[],personal_total:[],vocabulary:[],streaks:[]};
     state.rankingsError=null;
-    window.neObserveRanks?.(state.rankings);
+    if(collection)window.neCollectionRankHonor?.(collection,data);
     window.nePollRankHonors?.();
     return true;
   }catch(error){
@@ -2033,7 +2033,7 @@ async function submitHeritageRegistration(siteUuid,expectedCost){
  const uid=currentAuthUser.id;heritagePurchasePending.add(siteUuid);
  const box=heritageQuoteBox(siteUuid);if(box)box.querySelectorAll('button').forEach(x=>x.disabled=true);
  try{
-  if(window.neEnsureRankBaseline)await Promise.race([window.neEnsureRankBaseline(),new Promise(resolve=>setTimeout(resolve,2500))]);
+  const before=await Promise.race([window.neEnsureRankBaseline?.(),new Promise(resolve=>setTimeout(resolve,2500))]);
   if(currentAuthUser?.id!==uid)return;
   const {data,error}=await neSupabase.rpc('purchase_heritage_registration',{p_site_id:siteUuid,p_expected_cost:expectedCost});
   if(error)throw error;
@@ -2046,7 +2046,8 @@ async function submitHeritageRegistration(siteUuid,expectedCost){
   window.neHeritageRegistered?.(b,data);
    if(state.page==='restorationArchive')loadRestorationArchivePage();
    if(state.page==='encyclopedia'){refreshRestorationOverview();const chosen=buildings.find(x=>Number(x.unescoId)===Number(activeHeritageId));if(chosen)loadRestorationPreview(chosen);}
-  loadGlobalRankings().catch(console.warn);
+  const collection=data.registration?.status==='approved'?{uid,key:'heritage:'+siteUuid,before}:null;
+  loadGlobalRankings(collection).catch(console.warn);
  }catch(error){toast('登记未确认：'+(error.message||'请重新读取报价。'));}
  finally{heritagePurchasePending.delete(siteUuid);if(currentAuthUser?.id===uid)refreshHeritagePurchaseQuote(siteUuid);}
 }
@@ -2464,7 +2465,7 @@ function render(page){window.NEArchitecture3D?.dispose('builder3dCanvas');window
 // The four-scene prologue remains; player identity is now persisted in Supabase. Other game values remain demo-only.
 startAuthInitialization();
 </script>
-<script src="./community.js?v=inheritance1"></script>
+<script src="./community.js?v=collection-rank1"></script>
 <script src="./ui-shell.js?v=20261217-earth"></script>
 <!-- PRE-TYPOGRAPHY VISUAL BASELINE REDEPLOY -->
 <style>

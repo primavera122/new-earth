@@ -1705,13 +1705,12 @@ async function neOpenProfileCreation(btn){
  }catch(e){toast('作品暂时无法读取，请稍后重试。');}finally{btn.disabled=false;}
 }
 const neHonorQueue=[],neHonorSeen=new Set();
-let neRankHonorBusy=false,neRankHonorUid=null,neRankHonorMemory=null,neRankSnapshotVersion=0,neRankHonorNextPoll=0,neRankHonorSequence=0;
+let neRankHonorBusy=false,neRankHonorNextPoll=0;
 function neQueueHonor(item){
  if(!currentAuthUser?.id||!item?.key)return;
  const key=currentAuthUser.id+':'+item.key;
  if(neHonorSeen.has(key))return;neHonorSeen.add(key);
  const entry={...item,uid:currentAuthUser.id};neHonorQueue.push(entry);
- if(item.kind==='rank')nePersistRankNotice(entry);
  neShowNextHonor();
 }
 function neShowNextHonor(){
@@ -1726,61 +1725,47 @@ function neShowNextHonor(){
  const en=heritage?'Through knowledge and action, you have returned a piece of our shared heritage to the world. Your contribution is recorded in the archives of renewal. May this honor mark your journey.':'Your place in the civilization archives has reached a new milestone. Every act of learning and creation writes another chapter in your journey.';
  d.innerHTML='<div class="ne-ceremony-inner"><button type="button" class="ne-ceremony-close" aria-label="关闭 / Close">×</button><div class="ne-ceremony-landscape" aria-hidden="true"></div><div class="ne-ceremony-mark" aria-hidden="true"><svg viewBox="0 0 180 100" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="1.3"><ellipse cx="90" cy="49" rx="53" ry="34" stroke-dasharray="2 4"/><path d="M90 10 99 36 126 49 99 60 90 86 81 60 54 49 81 36Z" fill="#b6873c" stroke="#fff0c4"/><path d="M90 20V78M65 49H115" stroke="#fff4d1"/><path d="M76 85Q25 83 18 22M104 85Q155 83 162 22"/></g><g fill="#e9bd73" stroke="#fff1c4" stroke-width=".65"><path d="M18 24q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M18 24q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path d="M18.95 33q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M18.95 33q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path d="M21.8 42q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M21.8 42q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path d="M26.549999999999997 51q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M26.549999999999997 51q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path d="M33.2 60q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M33.2 60q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path d="M41.75 69q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M41.75 69q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path d="M52.199999999999996 78q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/><path transform="translate(180 0) scale(-1 1)" d="M52.199999999999996 78q-13 -12 -11 -21q13 5 11 21q5 -15 15 -17q-1 13 -15 17Z"/></g><circle cx="90" cy="49" r="4" fill="#fff7d6"/></svg></div><div class="ne-ceremony-kicker">NEW EARTH · THE ARCHIVES OF RENEWAL</div><h2 id="neCeremonyTitle">'+escapeHtml(item.title)+'</h2><div class="ne-ceremony-en" lang="en">'+escapeHtml(item.en)+'</div>'+detail+'<p>'+cn+'</p><p lang="en" class="ne-ceremony-message-en">'+en+'</p><button type="button" class="ne-ceremony-confirm">铭记此刻 / ACKNOWLEDGE</button></div>';
  d.querySelector('.ne-ceremony-close').onclick=()=>d.close();d.querySelector('.ne-ceremony-confirm').onclick=()=>d.close();
- d.addEventListener('close',()=>{if(item.kind==='rank')neForgetRankNotice(item);d.remove();setTimeout(neShowNextHonor,250);},{once:true});document.body.append(d);
+ d.addEventListener('close',()=>{d.remove();setTimeout(neShowNextHonor,250);},{once:true});document.body.append(d);
  try{d.showModal()}catch(e){d.remove();neHonorQueue.unshift(item);return;}
   if(heritage)window.neAudio?.restore();
 }
 
-function neRankNoticeKey(uid){return 'ne.rank.notices.v2.'+uid}
-function neReadRankNotices(uid){try{const a=JSON.parse(localStorage.getItem(neRankNoticeKey(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.uid===uid&&x.kind==='rank'&&typeof x.key==='string'&&Array.isArray(x.changes)&&x.changes.length&&x.changes.every(v=>Object.prototype.hasOwnProperty.call(neHonorBoards,v.board)&&Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=50&&(v.old==null||(Number.isInteger(v.old)&&v.old>=1&&v.old<=50)))):[]}catch(e){return []}}
-function nePersistRankNotice(item){try{const a=neReadRankNotices(item.uid).filter(x=>x.key!==item.key);a.push(item);localStorage.setItem(neRankNoticeKey(item.uid),JSON.stringify(a.slice(-8)))}catch(e){}}
-function neForgetRankNotice(item){try{localStorage.setItem(neRankNoticeKey(item.uid),JSON.stringify(neReadRankNotices(item.uid).filter(x=>x.key!==item.key)))}catch(e){}}
-function neRankInit(uid){
- if(neRankHonorUid===uid)return;
- neRankHonorUid=uid;neRankHonorMemory=null;
- try{const saved=JSON.parse(localStorage.getItem('ne.rank.honors.v1.'+uid)||'null');if(saved&&typeof saved==='object'&&!Array.isArray(saved))neRankHonorMemory=saved}catch(e){}
- for(const item of neReadRankNotices(uid)){
-  const key=uid+':'+item.key;if(!neHonorSeen.has(key)){neHonorSeen.add(key);neHonorQueue.push(item);}
+function neRankSnapshot(rankings,id){
+ if(!rankings||!id)return null;
+ const ranks={};
+ for(const board of Object.keys(neHonorBoards)){
+  const list=rankings[board]||(board==='personal_creations'?rankings.buildings:null);
+  if(!Array.isArray(list))return null;
+  const i=list.findIndex(x=>String(x.explorer_id)===String(id));
+  ranks[board]=i<0?null:i+1;
  }
+ return ranks;
 }
-function neAcceptRankRows(rows,uid){
- if(uid!==currentAuthUser?.id||!Array.isArray(rows)||!uid)return;
- neRankInit(uid);
- const old=neRankHonorMemory,next={},changes=[];
- for(const row of rows){
-  if(!Object.prototype.hasOwnProperty.call(neHonorBoards,row.board))continue;
-  const rank=Number(row.current_rank)||null,previous=Number(old?.[row.board])||null;
-  next[row.board]=rank;
-  if(old&&Object.prototype.hasOwnProperty.call(old,row.board)&&rank&&(!previous||rank<previous))changes.push({board:row.board,rank,old:previous});
- }
- if(Object.keys(next).length!==Object.keys(neHonorBoards).length)return;
- neRankSnapshotVersion++;
- neRankHonorMemory=next;
- try{localStorage.setItem('ne.rank.honors.v1.'+uid,JSON.stringify(next))}catch(e){}
- if(changes.length)neQueueHonor({kind:'rank',key:'rank:'+Date.now()+':'+(++neRankHonorSequence),title:changes.some(x=>!x.old)?'荣耀登榜 · 新的篇章':'荣耀晋升 · 文明之阶',en:changes.some(x=>!x.old)?'A NEW CHAPTER OF HONOR':'ASCENSION OF HONOR',changes});
- neShowNextHonor();
-}
-function neObserveRanks(rankings){
- const uid=currentAuthUser?.id,id=state.id;if(!uid||!id||!rankings)return;
- const rows=Object.keys(neHonorBoards).map(board=>{const a=rankings[board]||(board==='personal_creations'?rankings.buildings:null);if(!Array.isArray(a))return null;const i=a.findIndex(x=>String(x.explorer_id)===String(id));return {board,current_rank:i<0?null:i+1}});
- if(rows.some(x=>!x))return;
- neAcceptRankRows(rows,uid);
-}
-
 async function neEnsureRankBaseline(){
- const uid=currentAuthUser?.id;if(!uid||!neSupabase)return;
- neRankInit(uid);if(neRankHonorMemory)return;
- try{const {data,error}=await neSupabase.rpc('get_global_rankings');if(!error&&uid===currentAuthUser?.id&&!neRankHonorMemory)neObserveRanks(data)}catch(e){console.warn('Rank baseline unavailable',e);}
+ try{
+  const {data,error}=await neSupabase.rpc('get_global_rankings');
+  return error?null:neRankSnapshot(data,state.id);
+ }catch(e){console.warn('Rank baseline unavailable',e);return null;}
+}
+// Only a confirmed collection can announce changes. Background reads stay silent.
+function neCollectionRankHonor({uid,key,before},rankings){
+ if(!uid||uid!==currentAuthUser?.id||!key||!before)return;
+ const after=neRankSnapshot(rankings,state.id);
+ if(!after)return;
+ const changes=[];
+ for(const board of Object.keys(neHonorBoards)){
+  const old=before[board],rank=after[board];
+  if(rank&&(old===null||rank<old))changes.push({board,rank,old});
+ }
+ if(changes.length)neQueueHonor({kind:'rank',key:'rank:'+key,title:changes.some(x=>!x.old)?'荣耀登榜 · 新的篇章':'荣耀晋升 · 文明之阶',en:changes.some(x=>!x.old)?'A NEW CHAPTER OF HONOR':'ASCENSION OF HONOR',changes});
 }
 async function nePollRankHonors(force=false){
  const uid=currentAuthUser?.id;
  if(!uid||!authReady||!neSupabase||document.hidden||neRankHonorBusy||(!force&&Date.now()<neRankHonorNextPoll))return;
  neRankHonorBusy=true;neRankHonorNextPoll=Date.now()+60000;
- const version=neRankSnapshotVersion;
  try{
-  const {data,error}=await neSupabase.rpc('get_ne_my_rank_honors');
+  const {error}=await neSupabase.rpc('get_ne_my_rank_honors');
   if(error)throw error;
-  if(version===neRankSnapshotVersion&&uid===currentAuthUser?.id)neAcceptRankRows(data,uid);
  }catch(e){console.warn('Rank honor snapshot unavailable',e);}finally{neRankHonorBusy=false;}
 }
 document.addEventListener('visibilitychange',()=>{neShowNextHonor();if(!document.hidden)nePollRankHonors()});
