@@ -1418,10 +1418,12 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 setInterval(communityPollFriendPk,15000);
 
 /* Broadcast presentation: authentic stored events, never generated client-side. */
+// One-time reset for the top bar only. Keep the community archive intact.
+const neTickerResetAt='2026-12-19T14:22:25Z';
 function neHeritageQuery(active=false){
   let q=neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,metadata,started_at,ends_at,created_at')
     .eq('event_type','heritage_approved').order('created_at',{ascending:false});
-  if(active)q=q.gt('ends_at',new Date().toISOString());
+  if(active)q=q.gt('created_at',neTickerResetAt).gt('ends_at',new Date().toISOString());
   return q.limit(active?100:50);
 }
 async function neWorldArchive(panel,recent,names){
@@ -1652,7 +1654,7 @@ async function nePollGlobalBroadcast(){
   s.nextPoll=Date.now()+15000;
   try{
     const [general,relics]=await Promise.all([
-      neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,threshold_value,metadata,started_at,ends_at,created_at').gt('ends_at',new Date().toISOString()).in('event_type',['world_first_vocabulary','leader_changed','heritage_approved','vocabulary_milestone','influence_milestone']).order('created_at',{ascending:false}).limit(30),
+      neSupabase.from('world_events').select('id,event_type,title,body,related_explorer_id,threshold_value,metadata,started_at,ends_at,created_at').gt('created_at',neTickerResetAt).gt('ends_at',new Date().toISOString()).in('event_type',['world_first_vocabulary','leader_changed','heritage_approved','vocabulary_milestone','influence_milestone']).order('created_at',{ascending:false}).limit(30),
       neHeritageQuery(true)
     ]);
     if(general.error&&relics.error)throw general.error;
