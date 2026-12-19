@@ -57,14 +57,12 @@ window.NEVocabulary = (() => {
     const n = a?.asked || 0;
     const stage = !a ? '词义识别' : a.finished ? '测验报告' : n<40 ? '基础测试' : '自选加测';
     const stop = n<40 ? 40 : a.item ? (Math.floor(n/20)+1)*20 : n;
-    const detail = !a ? '按词频分组抽题，答题进度逐题保存。'
-      : n===0 ? '答完第一题后开始估算。'
-      : n<10 ? '样本还少，估计值可能大幅变化。'
-      : '仅估算本次词库的词义识别量，已做猜测修正。';
+    const detail = !a ? '从简单词开始，难度随答题表现调整。'
+      : n<40 ? '完成 40 题后显示预估词汇量。' : '估算基于本次答题和实际测到的难度。';
     return `<header class="vs-meter">
       <div class="vs-tag"><i></i> NEW EARTH　/　VOCABULARY</div>
       <div class="vs-total" aria-live="polite">${!a ? '<h1>词汇量测试</h1>' :
-        `<span>词库内预估词汇量</span><div><b>${n?fmt(a.estimate):'—'}</b> / ${fmt(a.pool)} 词</div>`}
+        `<span>词库内预估词汇量</span><div><b>${a.estimate==null?'—':fmt(a.estimate)}</b> / ${fmt(a.pool)} 词</div>`}
       </div>
       <p>${detail}</p>
       <div class="vs-row"><strong>${stage}</strong><span>${a?.finished?'已完成 '+n+' 题':n+' / '+stop+' 题'}</span></div>
@@ -74,12 +72,12 @@ window.NEVocabulary = (() => {
   function body(a){
     if(failed) return `<h2>进度待同步</h2><p>网络中断或本题已在其他页面提交。重新读取服务器记录即可继续。</p>${button('open','恢复进度')}`;
     if(!a) return `<h2>40 题基础测试</h2>
-      <p>从四个词频组各抽 10 题。答完第 40 题，系统自动结算基础成绩。之后每次可加测 20 题，最多 120 题。</p>
+      <p>从难度 1 开始。每 5 题评估一次，答对至少 4 题升一级，最多答对 2 题降一级。答完第 40 题，系统自动结算基础成绩。之后每次可加测 20 题，最多 120 题。</p>
       <div class="vs-note">${state.initialRewardClaimed?'可随时重测。主页保留最高预估词汇量，排名采用最近一次基础成绩。':'首次完成可得 500–20,000 NEC 评估奖励，基地启动补助另计一次 500 NEC。'}</div>
       ${button('open','开始测试 / 恢复进度 →')}`;
     if(a.item){
       const opts = a.options.map((s,i)=>`<button type="button" data-choice="${i}"><span>${'ABCD'[i]}</span>${escapeHtml(s)}</button>`).join('');
-      return `<div class="vs-row"><span>选择最接近的中文释义</span><span>第 ${a.asked+1} 题</span></div>
+      return `<div class="vs-row"><span>选择最接近的中文释义</span><span>第 ${a.asked+1} 题${a.level?' · 难度 '+a.level+' / 5':''}</span></div>
         <h2 class="vs-word" lang="en" tabindex="-1">${escapeHtml(display(a.word))}</h2>
         <div class="vs-answers">${opts}</div>
         <button type="button" data-choice="-1" class="vs-unknown">不认识，下一题 →</button>
@@ -93,12 +91,12 @@ window.NEVocabulary = (() => {
       <div class="vs-note">个人最高预估词汇量 ${a.best==null?'—':fmt(a.best)+' 词'}<br>基础答对 ${a.base_hits} / 40　·　游戏评估分 ${fmt(a.base_hits*200)}<br>
       ${amount?'本次已到账 '+fmt(amount)+' NEC（评估 '+fmt(a.reward)+'，基地补助 '+fmt(a.subsidy)+'）':'本次重测不重复发奖。'}</div>
       ${a.finished?button('new','重新测试',true)+button('home','返回学习'):
-        '<p>加测优先抽取把握较小的词频组，只更新词库估算。基础成绩和奖励保持不变。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}`;
+        '<p>加测会继续根据答题表现调整难度。基础成绩和奖励保持不变。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}`;
   }
   function content(){
     return `${meter(scan)}<div class="vs-card">${body(scan)}</div>
       <details class="vs-info"><summary>估算和游戏分有什么区别？</summary>
-      <p>本词库按词频分为四组，缺少词频的词随机分配。每组用（答对数 − 答错数 ÷ 3）除以作答数来修正四选一猜测，选「不认识」计入作答数。对已测组取平均后换算到本词库，约取整到十位。结果可能升降，不能代表全部英语词汇量。</p>
+      <p>题目按词库难度分为五级。完成基础测试后，结合各级词数和本次在该级的表现估算词汇量。估算会修正猜测和样本偏少的影响。尚未测到的难度暂不计入。</p>
       <p>初始奖励、排行榜和遗产资格仍按基础 40 题每答对一题计 200 游戏分，最高 8,000。加测成绩单独保存。</p></details>`;
   }
   function page(){
