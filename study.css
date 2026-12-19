@@ -1,0 +1,36 @@
+#ne-study{scroll-margin:90px;color:#c6d9e3;background:linear-gradient(125deg,#0e2736,#06111e 66%);border:1px solid #33505f;padding:clamp(16px,3vw,34px);border-radius:18px;margin:18px auto;line-height:1.6;overflow-wrap:anywhere}
+#ne-study :is(button,input){font:inherit;color:inherit;background:#10293a;border:1px solid #335064;border-radius:10px;min-height:44px;padding:10px 16px;max-width:100%}
+#ne-study button{cursor:pointer;white-space:normal;height:auto}
+#ne-study button:hover{border-color:#9ce7ff;background:#183c50}
+#ne-study button:disabled{opacity:.42;cursor:default}
+#ne-study .primary{background:#9ce7ff;color:#071b28;font-weight:650}
+#ne-study .primary:hover{background:#ceeff9}
+#ne-study :is(.row,.feature,form){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+#ne-study :is(h2,h3){margin:6px auto 6px 0;color:#f1f8fa;line-height:1.35;letter-spacing:0}
+#ne-study h2{font-size:clamp(24px,3vw,36px)}
+#ne-study h3{font-size:21px}
+#ne-study .feature{justify-content:space-between;padding:18px;background:linear-gradient(105deg,#163d4b,#10212f);border-radius:12px}
+#ne-study :is(.shelf,.choices){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+#ne-study .choices{grid-template-columns:1fr 1fr}
+#ne-study .shelf button{text-align:left;padding:18px;background:#0d2232}
+#ne-study b{display:block;color:#edf6fa;font-size:19px;margin:5px 0}
+#ne-study .primary b{color:inherit}
+#ne-study strong{color:#a7e7fa}
+#ne-study small{font-size:12px;color:#b5cbd6;letter-spacing:.06em}
+#ne-study progress{display:block;width:100%;height:6px;margin:12px 0;accent-color:#7fdbea}
+#ne-study .shelf span{font-size:13px}
+#ne-study .focus{max-width:650px;margin:24px auto;text-align:center}
+#ne-study .focus .row{justify-content:center}
+#ne-study article{padding:18px;margin:15px 0;border-left:2px solid #bba06c;background:#112533;text-align:left}
+#ne-study .entry button{width:100%;display:grid;grid-template-columns:1fr 2fr auto;align-items:center;text-align:left;gap:12px;margin:6px 0}
+#ne-study input:not([type=number]){min-width:0;flex:1}
+#ne-study form{flex:1;min-width:min(100%,230px)}
+#ne-study input[type=number]{width:85px}
+@media(max-width:680px){
+ #ne-study .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #ne-study .shelf button{padding:10px}
+ #ne-study .entry button{grid-template-columns:1fr auto;gap:2px}
+ #ne-study .entry span{grid-row:2;grid-column:1/-1}
+ #ne-study .choices{grid-template-columns:1fr}
+ #ne-study :is(button,input){padding:9px}
+}
