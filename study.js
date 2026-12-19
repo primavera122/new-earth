@@ -14,6 +14,35 @@ async function rpc(uid,action,args={}){
  return data;
 }
 let catalog, pronunciation;
+let audioContext, audioIndex, audioBuffer, audioFile, activeSource;
+let playbackRequest = 0;
+async function pronounce(word){
+ const request = ++playbackRequest;
+ if(activeSource){activeSource.stop();activeSource=null;}
+ audioContext ??= new AudioContext();
+ await audioContext.resume();
+ audioIndex ??= await fetch('./study-audio/index.json').then(response=>{
+  if(!response.ok)throw Error('Missing audio index');
+  return response.json();
+ });
+ if(!Object.hasOwn(audioIndex,word))throw Error('Missing pronunciation');
+ const [file,start,duration]=audioIndex[word];
+ if(audioFile!==file){
+  const response=await fetch('./study-audio/'+file);
+  if(!response.ok)throw Error('Missing audio');
+  const buffer=await audioContext.decodeAudioData(await response.arrayBuffer());
+  if(request!==playbackRequest)return;
+  audioBuffer=buffer;
+  audioFile=file;
+ }
+ if(request!==playbackRequest)return;
+ const source=audioContext.createBufferSource();
+ source.buffer=audioBuffer;
+ source.connect(audioContext.destination);
+ activeSource=source;
+ source.onended=()=>{if(activeSource===source)activeSource=null;source.disconnect()};
+ source.start(0,start,duration);
+}
 async function load(uid){
  if(catalog)return catalog;
  const rows=[];
@@ -79,7 +108,7 @@ async function mount(){
    '<div class="row">'+button('prev','上一页',false,!page)+'<label>第 <input type="number" aria-label="跳转页码" min="1" max="'+(last+1)+'" value="'+(page+1)+'"> / '+(last+1)+' 页</label>'+button('next','下一页',false,page===last)+'</div>';
  }
  function detail(x){
-  return '<h2>'+esc(x.word)+'</h2><strong title="自动生成的英式音标">'+(Object.hasOwn(ipa,x.word)?'/'+esc(ipa[x.word])+'/':'音标待补充')+'</strong><h3>'+esc(x.zh)+'</h3><article><small>搭配与例句</small><b>'+esc(x.en)+'</b>'+esc(x.cn)+'</article>';
+  return '<h2>'+esc(x.word)+'</h2>'+button('say','播放 AETHRA 朗读')+'<p data-audio-status role="status"></p><strong title="自动生成的英式音标">'+(Object.hasOwn(ipa,x.word)?'/'+esc(ipa[x.word])+'/':'音标待补充')+'</strong><h3>'+esc(x.zh)+'</h3><article><small>搭配与例句</small><b>'+esc(x.en)+'</b>'+esc(x.cn)+'</article>';
  }
  function explore(){
   const base=Math.min(5,1+Math.floor((Number(state.vocabularyEstimate)||0)/2500));
@@ -177,7 +206,12 @@ async function mount(){
    notice='进度未确认，请重新同步后继续。';paint();el.insertAdjacentHTML('afterbegin',button('reload','重新同步'));
   }finally{busy=false}
  }
- el.onclick=e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(cmd==='reload')mount();else run(cmd)};
+ el.onclick=e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(cmd==='reload')mount();
+  else if(cmd==='say'&&card){
+   const status=el.querySelector('[data-audio-status]');
+   status.textContent='';
+   pronounce(card.word).catch(()=>{status.textContent='朗读暂时无法播放，请重试。'});
+  }else run(cmd)};
  el.onsubmit=e=>{e.preventDefault();run(view==='quiz'?'answer':'find',e.target.querySelector('input').value)};
  el.onchange=e=>{if(e.target.type==='number')run('jump',e.target.value)};
  el.addEventListener('miss',e=>{info.errors.unshift(e.detail);if(view==='home'||key==='errors')paint()});

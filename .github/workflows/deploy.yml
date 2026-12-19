@@ -21,7 +21,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,6 +39,22 @@ jobs:
           node --check /tmp/new-earth-inline.js
       - name: Validate community module JavaScript
         run: node --check community.js
+      - name: Cache AETHRA vocabulary audio
+        id: speech-cache
+        uses: actions/cache@v4
+        with:
+          path: study-audio
+          key: study-audio-${{ runner.os }}-${{ hashFiles('study-ipa.json', 'scripts/build-study-audio.py') }}
+      - name: Generate AETHRA vocabulary audio
+        if: steps.speech-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/new-earth-speech
+          /tmp/new-earth-speech/bin/pip install piper-tts==1.9.2
+          model=/tmp/en_GB-alba-medium.onnx
+          source=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium
+          curl --fail --location --retry 3 "$source/en_GB-alba-medium.onnx" --output "$model"
+          curl --fail --location --retry 3 "$source/en_GB-alba-medium.onnx.json" --output "$model.json"
+          /tmp/new-earth-speech/bin/python scripts/build-study-audio.py "$model"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Write deployment identity

@@ -1,0 +1,4 @@
+AETHRA vocabulary speech uses Piper en_GB-alba-medium. The Alba dataset is licensed CC BY 4.0.
+Source: https://datashare.ed.ac.uk/handle/10283/3270
+Model: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/alba/medium
+Speech generated from the New Earth vocabulary.
