@@ -38,3 +38,17 @@
  #vscan .vs-total{margin-top:7px}
  #vscan .btn{width:100%;margin-right:0}
 }
+
+#vscan .vs-review{margin-top:24px;text-align:left;overflow-wrap:anywhere}
+#vscan .vs-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#vscan .vs-filters button{background:#102839;border:1px solid #39627a;color:#c5e0ee;padding:10px;border-radius:8px;cursor:pointer;min-height:44px}
+#vscan .vs-filters [aria-pressed=true]{background:#aaf2ff;color:#092332}
+#vscan .vs-filters button:disabled{opacity:.55;cursor:default}
+#vscan .vs-list{max-height:58vh;overflow:auto;line-height:1.75;color:#ccdeea}
+#vscan .vs-list article{padding:14px 8px;border-top:1px solid #345364}
+#vscan .vs-list h4{font-size:21px;margin:2px 0;color:#fff}
+#vscan .vs-list strong,#vscan [data-outcome=right] small{color:#93e5df}
+#vscan [data-outcome=wrong] small{color:#ffb99b}
+#vscan [data-outcome=skipped] small{color:#efd195}
+#vscan .vs-list summary{font-size:14px;padding:6px 0;color:#a6c5dc}
+#vscan .vs-list ul{margin:0;padding-left:22px}

@@ -69,6 +69,39 @@ window.NEVocabulary = (() => {
       <progress aria-label="答题进度" max="${stop||40}" value="${n}"></progress>
     </header>`;
   };
+  const outcomes = {all:'全部', wrong:'答错', skipped:'不认识', right:'答对'};
+  function outcome(row){
+    if(row.picked === -1) return 'skipped';
+    return row.picked === row.correct ? 'right' : 'wrong';
+  }
+  function answerRow(row){
+    const type = outcome(row);
+    const option = i => 'ABCD'[i] + ' · ' + escapeHtml(row.options[i]);
+    const choices = row.options.map((_, i) => {
+      const tag = i === row.correct ? '正确答案' : i === row.picked ? '你的选择' : '';
+      return '<li>' + option(i) + ' ' + tag + '</li>';
+    }).join('');
+    return `<article data-outcome="${type}">
+      <small>第 ${row.number} 题 · 难度 ${row.level} · ${outcomes[type]}</small>
+      <h4 lang="en">${escapeHtml(display(row.word))}</h4>
+      ${type==='wrong'?'<div>你的选择　'+option(row.picked)+'</div>':''}
+      <strong>正确答案　${option(row.correct)}</strong>
+      <details><summary>查看全部选项</summary><ul>${choices}</ul></details>
+    </article>`;
+  }
+  function report(a){
+    const rows = a.answers || [];
+    if(!rows.length) return '<p>此报告仅保存了汇总成绩。新测试可查看逐题作答。</p>';
+    const filters = Object.entries(outcomes).map(([key,label])=>{
+      const count = key==='all' ? rows.length : rows.filter(row=>outcome(row)===key).length;
+      return `<button type="button" data-filter="${key}" aria-pressed="${key==='all'}" ${count?'':'disabled'}>${label} ${count}</button>`;
+    }).join('');
+    return `<section class="vs-review"><h3>答题明细</h3>
+      ${rows.length<a.asked?'<p>本次测试从第 '+rows[0].number+' 题开始保存明细。</p>':''}
+      <div class="vs-filters">${filters}</div>
+      <div class="vs-list" tabindex="0" aria-label="按题号排列的作答记录">${rows.map(answerRow).join('')}</div>
+    </section>`;
+  }
   function body(a){
     if(failed) return `<h2>进度待同步</h2><p>网络中断或本题已在其他页面提交。重新读取服务器记录即可继续。</p>${button('open','恢复进度')}`;
     if(!a) return `<h2>40 题基础测试</h2>
@@ -98,7 +131,7 @@ window.NEVocabulary = (() => {
       <div class="vs-note">${result}<br>基础答对 ${a.base_hits} / 40<br>
       ${amount?'本次已到账 '+fmt(amount)+' NEC（评估 '+fmt(a.reward)+'，基地补助 '+fmt(a.subsidy)+'）':'本次重测不重复发奖。'}</div>
       ${a.finished?button('new','重新测试',true)+button('home','返回学习'):
-        '<p>每完成 20 道加测题，系统会结合本轮全部作答重新估算。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}`;
+        '<p>每完成 20 道加测题，系统会结合本轮全部作答重新估算。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}${report(a)}`;
   }
   function content(){
     return `${meter(scan)}<div class="vs-card">${body(scan)}</div>
@@ -110,6 +143,16 @@ window.NEVocabulary = (() => {
     return `<section id="vscan" aria-busy="${pending}" onclick="NEVocabulary.handle(event)">${content()}</section>`;
   }
   async function handle(e){
+    const filter=e.target.closest('[data-filter]');
+    if(filter){
+      const section=filter.closest('.vs-review');
+      section.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));
+      section.querySelectorAll('[data-outcome]').forEach(row=>{
+        row.hidden=filter.dataset.filter!=='all' && row.dataset.outcome!==filter.dataset.filter;
+      });
+      section.querySelector('.vs-list').scrollTop=0;
+      return;
+    }
     const el=e.target.closest('[data-step],[data-choice]');
     if(!el || pending)return;
     if(!authReady || !currentAuthUser || !neSupabase){toast('正在连接服务器，请稍后再试。');return;}
