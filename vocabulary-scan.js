@@ -18,6 +18,39 @@ window.NEVocabulary = (() => {
   const spelling=s=>reverse.get(String(s||'').trim().toLowerCase())||s;
   const example=s=>s?.replace(/\b[a-z]+(?:-[a-z]+)*\b/g,t=>forms.has(t)&&/[ -]/.test(display(t))?display(t):t);
   const fmt = n => Number(n).toLocaleString('zh-CN');
+  let bestOwner, bestValue;
+  function showBest(uid,n){
+    if(uid!==currentAuthUser?.id)return;
+    if(bestOwner!==uid){bestOwner=uid;bestValue=null}
+    if(n!=null)bestValue=Math.max(bestValue??0,Number(n));
+    document.querySelectorAll('[data-vocab-best]').forEach(node=>{
+      node.textContent=bestValue==null?'尚未完成测试':fmt(bestValue)+' 词';
+    });
+  }
+  async function refreshBest(){
+    const uid=currentAuthUser?.id;
+    if(!uid||!neSupabase)return;
+    if(bestOwner===uid)showBest(uid,bestValue);
+    try{
+      const {data,error}=await neSupabase.rpc('ne_vocabulary_scan',{p_action:'best'});
+      if(error)throw error;
+      showBest(uid,data.best);
+    }catch{
+      if(uid===currentAuthUser?.id&&bestOwner!==uid)
+        document.querySelectorAll('[data-vocab-best]').forEach(n=>n.textContent='暂未同步');
+    }
+  }
+  function entry(){
+    return `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 18px;margin:12px 0;border:1px solid #78cddd44;border-radius:14px;background:#10293a88">
+      <div><small style="display:block;color:#a6ccdc">个人最高 · 预估词汇量</small>
+      <strong data-vocab-best style="font-size:22px;color:#e3f7ff" aria-live="polite">同步中…</strong></div>
+      <button class="btn secondary" onclick="NEVocabulary.enter()">${state.initialRewardClaimed?'重测词汇量':'测试词汇量'} →</button></div>`;
+  }
+  function enter(){
+    state.quizRunId=null;
+    render('vocabulary');
+    document.querySelector('#vscan [data-step="open"]')?.click();
+  }
   const button = (action, title, secondary=false) =>
     `<button type="button" class="btn ${secondary?'secondary':''}" data-step="${action}">${title}</button>`;
   const meter = (a) => {
@@ -42,7 +75,7 @@ window.NEVocabulary = (() => {
     if(failed) return `<h2>进度待同步</h2><p>网络中断或本题已在其他页面提交。重新读取服务器记录即可继续。</p>${button('open','恢复进度')}`;
     if(!a) return `<h2>40 题基础测试</h2>
       <p>从四个词频组各抽 10 题。答完第 40 题，系统自动结算基础成绩。之后每次可加测 20 题，最多 120 题。</p>
-      <div class="vs-note">${state.initialRewardClaimed?'首次奖励已领取。重测会更新游戏排名。':'首次完成可得 500–20,000 NEC 评估奖励，基地启动补助另计一次 500 NEC。'}</div>
+      <div class="vs-note">${state.initialRewardClaimed?'可随时重测。主页保留最高预估词汇量，排名采用最近一次基础成绩。':'首次完成可得 500–20,000 NEC 评估奖励，基地启动补助另计一次 500 NEC。'}</div>
       ${button('open','开始测试 / 恢复进度 →')}`;
     if(a.item){
       const opts = a.options.map((s,i)=>`<button type="button" data-choice="${i}"><span>${'ABCD'[i]}</span>${escapeHtml(s)}</button>`).join('');
@@ -51,15 +84,16 @@ window.NEVocabulary = (() => {
         <div class="vs-answers">${opts}</div>
         <button type="button" data-choice="-1" class="vs-unknown">不认识，下一题 →</button>
         ${a.asked>=40?button('finish','结束加测，查看报告',true):''}
+        ${a.asked>0?button('restart','重新抽题，从头测试',true):''}
         ${a.legacy&&a.asked===0?button('legacy','继续未完成的旧版测验',true):''}`;
     }
     const amount = a.reward+a.subsidy;
     return `<h2>${a.finished?'本次测验已完成':a.asked===40?'基础测试已结算':'已完成 '+a.asked+' 题'}</h2>
       <div class="vs-stats"><div>答对<strong>${a.hits}</strong></div><div>答错<strong>${a.asked-a.hits-a.skipped}</strong></div><div>不认识<strong>${a.skipped}</strong></div></div>
-      <div class="vs-note">基础答对 ${a.base_hits} / 40　·　游戏评估分 ${fmt(a.base_hits*200)}<br>
+      <div class="vs-note">个人最高预估词汇量 ${a.best==null?'—':fmt(a.best)+' 词'}<br>基础答对 ${a.base_hits} / 40　·　游戏评估分 ${fmt(a.base_hits*200)}<br>
       ${amount?'本次已到账 '+fmt(amount)+' NEC（评估 '+fmt(a.reward)+'，基地补助 '+fmt(a.subsidy)+'）':'本次重测不重复发奖。'}</div>
       ${a.finished?button('new','重新测试',true)+button('home','返回学习'):
-        '<p>加测优先抽取把握较小的词频组，只更新词库估算。基础成绩和奖励保持不变。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)}`;
+        '<p>加测优先抽取把握较小的词频组，只更新词库估算。基础成绩和奖励保持不变。</p>'+button('more','继续加测 20 题 →')+button('finish','结束测试，查看报告',true)+button('restart','重新测试',true)}`;
   }
   function content(){
     return `${meter(scan)}<div class="vs-card">${body(scan)}</div>
@@ -79,6 +113,7 @@ window.NEVocabulary = (() => {
     const action=el.dataset.step || 'answer', uid=owner;
     if(action==='home'){scan=null;render('learning');return;}
     if(action==='legacy'){scan=null;startVocabularyQuiz();return;}
+    if(action==='restart' && scan.item && !window.confirm('重新抽题将结束本次未完成的答题。已结算的成绩和历史最高记录都会保留。继续吗？'))return;
     pending=true;
     const root=e.currentTarget;
     root.setAttribute('aria-busy','true');
@@ -94,6 +129,7 @@ window.NEVocabulary = (() => {
       failed=false;
       const settled=data.asked===40 && data.base_hits!=null && scan?.asked!==40;
       scan=data;
+      showBest(uid,data.best);
       if(settled){
         Promise.allSettled([loadPlayerProgress(),loadGlobalRankings()]).then(()=>{if(uid===currentAuthUser?.id)sync()});
       }
@@ -110,5 +146,5 @@ window.NEVocabulary = (() => {
       }
     }
   }
-  return {page,handle,display,spelling,example};
+  return {entry,enter,refreshBest,page,handle,display,spelling,example};
 })();
