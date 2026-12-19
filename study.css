@@ -34,3 +34,13 @@
  #ne-study .choices{grid-template-columns:1fr}
  #ne-study :is(button,input){padding:9px}
 }
+#ne-study .word-usage{padding:16px 20px;border-color:#76bed0}
+#ne-study .word-usage>small{display:block;color:#a6d9e7;font-weight:600;letter-spacing:.09em}
+#ne-study .usage{padding:10px 0 14px;line-height:1.55}
+#ne-study .usage+.usage{border-top:1px solid #284353}
+#ne-study .usage b{font-weight:500;font-size:17px;margin:0 0 4px;line-height:1.5}
+#ne-study .usage mark{color:#f3d495;background:transparent;font-weight:700}
+#ne-study .usage span{font-size:14px;color:#b5cddb}
+#ne-study .word-usage details{font-size:12px;color:#acc3d1}
+#ne-study .word-usage summary{cursor:pointer;padding:6px 0}
+#ne-study .word-usage a{color:#9ce7ff}

@@ -13,6 +13,61 @@ async function rpc(uid,action,args={}){
  if(error)throw error;
  return data;
 }
+const exampleFiles = new Map();
+function readExamples(word) {
+  const part = [...word].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 8;
+  if (!exampleFiles.has(part)) {
+    const request = fetch('./study-examples/' + part + '.json?v=1')
+      .then(response => {
+        if (!response.ok) throw Error('Examples unavailable');
+        return response.json();
+      })
+      .catch(error => {
+        exampleFiles.delete(part);
+        throw error;
+      });
+    exampleFiles.set(part, request);
+  }
+  return exampleFiles.get(part);
+}
+function formatUsage(word, english, chinese) {
+  const start = english.toLowerCase().search(new RegExp('\\b'+word.replace(/[^a-z '-]/g,'')+'\\b'));
+  let title = esc(english);
+  if (start >= 0) {
+    const end = start + word.length;
+    title = esc(english.slice(0,start)) + '<mark>' + esc(english.slice(start,end)) + '</mark>' + esc(english.slice(end));
+  }
+  return '<div class="usage"><b lang="en">' + title + '</b><span>' + esc(chinese) + '</span></div>';
+}
+async function renderUsage(container, card) {
+  const {word, en, cn} = card;
+  const original = formatUsage(word, en.replace(/\ba (acute|abstract|annual|English|official|empty|old)\b/g,'an $1'), cn);
+  try {
+    const rows = await readExamples(word);
+    if (!container.isConnected) return;
+    if (!Object.hasOwn(rows,word)) {
+      container.innerHTML = original;
+      return;
+    }
+    const [examples, phrases, fullSentence] = rows[word];
+    const isSentence = fullSentence || /[.!?]$/.test(en);
+    const pairs = phrases.map(([english,chinese])=>formatUsage(word,english,chinese));
+    if (!isSentence) pairs.unshift(original);
+    const credits = [];
+    const lines = examples.map(([english,chinese,source],i)=>{
+      if (source) credits.push('例句 ' + (i+1+Number(isSentence)) + ' · ' + esc(source));
+      return formatUsage(word,english,chinese);
+    });
+    if (isSentence) lines.unshift(original);
+    const sourceInfo = credits.length ?
+      '<p>' + credits.join('<br>') + '</p><a href="https://www.manythings.org/anki/" target="_blank" rel="noopener">ManyThings / Tatoeba</a> · <a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener">CC BY 2.0 FR</a>' : '';
+    container.innerHTML = (pairs.length ? '<small>搭配与短语</small>' + pairs.join('') : '') +
+      '<small>双语例句</small>' + lines.join('') +
+      '<details><summary>例句来源</summary><small>项目词库与自动生成的练习句</small>' + sourceInfo + '</details>';
+  } catch {
+    container.innerHTML = original + button('retry-examples','重新加载例句');
+  }
+}
 let catalog, pronunciation;
 let audioContext, audioIndex, audioBuffer, audioFile, activeSource;
 let playbackRequest = 0;
@@ -108,7 +163,7 @@ async function mount(){
    '<div class="row">'+button('prev','上一页',false,!page)+'<label>第 <input type="number" aria-label="跳转页码" min="1" max="'+(last+1)+'" value="'+(page+1)+'"> / '+(last+1)+' 页</label>'+button('next','下一页',false,page===last)+'</div>';
  }
  function detail(x){
-  return '<h2>'+esc(x.word)+'</h2>'+button('say','播放 AETHRA 朗读')+'<p data-audio-status role="status"></p><strong title="自动生成的英式音标">'+(Object.hasOwn(ipa,x.word)?'/'+esc(ipa[x.word])+'/':'音标待补充')+'</strong><h3>'+esc(x.zh)+'</h3><article><small>搭配与例句</small><b>'+esc(x.en)+'</b>'+esc(x.cn)+'</article>';
+  return '<h2>'+esc(x.word)+'</h2>'+button('say','播放 AETHRA 朗读')+'<p data-audio-status role="status"></p><strong title="自动生成的英式音标">'+(Object.hasOwn(ipa,x.word)?'/'+esc(ipa[x.word])+'/':'音标待补充')+'</strong><h3>'+esc(x.zh)+'</h3><article class="word-usage" aria-live="polite">'+formatUsage(x.word,x.en,x.cn)+'</article>';
  }
  function explore(){
   const base=Math.min(5,1+Math.floor((Number(state.vocabularyEstimate)||0)/2500));
@@ -156,6 +211,8 @@ async function mount(){
  }
  function paint(){
   el.innerHTML=(notice?'<p role="alert">'+notice+'</p>':'')+(view==='home'?home():view==='list'?browse():practice());
+  const usage = el.querySelector('.word-usage');
+  if(usage && card) renderUsage(usage,card);
   if(key==='search'||view==='quiz')el.querySelector('form input')?.focus({preventScroll:true});
  }
  function start(mode){
@@ -207,6 +264,7 @@ async function mount(){
   }finally{busy=false}
  }
  el.onclick=e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(cmd==='reload')mount();
+  else if(cmd==='retry-examples'&&card) renderUsage(el.querySelector('.word-usage'),card);
   else if(cmd==='say'&&card){
    const status=el.querySelector('[data-audio-status]');
    status.textContent='';
