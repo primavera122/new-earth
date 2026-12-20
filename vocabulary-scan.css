@@ -52,3 +52,9 @@
 #vscan [data-outcome=skipped] small{color:#efd195}
 #vscan .vs-list summary{font-size:14px;padding:6px 0;color:#a6c5dc}
 #vscan .vs-list ul{margin:0;padding-left:22px}
+
+#vscan .vs-band{display:grid;grid-template-columns:92px 1fr 66px;align-items:center;gap:8px;font-size:14px;padding:5px 0}
+#vscan .vs-band progress{width:100%;margin:0;accent-color:#86e5e3}
+#vscan .vs-band span:last-child{text-align:right}
+#vscan .vs-word[lang=zh-CN]{font-size:clamp(22px,4vw,36px);line-height:1.45}
+#vscan [data-choice]{overflow-wrap:anywhere;white-space:normal}
