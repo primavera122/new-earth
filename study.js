@@ -17,7 +17,7 @@ const exampleFiles = new Map();
 function readExamples(word) {
   const part = [...word].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 8;
   if (!exampleFiles.has(part)) {
-    const request = fetch('./study-examples/' + part + '.json?v=1')
+    const request = fetch('./study-examples/' + part + '.json?v=usage2')
       .then(response => {
         if (!response.ok) throw Error('Examples unavailable');
         return response.json();
@@ -31,13 +31,25 @@ function readExamples(word) {
   return exampleFiles.get(part);
 }
 function formatUsage(word, english, chinese) {
-  const start = english.toLowerCase().search(new RegExp('\\b'+word.replace(/[^a-z '-]/g,'')+'\\b'));
+  const pattern = word.replace(/[^a-z '-]/g,'');
+  const start = pattern ? english.toLowerCase().search(new RegExp('\\b'+pattern+'s?\\b')) : -1;
   let title = esc(english);
   if (start >= 0) {
     const end = start + word.length;
     title = esc(english.slice(0,start)) + '<mark>' + esc(english.slice(start,end)) + '</mark>' + esc(english.slice(end));
   }
-  return '<div class="usage"><b lang="en">' + title + '</b><span>' + esc(chinese) + '</span></div>';
+  return '<div class="usage"><b lang="en">' + title + '</b>' + (chinese ? '<span>' + esc(chinese) + '</span>' : '') + '</div>';
+}
+function usageSources(credits) {
+  const refs = [];
+  if (credits.some(x => x.includes('tatoeba.org'))) refs.push(
+    '<a href="https://tatoeba.org/" target="_blank" rel="noopener">Tatoeba</a> / <a href="https://www.manythings.org/anki/" target="_blank" rel="noopener">ManyThings</a> · <a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener">CC BY 2.0 FR</a>');
+  if (credits.some(x => x.includes('WordNet'))) refs.push(
+    '<a href="https://huggingface.co/datasets/werty1248/WordNet-synthetic-example-sentences" target="_blank" rel="noopener">werty1248 · WordNet 合成例句</a>');
+  if (credits.some(x => x.includes('agentlans'))) refs.push(
+    '<a href="https://huggingface.co/datasets/agentlans/high-quality-english-sentences" target="_blank" rel="noopener">agentlans · High-Quality English Sentences</a> · <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC-By</a>');
+  return '<details><summary>例句来源</summary><small>项目词库、原创与自动生成的练习句</small><p>' +
+    [...credits.map(esc), ...refs].join('<br>') + '</p></details>';
 }
 async function renderUsage(container, card) {
   const {word, en, cn} = card;
@@ -49,23 +61,45 @@ async function renderUsage(container, card) {
       container.innerHTML = original;
       return;
     }
-    const [examples, phrases, fullSentence] = rows[word];
-    const isSentence = fullSentence || /[.!?]$/.test(en);
-    const pairs = phrases.map(([english,chinese])=>formatUsage(word,english,chinese));
-    if (!isSentence) pairs.unshift(original);
+    const [examples, phrases, fullSentence, uses = []] = rows[word];
     const credits = [];
-    const lines = examples.map(([english,chinese,source],i)=>{
-      if (source) credits.push('例句 ' + (i+1+Number(isSentence)) + ' · ' + esc(source));
-      return formatUsage(word,english,chinese);
+    const seen = new Set();
+    const key = s => s.toLowerCase().replace(/[.!?]+$/, '').replace(/^(a|an|the) /,'');
+    let count = 0;
+    function sentence(english, chinese, source) {
+      seen.add(key(english));
+      count++;
+      if (source) credits.push('例句 ' + count + ' · ' + source);
+      return formatUsage(word, english, chinese);
+    }
+    const groups = uses.map(([phrase, meaning, english, chinese, source]) => {
+      let heading = '';
+      if (phrase) {
+        seen.add(key(phrase));
+        heading = '<div class="usage-phrase" lang="en">'+esc(phrase) +
+          (meaning ? '<span lang="zh-CN">'+esc(meaning)+'</span>' : '')+'</div>';
+      }
+      return '<div class="usage-group">'+heading+sentence(english,chinese,source)+'</div>';
     });
-    if (isSentence) lines.unshift(original);
-    const sourceInfo = credits.length ?
-      '<p>' + credits.join('<br>') + '</p><a href="https://www.manythings.org/anki/" target="_blank" rel="noopener">ManyThings / Tatoeba</a> · <a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener">CC BY 2.0 FR</a>' : '';
-    container.innerHTML = (pairs.length ? '<small>搭配与短语</small>' + pairs.join('') : '') +
-      '<small>双语例句</small>' + lines.join('') +
-      '<details><summary>例句来源</summary><small>项目词库与自动生成的练习句</small>' + sourceInfo + '</details>';
+    const pairs = [], lines = [];
+    const isSentence = fullSentence || /[.!?]$/.test(en);
+    if (!seen.has(key(en))) {
+      if (isSentence) { lines.push(original); count++; }
+      else pairs.push(original);
+      seen.add(key(en));
+    }
+    for (const [english, chinese] of phrases) {
+      if (!seen.has(key(english))) pairs.push(formatUsage(word,english,chinese));
+      seen.add(key(english));
+    }
+    for (const [english,chinese,source] of examples) {
+      if (!seen.has(key(english))) lines.push(sentence(english,chinese,source));
+    }
+    container.innerHTML = (groups.length ? '<small>搭配与语境</small>' + groups.join('') : '') +
+      (pairs.length ? '<small>常用短语</small>' + pairs.join('') : '') +
+      (lines.length ? '<small>双语例句</small>' + lines.join('') : '') + usageSources(credits);
   } catch {
-    container.innerHTML = original + button('retry-examples','重新加载例句');
+    if (container.isConnected) container.innerHTML = original + button('retry-examples','重新加载例句');
   }
 }
 let catalog, pronunciation;

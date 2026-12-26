@@ -44,3 +44,9 @@
 #ne-study .word-usage details{font-size:12px;color:#acc3d1}
 #ne-study .word-usage summary{cursor:pointer;padding:6px 0}
 #ne-study .word-usage a{color:#9ce7ff}
+#ne-study .usage-group{padding:12px 0;border-bottom:1px solid #284353}
+#ne-study .usage-group .usage{padding:4px 0 0}
+#ne-study .usage-group+small{margin-top:16px}
+#ne-study .usage-phrase{font-size:15px;font-weight:700;color:#9ce7ff;line-height:1.6}
+#ne-study .usage-phrase span{margin-left:10px;color:#b5cddb;font-size:14px;font-weight:400}
+#ne-study .word-usage{overflow-wrap:anywhere}
